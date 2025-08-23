@@ -1,10 +1,31 @@
+"use client"
+
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { BarChart3, TrendingUp, Wallet, PieChart, Settings, FileText, Target, DollarSign, Activity } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
+import { PortfolioSwitcher } from "@/components/portfolio-switcher"
+import { PortfolioProvider, usePortfolio } from "@/contexts/portfolio-context"
+
+function HeaderPortfolioIndicator() {
+  const { selectedPortfolio } = usePortfolio()
+  
+  return (
+    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-sidebar-accent/30 border border-sidebar-accent">
+      <Wallet className="h-4 w-4 text-primary" />
+      <span className="text-sm font-medium">{selectedPortfolio.name}</span>
+      <Badge variant={selectedPortfolio.status === "Demo" ? "secondary" : "default"} className="text-xs">
+        {selectedPortfolio.status}
+      </Badge>
+    </div>
+  )
+}
 
 function AppSidebar() {
+  const { selectedPortfolio } = usePortfolio()
+  
   return (
     <Sidebar variant="inset">
       <SidebarHeader>
@@ -18,12 +39,18 @@ function AppSidebar() {
               <span className="truncate text-xs text-muted-foreground">Trading Journal</span>
             </div>
           </div>
-          <SidebarTrigger className="ml-auto" />
         </div>
         <Separator />
       </SidebarHeader>
       
       <SidebarContent>
+        {/* Portfolio Switcher */}
+        <div className="px-2 py-4">
+          <PortfolioSwitcher />
+        </div>
+        
+        <Separator className="mx-2" />
+        
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
@@ -110,8 +137,16 @@ function AppSidebar() {
               <DollarSign className="h-4 w-4 text-chart-1" />
               <span className="font-medium">Monthly P&L</span>
             </div>
-            <div className="mt-1 text-lg font-bold text-chart-1">+$2,450.30</div>
-            <div className="text-xs text-muted-foreground">+12.5% this month</div>
+            <div className={`mt-1 text-lg font-bold ${
+              selectedPortfolio.profit >= 0 ? "text-chart-1" : "text-chart-2"
+            }`}>
+              {selectedPortfolio.profit >= 0 ? "+" : ""}${selectedPortfolio.profit.toFixed(2)}
+            </div>
+            <div className={`text-xs ${
+              selectedPortfolio.profitPercent >= 0 ? "text-chart-1" : "text-chart-2"
+            }`}>
+              {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent}% this month
+            </div>
           </div>
           
           <div className="flex items-center justify-between text-sm">
@@ -134,15 +169,28 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <main className="flex-1 overflow-hidden">
-        <div className="flex h-screen flex-col">
-          <div className="flex-1 overflow-auto p-6">
-            {children}
+    <PortfolioProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <main className="flex-1 overflow-hidden">
+          <div className="flex h-screen flex-col">
+            <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+              <div className="flex items-center gap-3">
+                <SidebarTrigger className="h-9 w-9" />
+                <div className="hidden sm:block">
+                  <HeaderPortfolioIndicator />
+                </div>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Dashboard
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-6">
+              {children}
+            </div>
           </div>
-        </div>
-      </main>
-    </SidebarProvider>
+        </main>
+      </SidebarProvider>
+    </PortfolioProvider>
   )
 }
