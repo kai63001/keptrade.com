@@ -2,12 +2,13 @@
 
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
-import { BarChart3, TrendingUp, Wallet, PieChart, Settings, FileText, Target, DollarSign, Activity } from "lucide-react"
+import { BarChart3, TrendingUp, Wallet, PieChart, Settings, FileText, Target, DollarSign, Activity, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import { PortfolioSwitcher } from "@/components/portfolio-switcher"
 import { PortfolioProvider, usePortfolio } from "@/contexts/portfolio-context"
+import { UserButton } from "@clerk/nextjs"
 
 function HeaderPortfolioIndicator() {
   const { selectedPortfolio } = usePortfolio()
@@ -181,8 +182,26 @@ export default function DashboardLayout({
                   <HeaderPortfolioIndicator />
                 </div>
               </div>
-              <div className="text-sm text-muted-foreground">
-                Dashboard
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-muted-foreground hidden md:block">
+                  Trading Dashboard
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary/10 to-chart-1/10 flex items-center justify-center border border-primary/20">
+                    <User className="h-4 w-4 text-primary" />
+                  </div>
+                  <UserButton 
+                    afterSignOutUrl="/"
+                    appearance={{
+                      elements: {
+                        avatarBox: "h-9 w-9",
+                        userButtonPopoverCard: "shadow-2xl border-2 border-primary/10",
+                        userButtonPopoverMain: "bg-background",
+                        userButtonPopoverFooter: "bg-muted/30"
+                      }
+                    }}
+                  />
+                </div>
               </div>
             </div>
             <div className="flex-1 overflow-auto p-6">

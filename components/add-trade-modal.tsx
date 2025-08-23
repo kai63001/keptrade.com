@@ -661,6 +661,99 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
                     </div>
                   </div>
 
+                  {/* Manual Closes Card */}
+                  <div className="bg-gradient-to-br from-card to-muted/30 rounded-2xl p-6 border border-border/50 shadow-lg">
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500/10 to-yellow-500/10 flex items-center justify-center border border-orange-500/20">
+                          <X className="h-5 w-5 text-orange-500" />
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-lg text-foreground">Manual Closes</h3>
+                          <p className="text-sm text-muted-foreground">{manualCloses.length} close{manualCloses.length !== 1 ? 's' : ''} set</p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={addManualClose}
+                        className="rounded-xl border-2 hover:border-orange-500/50 hover:bg-orange-500/5"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Add Close
+                      </Button>
+                    </div>
+
+                    <div className="space-y-4">
+                      {manualCloses.map((close, index) => (
+                        <div key={close.id} className="bg-background/50 rounded-xl p-4 border border-border/30">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-full bg-orange-500/20 text-orange-500 flex items-center justify-center text-xs font-bold">
+                                {index + 1}
+                              </div>
+                              <span className="text-sm font-medium">Manual Close {index + 1}</span>
+                              <Badge variant="outline" className="text-xs bg-orange-500/10 text-orange-500 border-orange-500/30">
+                                Manual
+                              </Badge>
+                            </div>
+                            {manualCloses.length > 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeManualClose(close.id)}
+                                className="h-8 w-8 p-0 hover:bg-chart-2/10 hover:text-chart-2"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs text-muted-foreground">Close Price</Label>
+                              <div className="relative">
+                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                                <Input
+                                  placeholder="0.00"
+                                  value={close.price === "Ex: 1.00" ? "" : close.price}
+                                  onChange={(e) => {
+                                    const newCloses = [...manualCloses]
+                                    newCloses[index].price = e.target.value
+                                    setManualCloses(newCloses)
+                                  }}
+                                  className="h-10 pl-7 bg-background/70 border border-border/50 focus:border-orange-500/50 rounded-lg"
+                                />
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs text-muted-foreground">Exit %</Label>
+                              <Input
+                                placeholder="50%"
+                                value={close.amount === "Ex: 1.00" ? "" : close.amount}
+                                onChange={(e) => {
+                                  const newCloses = [...manualCloses]
+                                  newCloses[index].amount = e.target.value
+                                  setManualCloses(newCloses)
+                                }}
+                                className="h-10 bg-background/70 border border-border/50 focus:border-orange-500/50 rounded-lg"
+                              />
+                            </div>
+                          </div>
+                          
+                          <div className="mt-3 p-2 rounded-lg bg-orange-500/5 border border-orange-500/20">
+                            <div className="flex items-center gap-2 text-xs text-orange-600">
+                              <AlertTriangle className="h-3 w-3" />
+                              <span>Manual closes override automatic targets when executed</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Position Sizing Strategy */}
                   {advancedMode && (
                     <div className="bg-gradient-to-br from-card to-muted/30 rounded-2xl p-6 border border-border/50 shadow-lg">
@@ -1040,6 +1133,10 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
                         <div className="flex justify-between items-center">
                           <span className="text-muted-foreground">Targets</span>
                           <span className="font-semibold">{targets.length}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Manual Closes</span>
+                          <span className="font-semibold">{manualCloses.length}</span>
                         </div>
                         <div className="flex justify-between items-center">
                           <span className="text-muted-foreground">Trading Fee</span>
