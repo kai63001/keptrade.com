@@ -3,9 +3,6 @@
 import * as React from "react"
 import { useState } from "react"
 import { 
-  CalendarIcon, 
-  ChevronDown, 
-  Clock, 
   ImageIcon, 
   Plus, 
   X, 
@@ -37,7 +34,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Slider } from "@/components/ui/slider"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { usePortfolio } from "@/contexts/portfolio-context"
 import { cn } from "@/lib/utils"
