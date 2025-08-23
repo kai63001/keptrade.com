@@ -1,9 +1,14 @@
+"use client"
+
+import { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TrendingUp, TrendingDown, DollarSign, Activity, Target, BarChart3, Plus, Eye } from "lucide-react"
+import { AddTradeModal } from "@/components/add-trade-modal"
 
 export default function DashboardPage() {
+  const [isAddTradeModalOpen, setIsAddTradeModalOpen] = useState(false)
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -13,7 +18,7 @@ export default function DashboardPage() {
             Track your forex trading performance and portfolio growth
           </p>
         </div>
-        <Button>
+        <Button onClick={() => setIsAddTradeModalOpen(true)}>
           <Plus className="mr-2 h-4 w-4" />
           New Trade
         </Button>
@@ -178,7 +183,7 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <div className="grid gap-3 md:grid-cols-4">
-            <Button variant="outline" className="justify-start">
+            <Button variant="outline" className="justify-start" onClick={() => setIsAddTradeModalOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Add Trade
             </Button>
@@ -197,6 +202,12 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
+      
+      {/* Add Trade Modal */}
+      <AddTradeModal 
+        open={isAddTradeModalOpen} 
+        onOpenChange={setIsAddTradeModalOpen} 
+      />
     </div>
   )
 }
