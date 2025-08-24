@@ -9,7 +9,6 @@ import {
   BarChart3, 
   Target, 
   Activity, 
-  DollarSign, 
   Shield, 
   Zap, 
   Users, 
@@ -22,17 +21,9 @@ import {
   Clock,
   Play,
   ChevronRight,
-  Brain,
-  LineChart,
-  PieChart,
-  Layers,
-  Lock,
-  Smartphone,
   Monitor,
-  Tablet,
   Wallet
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { LandingNavbar } from "@/components/landing-navbar";
 
 function UserWelcome() {
