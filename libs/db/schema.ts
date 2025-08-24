@@ -16,7 +16,7 @@ export const tradeTypeEnum = pgEnum('trade_type', ['buy', 'sell']);
 export const tradeStatusEnum = pgEnum('trade_status', ['open', 'closed', 'cancelled']);
 export const portfolioStatusEnum = pgEnum('portfolio_status', ['Active', 'Inactive', 'Demo']);
 export const closeTypeEnum = pgEnum('close_type', ['manual', 'target', 'stop_loss', 'time_based']);
-export const brokerEnum = pgEnum('broker', ['binance', 'bybit', 'coinbase', 'kraken', 'demo']);
+// Removed brokerEnum - now using flexible text field
 
 // Portfolios table (Clerk manages users)
 export const portfolios = pgTable('portfolios', {
@@ -25,13 +25,14 @@ export const portfolios = pgTable('portfolios', {
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
   currency: varchar('currency', { length: 10 }).default('USD').notNull(),
+  timezone: varchar('timezone', { length: 10 }).default('+0').notNull(), // UTC offset like +7, -5, +0
   initialBalance: decimal('initial_balance', { precision: 15, scale: 2 }).default('0').notNull(),
   currentBalance: decimal('current_balance', { precision: 15, scale: 2 }).default('0').notNull(),
   totalPnl: decimal('total_pnl', { precision: 15, scale: 2 }).default('0').notNull(),
   totalTrades: integer('total_trades').default(0).notNull(),
   winRate: decimal('win_rate', { precision: 5, scale: 2 }).default('0'),
-  broker: brokerEnum('broker').default('demo').notNull(),
-  leverage: integer('leverage').default(1).notNull(),
+  broker: varchar('broker', { length: 100 }).default('demo').notNull(), // Flexible broker field
+  leverage: integer('leverage').default(1).notNull(), // Supports values up to 2,147,483,647
   riskPercentage: decimal('risk_percentage', { precision: 5, scale: 2 }).default('2.00'),
   status: portfolioStatusEnum('status').default('Active').notNull(),
   isDefault: boolean('is_default').default(false).notNull(),

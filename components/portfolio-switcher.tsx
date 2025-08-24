@@ -42,6 +42,23 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
     setShowAddModal(false)
   }
 
+  if (!selectedPortfolio) {
+    return (
+        <Button
+          variant="ghost"
+          className={cn(
+            "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 animate-pulse",
+            className
+          )}
+          disabled
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted"></div>
+          </div>
+        </Button>
+    )
+  }
+
   // Loading state
   if (isLoading) {
     return (
@@ -100,6 +117,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
       </>
     )
   }
+
 
   return (
     <DropdownMenu>
