@@ -6,6 +6,7 @@ import {
   decimal, 
   timestamp, 
   integer,
+  boolean,
   pgEnum
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
@@ -14,27 +15,26 @@ import { relations } from 'drizzle-orm';
 export const tradeTypeEnum = pgEnum('trade_type', ['buy', 'sell']);
 export const tradeStatusEnum = pgEnum('trade_status', ['open', 'closed', 'cancelled']);
 export const portfolioStatusEnum = pgEnum('portfolio_status', ['Active', 'Inactive', 'Demo']);
+export const closeTypeEnum = pgEnum('close_type', ['manual', 'target', 'stop_loss', 'time_based']);
+export const brokerEnum = pgEnum('broker', ['binance', 'bybit', 'coinbase', 'kraken', 'demo']);
 
-// Users table
-export const users = pgTable('users', {
-  id: serial('id').primaryKey(),
-  clerkId: varchar('clerk_id', { length: 255 }).notNull().unique(),
-  email: varchar('email', { length: 255 }).notNull().unique(),
-  name: varchar('name', { length: 255 }),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-// Portfolios table
+// Portfolios table (Clerk manages users)
 export const portfolios = pgTable('portfolios', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  clerkUserId: text('clerk_user_id').notNull(), // Reference to Clerk user
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
   currency: varchar('currency', { length: 10 }).default('USD').notNull(),
   initialBalance: decimal('initial_balance', { precision: 15, scale: 2 }).default('0').notNull(),
   currentBalance: decimal('current_balance', { precision: 15, scale: 2 }).default('0').notNull(),
+  totalPnl: decimal('total_pnl', { precision: 15, scale: 2 }).default('0').notNull(),
+  totalTrades: integer('total_trades').default(0).notNull(),
+  winRate: decimal('win_rate', { precision: 5, scale: 2 }).default('0'),
+  broker: brokerEnum('broker').default('demo').notNull(),
+  leverage: integer('leverage').default(1).notNull(),
+  riskPercentage: decimal('risk_percentage', { precision: 5, scale: 2 }).default('2.00'),
   status: portfolioStatusEnum('status').default('Active').notNull(),
+  isDefault: boolean('is_default').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -49,11 +49,20 @@ export const trades = pgTable('trades', {
   exitPrice: decimal('exit_price', { precision: 15, scale: 8 }),
   quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
   pnl: decimal('pnl', { precision: 15, scale: 2 }),
+  pnlPercentage: decimal('pnl_percentage', { precision: 8, scale: 4 }),
   fee: decimal('fee', { precision: 15, scale: 2 }).default('0').notNull(),
   status: tradeStatusEnum('status').default('open').notNull(),
+  closeType: closeTypeEnum('close_type'),
+  isManualClose: boolean('is_manual_close').default(false).notNull(),
+  stopLoss: decimal('stop_loss', { precision: 15, scale: 8 }),
+  takeProfit: decimal('take_profit', { precision: 15, scale: 8 }),
+  riskAmount: decimal('risk_amount', { precision: 15, scale: 2 }),
+  riskPercentage: decimal('risk_percentage', { precision: 5, scale: 2 }),
+  riskRewardRatio: decimal('risk_reward_ratio', { precision: 8, scale: 2 }),
   entryDate: timestamp('entry_date').defaultNow().notNull(),
   exitDate: timestamp('exit_date'),
   notes: text('notes'),
+  tags: text('tags'), // JSON string for trade tags
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -74,17 +83,37 @@ export const tradeEntries = pgTable('trade_entries', {
   tradeId: integer('trade_id').references(() => trades.id, { onDelete: 'cascade' }).notNull(),
   entryPrice: decimal('entry_price', { precision: 15, scale: 8 }).notNull(),
   quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
+  percentage: decimal('percentage', { precision: 5, scale: 2 }), // Percentage of total position
   entryDate: timestamp('entry_date').defaultNow().notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Manual closes table (for tracking manual close events)
+export const manualCloses = pgTable('manual_closes', {
+  id: serial('id').primaryKey(),
+  tradeId: integer('trade_id').references(() => trades.id, { onDelete: 'cascade' }).notNull(),
+  closePrice: decimal('close_price', { precision: 15, scale: 8 }).notNull(),
+  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
+  percentage: decimal('percentage', { precision: 5, scale: 2 }).notNull(), // Percentage closed
+  pnl: decimal('pnl', { precision: 15, scale: 2 }).notNull(),
+  pnlPercentage: decimal('pnl_percentage', { precision: 8, scale: 4 }),
+  reason: varchar('reason', { length: 100 }), // Reason for manual close
+  notes: text('notes'),
+  closeDate: timestamp('close_date').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 // Trading strategies table
 export const strategies = pgTable('strategies', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  clerkUserId: text('clerk_user_id').notNull(), // Reference to Clerk user
   name: varchar('name', { length: 255 }).notNull(),
   description: text('description'),
   rules: text('rules'),
+  winRate: decimal('win_rate', { precision: 5, scale: 2 }),
+  avgRiskReward: decimal('avg_risk_reward', { precision: 8, scale: 2 }),
+  totalTrades: integer('total_trades').default(0),
+  isActive: boolean('is_active').default(true).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -93,8 +122,9 @@ export const strategies = pgTable('strategies', {
 export const tradeNotes = pgTable('trade_notes', {
   id: serial('id').primaryKey(),
   tradeId: integer('trade_id').references(() => trades.id, { onDelete: 'cascade' }).notNull(),
-  noteType: varchar('note_type', { length: 50 }).notNull(), // 'pre_trade', 'during_trade', 'post_trade'
+  noteType: varchar('note_type', { length: 50 }).notNull(), // 'pre_trade', 'during_trade', 'post_trade', 'manual_close'
   content: text('content').notNull(),
+  isImportant: boolean('is_important').default(false),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -103,22 +133,14 @@ export const tradeImages = pgTable('trade_images', {
   id: serial('id').primaryKey(),
   tradeId: integer('trade_id').references(() => trades.id, { onDelete: 'cascade' }).notNull(),
   imageUrl: varchar('image_url', { length: 500 }).notNull(),
-  imageType: varchar('image_type', { length: 50 }), // 'entry_chart', 'exit_chart', 'analysis'
+  imageType: varchar('image_type', { length: 50 }), // 'entry_chart', 'exit_chart', 'analysis', 'manual_close'
   description: text('description'),
+  fileSize: integer('file_size'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 // Relations
-export const usersRelations = relations(users, ({ many }) => ({
-  portfolios: many(portfolios),
-  strategies: many(strategies),
-}));
-
-export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
-  user: one(users, {
-    fields: [portfolios.userId],
-    references: [users.id],
-  }),
+export const portfoliosRelations = relations(portfolios, ({ many }) => ({
   trades: many(trades),
 }));
 
@@ -129,6 +151,7 @@ export const tradesRelations = relations(trades, ({ one, many }) => ({
   }),
   targets: many(tradeTargets),
   entries: many(tradeEntries),
+  manualCloses: many(manualCloses),
   notes: many(tradeNotes),
   images: many(tradeImages),
 }));
@@ -147,11 +170,15 @@ export const tradeEntriesRelations = relations(tradeEntries, ({ one }) => ({
   }),
 }));
 
-export const strategiesRelations = relations(strategies, ({ one }) => ({
-  user: one(users, {
-    fields: [strategies.userId],
-    references: [users.id],
+export const manualClosesRelations = relations(manualCloses, ({ one }) => ({
+  trade: one(trades, {
+    fields: [manualCloses.tradeId],
+    references: [trades.id],
   }),
+}));
+
+export const strategiesRelations = relations(strategies, ({ many }) => ({
+  // Add any relations to strategies if needed
 }));
 
 export const tradeNotesRelations = relations(tradeNotes, ({ one }) => ({
@@ -169,9 +196,6 @@ export const tradeImagesRelations = relations(tradeImages, ({ one }) => ({
 }));
 
 // Export types
-export type User = typeof users.$inferSelect;
-export type NewUser = typeof users.$inferInsert;
-
 export type Portfolio = typeof portfolios.$inferSelect;
 export type NewPortfolio = typeof portfolios.$inferInsert;
 
@@ -183,6 +207,9 @@ export type NewTradeTarget = typeof tradeTargets.$inferInsert;
 
 export type TradeEntry = typeof tradeEntries.$inferSelect;
 export type NewTradeEntry = typeof tradeEntries.$inferInsert;
+
+export type ManualClose = typeof manualCloses.$inferSelect;
+export type NewManualClose = typeof manualCloses.$inferInsert;
 
 export type Strategy = typeof strategies.$inferSelect;
 export type NewStrategy = typeof strategies.$inferInsert;
