@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronDown, Wallet, TrendingUp, TrendingDown, Circle } from "lucide-react"
+import { Check, ChevronDown, Wallet, TrendingUp, TrendingDown, Circle, Plus, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -11,14 +11,95 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { usePortfolio } from "@/contexts/portfolio-context"
+import { usePortfolioCheck } from "@/hooks/use-portfolio-check"
+import { CreatePortfolioModal } from "@/components/create-portfolio-modal"
+import { useState } from "react"
 
 interface PortfolioSwitcherProps {
   className?: string
 }
 
 export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
-  const { selectedPortfolio, setSelectedPortfolio, portfolios } = usePortfolio()
+  const { portfolios, isLoading, showCreateModal, closeCreateModal, refreshPortfolios } = usePortfolioCheck()
+  const [selectedPortfolio, setSelectedPortfolio] = useState(portfolios[0] || null)
+  const [showAddModal, setShowAddModal] = useState(false)
+
+  // Update selected portfolio when portfolios change
+  React.useEffect(() => {
+    if (portfolios.length > 0 && !selectedPortfolio) {
+      const defaultPortfolio = portfolios.find(p => p.isDefault) || portfolios[0]
+      setSelectedPortfolio(defaultPortfolio)
+    }
+  }, [portfolios, selectedPortfolio])
+
+  const handleCreateSuccess = async () => {
+    await refreshPortfolios()
+    closeCreateModal()
+  }
+
+  const handleAddSuccess = async () => {
+    await refreshPortfolios()
+    setShowAddModal(false)
+  }
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <Button
+        variant="ghost"
+        className={cn(
+          "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 animate-pulse",
+          className
+        )}
+        disabled
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
+            <span className="truncate font-semibold text-muted-foreground">Loading...</span>
+          </div>
+        </div>
+      </Button>
+    )
+  }
+
+  // No portfolios state
+  if (portfolios.length === 0) {
+    return (
+      <>
+        <Button
+          variant="ghost"
+          className={cn(
+            "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 hover:bg-sidebar-accent transition-all duration-200 border border-dashed border-primary/30",
+            className
+          )}
+          onClick={() => setShowAddModal(true)}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
+              <AlertCircle className="h-4 w-4 text-primary" />
+            </div>
+            <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
+              <span className="truncate font-semibold text-sidebar-foreground">No Portfolios</span>
+              <span className="text-xs text-muted-foreground">Click to create your first portfolio</span>
+            </div>
+          </div>
+          <Plus className="h-4 w-4 text-muted-foreground" />
+        </Button>
+        
+        <CreatePortfolioModal
+          open={showCreateModal || showAddModal}
+          onClose={() => {
+            closeCreateModal()
+            setShowAddModal(false)
+          }}
+          onSuccess={showCreateModal ? handleCreateSuccess : handleAddSuccess}
+        />
+      </>
+    )
+  }
 
   return (
     <DropdownMenu>
@@ -40,18 +121,18 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
               </span>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">
-                  ${selectedPortfolio.equity.toLocaleString()}
+                  ${parseFloat(selectedPortfolio.currentBalance).toLocaleString()}
                 </span>
                 <div className={cn(
                   "flex items-center text-xs",
-                  selectedPortfolio.profit >= 0 ? "text-chart-1" : "text-chart-2"
+                  parseFloat(selectedPortfolio.totalPnl) >= 0 ? "text-chart-1" : "text-chart-2"
                 )}>
-                  {selectedPortfolio.profit >= 0 ? (
+                  {parseFloat(selectedPortfolio.totalPnl) >= 0 ? (
                     <TrendingUp className="h-3 w-3 mr-1" />
                   ) : (
                     <TrendingDown className="h-3 w-3 mr-1" />
                   )}
-                  {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent}%
+                  {parseFloat(selectedPortfolio.totalPnl) >= 0 ? "+" : ""}{parseFloat(selectedPortfolio.totalPnl).toFixed(2)}
                 </div>
               </div>
             </div>
@@ -106,20 +187,20 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
                 
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
-                    Equity: ${portfolio.equity.toLocaleString()}
+                    Balance: ${parseFloat(portfolio.currentBalance).toLocaleString()}
                   </span>
                   <div className={cn(
                     "flex items-center font-medium",
-                    portfolio.profit >= 0 ? "text-chart-1" : "text-chart-2"
+                    parseFloat(portfolio.totalPnl) >= 0 ? "text-chart-1" : "text-chart-2"
                   )}>
-                    {portfolio.profit >= 0 ? (
+                    {parseFloat(portfolio.totalPnl) >= 0 ? (
                       <TrendingUp className="h-3 w-3 mr-1" />
                     ) : (
                       <TrendingDown className="h-3 w-3 mr-1" />
                     )}
-                    {portfolio.profit >= 0 ? "+" : ""}${portfolio.profit.toFixed(2)}
+                    {parseFloat(portfolio.totalPnl) >= 0 ? "+" : ""}${parseFloat(portfolio.totalPnl).toFixed(2)}
                     <span className="ml-1">
-                      ({portfolio.profitPercent >= 0 ? "+" : ""}{portfolio.profitPercent}%)
+                      P&L
                     </span>
                   </div>
                 </div>
@@ -129,16 +210,26 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
         ))}
         
         <div className="border-t pt-2 mt-2">
-          <DropdownMenuItem className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150">
+          <DropdownMenuItem 
+            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150"
+            onClick={() => setShowAddModal(true)}
+          >
             <div className="flex items-center gap-3 w-full text-sm">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted border border-border">
-                <Circle className="h-4 w-4 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
+                <Plus className="h-4 w-4 text-primary" />
               </div>
               <span className="font-medium">Add New Portfolio</span>
             </div>
           </DropdownMenuItem>
         </div>
       </DropdownMenuContent>
+
+      {/* Add Portfolio Modal */}
+      <CreatePortfolioModal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSuccess={handleAddSuccess}
+      />
     </DropdownMenu>
   )
 }
