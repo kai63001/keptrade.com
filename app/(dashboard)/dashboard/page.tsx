@@ -695,7 +695,7 @@ export default function DashboardPage() {
       
       {/* Add Trade Modal */}
       <AddTradeModal 
-        open={isAddTradeModalOpen} 
+        isOpen={isAddTradeModalOpen} 
         onOpenChange={setIsAddTradeModalOpen} 
       />
     </div>
