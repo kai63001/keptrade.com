@@ -36,9 +36,12 @@ import {
   Percent,
   CheckCircle2,
   Star,
-  Plus
+  Plus,
+  Sparkles
 } from "lucide-react";
 import { COMMON_TIMEZONES, detectTimezoneOffset } from "@/libs/timezone";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { Meteors } from "@/components/magicui/meteors";
 
 interface CreatePortfolioModalProps {
   open: boolean;
@@ -242,13 +245,13 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-chart-1 mb-4">
           <Wallet className="h-8 w-8 text-white" />
         </div>
-        <h3 className="text-xl font-bold mb-2">Portfolio Basics</h3>
-        <p className="text-muted-foreground">Let&apos;s start with the fundamental information</p>
+        <h3 className="text-heading-md mb-2">Portfolio Basics</h3>
+        <p className="text-body text-muted-foreground">Let&apos;s start with the fundamental information</p>
       </div>
 
       {/* Portfolio Name */}
       <div className="space-y-2">
-        <Label htmlFor="name" className="flex items-center gap-2 text-sm font-medium">
+        <Label htmlFor="name" className="flex items-center gap-2 text-label text-foreground/90">
           <Wallet className="h-4 w-4" />
           Portfolio Name
         </Label>
@@ -257,27 +260,27 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
           placeholder="Enter a memorable name..."
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          className="h-12 text-base"
+          className="h-12 text-body bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring"
         />
       </div>
 
       {/* Description */}
       <div className="space-y-2">
-        <Label htmlFor="description" className="text-sm font-medium">Description (Optional)</Label>
+        <Label htmlFor="description" className="text-label text-foreground/90">Description (Optional)</Label>
         <Textarea
           id="description"
           placeholder="Describe your trading strategy, goals, or market focus..."
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           rows={3}
-          className="resize-none"
+          className="resize-none bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring"
         />
       </div>
 
       {/* Currency & Timezone */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
+          <Label className="flex items-center gap-2 text-label text-foreground/90">
             <DollarSign className="h-4 w-4" />
             Currency
           </Label>
@@ -285,7 +288,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
             value={formData.currency}
             onValueChange={(value) => setFormData({ ...formData, currency: value })}
           >
-            <SelectTrigger className="h-12">
+            <SelectTrigger className="h-12 bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring">
               <div className="flex items-center gap-2">
                 <span className="text-lg">{selectedCurrency.flag}</span>
                 <SelectValue />
@@ -305,7 +308,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
         </div>
 
         <div className="space-y-2">
-          <Label className="flex items-center gap-2 text-sm font-medium">
+          <Label className="flex items-center gap-2 text-label text-foreground/90">
             <Clock className="h-4 w-4" />
             Timezone
           </Label>
@@ -313,7 +316,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
             value={formData.timezone}
             onValueChange={(value) => setFormData({ ...formData, timezone: value })}
           >
-            <SelectTrigger className="h-12">
+            <SelectTrigger className="h-12 bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="max-h-60">
@@ -329,7 +332,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
       {/* Initial Balance */}
       <div className="space-y-2">
-        <Label htmlFor="balance" className="flex items-center gap-2 text-sm font-medium">
+        <Label htmlFor="balance" className="flex items-center gap-2 text-label text-foreground/90">
           <DollarSign className="h-4 w-4" />
           Initial Balance
         </Label>
@@ -343,7 +346,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
             placeholder="10000"
             value={formData.initialBalance}
             onChange={(e) => setFormData({ ...formData, initialBalance: e.target.value })}
-            className="h-12 pl-8 text-base font-medium"
+            className="h-12 pl-8 text-body font-medium bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring"
           />
         </div>
       </div>
@@ -356,28 +359,28 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-2 to-chart-3 mb-4">
           <Building2 className="h-8 w-8 text-white" />
         </div>
-        <h3 className="text-xl font-bold mb-2">Broker Selection</h3>
-        <p className="text-muted-foreground">Choose your trading platform</p>
+        <h3 className="text-heading-md mb-2">Broker Selection</h3>
+        <p className="text-body text-muted-foreground">Choose your trading platform</p>
       </div>
 
       {/* Broker Selection */}
       <div className="space-y-4">
-        <Label className="flex items-center gap-2 text-sm font-medium">
+        <Label className="flex items-center gap-2 text-label text-foreground/90">
           <Building2 className="h-4 w-4" />
           Select Broker
         </Label>
         
         {/* Popular Brokers */}
         <div className="space-y-3">
-          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Popular Choices</div>
+          <div className="text-caption font-medium text-muted-foreground uppercase tracking-wide mb-2">Popular Choices</div>
           <div className="grid gap-3">
             {TOP_BROKERS.filter(broker => broker.popular).map((broker) => (
               <Card 
                 key={broker.id}
-                className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
+                className={`cursor-pointer transition-smooth hover:shadow-lg bg-gradient-to-br from-background/50 via-background/30 to-background/50 backdrop-blur-sm border-white/10 focus-ring ${
                   formData.broker === broker.id
-                    ? "ring-2 ring-primary bg-primary/5"
-                    : "hover:bg-accent/50"
+                    ? "ring-2 ring-primary/50 border-primary/30 shadow-primary/20"
+                    : "hover:border-primary/30 hover:shadow-primary/10"
                 }`}
                 onClick={() => handleBrokerSelect(broker.id)}
               >
@@ -390,7 +393,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                           {broker.name}
                           {broker.popular && <Star className="h-3 w-3 text-yellow-500 fill-yellow-500" />}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-2 text-caption text-muted-foreground/70">
                           <span>⭐ {broker.rating}</span>
                           <Separator orientation="vertical" className="h-3" />
                           <span>{broker.features[0]}</span>
@@ -403,7 +406,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                   </div>
                   <div className="flex gap-1 mt-3">
                     {broker.features.map((feature) => (
-                      <Badge key={feature} variant="secondary" className="text-xs">
+                      <Badge key={feature} variant="secondary" className="text-caption bg-white/10 border-white/20">
                         {feature}
                       </Badge>
                     ))}
@@ -416,15 +419,15 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
         {/* Other Brokers */}
         <div className="space-y-3">
-          <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Other Options</div>
+          <div className="text-caption font-medium text-muted-foreground uppercase tracking-wide mb-2">Other Options</div>
           <div className="grid gap-2">
             {TOP_BROKERS.filter(broker => !broker.popular).map((broker) => (
               <div 
                 key={broker.id}
-                className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all duration-200 hover:bg-accent/50 ${
+                className={`flex items-center justify-between p-3 rounded-lg border border-white/10 cursor-pointer transition-smooth hover:bg-white/5 bg-background/30 backdrop-blur-sm focus-ring ${
                   formData.broker === broker.id
-                    ? "ring-1 ring-primary bg-primary/5"
-                    : ""
+                    ? "ring-1 ring-primary/50 bg-primary/10 border-primary/30"
+                    : "hover:border-primary/20"
                 }`}
                 onClick={() => handleBrokerSelect(broker.id)}
               >
@@ -432,7 +435,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                   <span className="text-lg">{broker.logo}</span>
                   <div>
                     <span className="font-medium">{broker.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2">⭐ {broker.rating}</span>
+                    <span className="text-caption text-muted-foreground/70 ml-2">⭐ {broker.rating}</span>
                   </div>
                 </div>
                 {formData.broker === broker.id && (
@@ -445,12 +448,12 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
         {/* Custom Broker */}
         <div className="space-y-3">
-          <Separator />
+          <Separator className="bg-white/10" />
           {!showCustomBroker ? (
             <Button
               variant="outline"
               onClick={() => setShowCustomBroker(true)}
-              className="w-full h-12 border-dashed"
+              className="w-full h-10 border-dashed border-border hover:bg-accent"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add Custom Broker
@@ -462,15 +465,16 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                   placeholder="Enter broker name..."
                   value={customBroker}
                   onChange={(e) => setCustomBroker(e.target.value)}
-                  className="h-10"
+                  className="h-10 bg-background/50 backdrop-blur-sm border-white/10 focus:border-primary/50 transition-smooth focus-ring"
                 />
-                <Button onClick={handleCustomBroker} size="sm">
+                <Button onClick={handleCustomBroker} size="sm" className="bg-primary/90 hover:bg-primary transition-smooth focus-ring">
                   Add
                 </Button>
                 <Button 
                   variant="outline" 
                   onClick={() => setShowCustomBroker(false)} 
                   size="sm"
+                  className="border-white/20 hover:bg-white/5 transition-smooth focus-ring"
                 >
                   Cancel
                 </Button>
@@ -488,14 +492,14 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-4 to-chart-5 mb-4">
           <Settings className="h-8 w-8 text-white" />
         </div>
-        <h3 className="text-xl font-bold mb-2">Risk & Leverage</h3>
-        <p className="text-muted-foreground">Configure your trading parameters</p>
+        <h3 className="text-heading-md mb-2">Risk & Leverage</h3>
+        <p className="text-body text-muted-foreground">Configure your trading parameters</p>
       </div>
 
       {/* Leverage Setting */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <Label className="flex items-center gap-2 text-sm font-medium">
+          <Label className="flex items-center gap-2 text-label">
             <Zap className="h-4 w-4" />
             Leverage
           </Label>
@@ -513,7 +517,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="leverage-input" className="text-xs text-muted-foreground">Custom Leverage</Label>
+                <Label htmlFor="leverage-input" className="text-caption text-muted-foreground">Custom Leverage</Label>
                 <Input
                   id="leverage-input"
                   type="number"
@@ -528,7 +532,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                 />
               </div>
               <div>
-                <Label htmlFor="max-leverage" className="text-xs text-muted-foreground">Max Allowed</Label>
+                <Label htmlFor="max-leverage" className="text-caption text-muted-foreground">Max Allowed</Label>
                 <Input
                   id="max-leverage"
                   type="number"
@@ -550,14 +554,14 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
             
             {/* Quick Leverage Buttons */}
             <div className="flex flex-wrap gap-2">
-              <Label className="text-xs text-muted-foreground w-full mb-1">Quick Select:</Label>
+              <Label className="text-caption text-muted-foreground w-full mb-1">Quick Select:</Label>
               {[1, 5, 10, 25, 50, 100, 200, 500].filter(lev => lev <= formData.maxLeverage).map((leverage) => (
                 <Button
                   key={leverage}
                   variant={formData.leverage === leverage ? "default" : "outline"}
                   size="sm"
                   onClick={() => setFormData({ ...formData, leverage })}
-                  className="h-8 px-3 text-xs font-mono"
+                  className="h-8 px-3 text-caption font-mono"
                 >
                   {leverage}x
                 </Button>
@@ -570,7 +574,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
       {/* Risk Per Trade */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <Label className="flex items-center gap-2 text-sm font-medium">
+          <Label className="flex items-center gap-2 text-label">
             <Shield className="h-4 w-4" />
             Risk Per Trade
           </Label>
@@ -588,7 +592,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="risk-input" className="text-xs text-muted-foreground">Risk Percentage</Label>
+                <Label htmlFor="risk-input" className="text-caption text-muted-foreground">Risk Percentage</Label>
                 <div className="relative">
                   <Input
                     id="risk-input"
@@ -607,7 +611,7 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
                 </div>
               </div>
               <div>
-                <Label htmlFor="max-risk" className="text-xs text-muted-foreground">Max Risk Allowed</Label>
+                <Label htmlFor="max-risk" className="text-caption text-muted-foreground">Max Risk Allowed</Label>
                 <div className="relative">
                   <Input
                     id="max-risk"
@@ -633,14 +637,14 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
             {/* Quick Risk Buttons */}
             <div className="flex flex-wrap gap-2">
-              <Label className="text-xs text-muted-foreground w-full mb-1">Quick Select:</Label>
+              <Label className="text-caption text-muted-foreground w-full mb-1">Quick Select:</Label>
               {[0.5, 1, 2, 3, 5, 10].filter(risk => risk <= formData.maxRisk).map((risk) => (
                 <Button
                   key={risk}
                   variant={formData.riskPercentage === risk ? "default" : "outline"}
                   size="sm"
                   onClick={() => setFormData({ ...formData, riskPercentage: risk })}
-                  className="h-8 px-3 text-xs font-mono"
+                  className="h-8 px-3 text-caption font-mono"
                 >
                   {risk}%
                 </Button>
@@ -649,8 +653,8 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
             {/* Risk Calculation */}
             <div className="bg-muted/50 rounded-lg p-3 space-y-2">
-              <div className="text-xs font-medium text-muted-foreground">Risk Calculation</div>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <div className="text-caption font-medium text-muted-foreground">Risk Calculation</div>
+              <div className="grid grid-cols-2 gap-4 text-label">
                 <div>
                   <span className="text-muted-foreground">Risk Amount:</span>
                   <div className="font-mono font-bold">
@@ -673,27 +677,19 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary via-chart-1 to-chart-2 flex items-center justify-center shadow-lg">
-                <TrendingUp className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-chart-1 bg-clip-text text-transparent">
-                  Create Portfolio
-                </DialogTitle>
-                <DialogDescription className="text-base">
-                  Step {step} of 3 - {step === 1 ? "Basic Information" : step === 2 ? "Broker Selection" : "Risk Management"}
-                </DialogDescription>
-              </div>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto bg-card border border-border shadow-lg">
+        <DialogHeader className="pb-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center">
+              <TrendingUp className="h-5 w-5 text-primary-foreground" />
             </div>
-            <div className="text-right">
-              <div className="text-sm font-medium text-muted-foreground">Welcome to</div>
-              <div className="text-lg font-bold bg-gradient-to-r from-primary to-chart-1 bg-clip-text text-transparent">
-                KepTrade
-              </div>
+            <div>
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Create Portfolio
+              </DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
+                Step {step} of 3 - {step === 1 ? "Basic Information" : step === 2 ? "Broker Selection" : "Risk Management"}
+              </DialogDescription>
             </div>
           </div>
         </DialogHeader>
@@ -707,17 +703,17 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
         </div>
 
         {/* Navigation Footer */}
-        <div className="flex items-center justify-between pt-6 border-t">
+        <div className="flex items-center justify-between pt-6 border-t border-white/10 bg-gradient-to-r from-background/50 to-background/30 backdrop-blur-sm rounded-lg p-4 -mx-2 space-component">
           <div className="flex items-center gap-2">
             {step > 1 && (
-              <Button variant="outline" onClick={handleBack}>
+              <Button variant="outline" onClick={handleBack} className="border-white/20 hover:bg-white/5 transition-smooth focus-ring">
                 Back
               </Button>
             )}
           </div>
           
           <div className="flex items-center gap-3">
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={onClose} className="hover:bg-white/5 transition-smooth focus-ring">
               Cancel
             </Button>
             
@@ -725,23 +721,28 @@ export function CreatePortfolioModal({ open, onClose, onSuccess }: CreatePortfol
               <Button 
                 onClick={handleNext}
                 disabled={!formData.name.trim() || (step === 2 && !formData.broker)}
-                className="min-w-[100px]"
+                className="min-w-[100px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-lg hover:shadow-xl transition-smooth focus-ring relative overflow-hidden group"
               >
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
                 Next Step
               </Button>
             ) : (
               <Button 
                 onClick={handleCreate}
                 disabled={isCreating || !formData.name.trim()}
-                className="min-w-[120px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90"
+                className="min-w-[120px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-lg hover:shadow-xl transition-smooth focus-ring relative overflow-hidden group"
               >
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
                 {isCreating ? (
                   <>
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
                     Creating...
                   </>
                 ) : (
-                  "Create Portfolio"
+                  <>
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Create Portfolio
+                  </>
                 )}
               </Button>
             )}

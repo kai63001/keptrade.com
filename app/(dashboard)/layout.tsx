@@ -32,15 +32,15 @@ function AppSidebar() {
   const { selectedPortfolio } = usePortfolio()
   
   return (
-    <Sidebar variant="inset" className="border-r border-border/50">
-      <SidebarHeader className="border-b border-border/50 bg-card/50">
+    <Sidebar variant="inset" className="border-r border-border">
+      <SidebarHeader className="border-b border-border bg-card">
         <div className="flex items-center gap-3 px-6 py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
             <TrendingUp className="h-6 w-6 text-primary-foreground" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-bold text-foreground">KepTrade</span>
-            <span className="text-xs text-muted-foreground font-medium">Trading Platform</span>
+            <span className="text-lg font-semibold text-foreground">KepTrade</span>
+            <span className="text-xs text-muted-foreground">Trading Platform</span>
           </div>
         </div>
       </SidebarHeader>
@@ -59,37 +59,37 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard">
-                  <BarChart3 className="h-5 w-5" />
-                  <span className="font-medium">Overview</span>
+                  <BarChart3 className="h-4 w-4" />
+                  <span>Overview</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/trades">
-                  <Activity className="h-5 w-5" />
-                  <span className="font-medium">Trades</span>
+                  <Activity className="h-4 w-4" />
+                  <span>Trades</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/analytics">
-                  <TrendingUp className="h-5 w-5" />
-                  <span className="font-medium">Analytics</span>
+                  <TrendingUp className="h-4 w-4" />
+                  <span>Analytics</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/portfolio">
-                  <Wallet className="h-5 w-5" />
-                  <span className="font-medium">Portfolio</span>
+                  <Wallet className="h-4 w-4" />
+                  <span>Portfolio</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -104,28 +104,28 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/performance">
-                  <PieChart className="h-5 w-5" />
-                  <span className="font-medium">Performance</span>
+                  <PieChart className="h-4 w-4" />
+                  <span>Performance</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/goals">
-                  <Target className="h-5 w-5" />
-                  <span className="font-medium">Goals</span>
+                  <Target className="h-4 w-4" />
+                  <span>Goals</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/reports">
-                  <FileText className="h-5 w-5" />
-                  <span className="font-medium">Reports</span>
+                  <FileText className="h-4 w-4" />
+                  <span>Reports</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -140,10 +140,10 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-11 px-3 rounded-lg hover:bg-accent/50 transition-colors">
+              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
                 <Link href="/dashboard/settings">
-                  <Settings className="h-5 w-5" />
-                  <span className="font-medium">Settings</span>
+                  <Settings className="h-4 w-4" />
+                  <span>Settings</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -151,33 +151,30 @@ function AppSidebar() {
         </div>
       </SidebarContent>
       
-      <SidebarFooter className="border-t border-border/50 bg-card/30">
-        <div className="p-4 space-y-4">
-          <div className="rounded-xl bg-card border border-border/50 p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="flex h-6 w-6 items-center justify-center rounded bg-primary/10">
-                <DollarSign className="h-4 w-4 text-primary" />
-              </div>
-              <span className="text-sm font-semibold text-foreground">Monthly P&L</span>
+      <SidebarFooter className="border-t border-border bg-card">
+        <div className="p-4">
+          <div className="rounded-lg bg-muted/20 border border-border p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-foreground">Monthly P&L</span>
             </div>
-            <div className={`text-xl font-bold mb-1 ${
-              selectedPortfolio.profit >= 0 ? "text-primary" : "text-destructive"
+            <div className={`text-lg font-semibold mb-1 ${
+              selectedPortfolio.profit >= 0 ? "text-green-600" : "text-red-600"
             }`}>
               {selectedPortfolio.profit >= 0 ? "+" : ""}${selectedPortfolio.profit.toFixed(2)}
             </div>
-            <div className={`text-xs font-medium ${
-              selectedPortfolio.profitPercent >= 0 ? "text-primary" : "text-destructive"
-            }`}>
-              {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent}% this month
+            <div className="flex items-center gap-2">
+              <Badge 
+                variant="outline" 
+                className={`text-xs ${
+                  selectedPortfolio.profitPercent >= 0 ? "text-green-600 border-green-600/20" : "text-red-600 border-red-600/20"
+                }`}
+              >
+                {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent}%
+              </Badge>
+              <span className="text-xs text-muted-foreground">vs last month</span>
             </div>
           </div>
-          
-          <Button variant="ghost" size="sm" className="w-full justify-start h-10 px-3 rounded-lg" asChild>
-            <Link href="/">
-              <Home className="h-4 w-4 mr-3" />
-              <span className="font-medium">Back to Home</span>
-            </Link>
-          </Button>
         </div>
       </SidebarFooter>
     </Sidebar>
@@ -195,29 +192,26 @@ export default function DashboardLayout({
         <AppSidebar />
         <main className="flex-1 overflow-hidden">
           <div className="flex h-screen flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border/50 bg-card/30 backdrop-blur-sm">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-card">
               <div className="flex items-center gap-4">
-                <SidebarTrigger className="h-10 w-10 rounded-lg hover:bg-accent/50 transition-colors" />
+                <SidebarTrigger className="h-10 w-10 rounded-md hover:bg-accent" />
                 <div className="hidden sm:block">
                   <HeaderPortfolioIndicator />
                 </div>
               </div>
               <div className="flex items-center gap-6">
-                <div className="text-sm font-medium text-muted-foreground hidden md:block">
+                <div className="text-sm text-muted-foreground hidden md:block">
                   Trading Dashboard
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="h-9 w-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center">
-                    <User className="h-4 w-4 text-primary" />
-                  </div>
                   <UserButton 
                     afterSignOutUrl="/"
                     appearance={{
                       elements: {
-                        avatarBox: "h-10 w-10 rounded-lg",
-                        userButtonPopoverCard: "shadow-xl border border-border/50 bg-card",
+                        avatarBox: "h-9 w-9 rounded-lg",
+                        userButtonPopoverCard: "shadow-lg border border-border bg-card",
                         userButtonPopoverMain: "bg-card",
-                        userButtonPopoverFooter: "bg-muted/20 border-t border-border/50"
+                        userButtonPopoverFooter: "bg-muted/20 border-t border-border"
                       }
                     }}
                   />

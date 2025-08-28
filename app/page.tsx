@@ -25,11 +25,7 @@ import {
   Wallet
 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing-navbar";
-import { Meteors } from "@/components/magicui/meteors";
-import { AnimatedBeam } from "@/components/magicui/animated-beam";
-import { BorderBeam } from "@/components/magicui/border-beam";
-import { Ripple } from "@/components/magicui/ripple";
-import { Particles } from "@/components/magicui/particles";
+// Removed visual effects for minimalist design
 
 function UserWelcome() {
   const { user } = useUser();
@@ -99,19 +95,10 @@ export default function Home() {
       
       {/* Enhanced Hero Section */}
       <section className="relative py-24 lg:py-40 pt-36 lg:pt-48 overflow-hidden">
-        {/* Background Elements */}
+        {/* Simplified background */}
         <div className="absolute inset-0">
-          <Particles
-            className="absolute inset-0"
-            quantity={100}
-            ease={80}
-            color="#3b82f6"
-            refresh
-          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-primary/10 to-chart-1/10 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-r from-chart-1/10 to-primary/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
-          <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
@@ -124,7 +111,7 @@ export default function Home() {
                   Professional Trading Journal Platform
                   <Star className="w-4 h-4 ml-2 text-yellow-500 fill-current" />
                 </Badge>
-                <BorderBeam size={200} duration={15} delay={5} />
+
               </div>
             </div>
             
@@ -141,7 +128,7 @@ export default function Home() {
                   </span>
                   {" "}Journey
                 </h1>
-                <Meteors number={30} />
+
               </div>
               
               <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
@@ -176,7 +163,7 @@ export default function Home() {
                     Start Free Trial
                     <ArrowRight className="ml-3 h-6 w-6 transition-transform group-hover:translate-x-1" />
                   </Button>
-                  <BorderBeam size={300} duration={12} delay={9} />
+
                 </div>
                 <Button variant="outline" size="lg" className="text-xl px-12 py-7 h-auto border-2 hover:bg-muted/50 rounded-2xl transition-all duration-300 hover:scale-105 font-semibold">
                   <Monitor className="mr-3 h-6 w-6" />
@@ -208,15 +195,8 @@ export default function Home() {
 
       {/* Enhanced Features Section */}
       <section id="features" className="relative py-32 lg:py-40 bg-gradient-to-b from-muted/30 via-background to-muted/20 overflow-hidden">
-        {/* Background Elements */}
+        {/* Simplified background */}
         <div className="absolute inset-0">
-          <Particles
-            className="absolute inset-0"
-            quantity={80}
-            ease={70}
-            color="#3b82f6"
-            refresh
-          />
           <div className="absolute top-1/3 left-1/3 w-72 h-72 bg-gradient-to-r from-primary/5 to-chart-1/5 rounded-full blur-3xl animate-pulse delay-500"></div>
           <div className="absolute bottom-1/3 right-1/3 w-72 h-72 bg-gradient-to-r from-chart-1/5 to-primary/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
@@ -230,7 +210,7 @@ export default function Home() {
                   Professional Trading Tools
                   <Sparkles className="w-4 h-4 ml-2 text-chart-1" />
                 </Badge>
-                <BorderBeam size={220} duration={12} delay={5} />
+
               </div>
             </div>
             
@@ -244,7 +224,7 @@ export default function Home() {
                   <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
                 </span>
               </h2>
-              <Meteors number={20} />
+
             </div>
             
             <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
@@ -287,9 +267,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={18} delay={2} />
             </div>
             
             {/* Trade Tracking Card */}
@@ -324,9 +302,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={16} delay={4} />
             </div>
             
             {/* Goal Setting Card */}
@@ -361,9 +337,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={20} delay={6} />
             </div>
             
             {/* Portfolio Management Card */}
@@ -398,9 +372,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={14} delay={8} />
             </div>
             
             {/* Risk Management Card */}
@@ -435,9 +407,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={22} delay={10} />
             </div>
             
             {/* Community Insights Card */}
@@ -472,9 +442,7 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-                <Meteors number={10} />
               </Card>
-              <BorderBeam size={250} duration={24} delay={12} />
             </div>
           </div>
         </div>
@@ -484,17 +452,9 @@ export default function Home() {
       <section id="about" className="relative py-32 lg:py-40 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
-          <Particles
-            className="absolute inset-0"
-            quantity={60}
-            ease={50}
-            color="#3b82f6"
-            refresh
-          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-primary/5 to-chart-1/5 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-r from-chart-1/5 to-primary/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
@@ -517,7 +477,6 @@ export default function Home() {
                   <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-chart-1 to-primary rounded-full opacity-60"></div>
                 </span>
               </h2>
-              <Meteors number={15} />
             </div>
             
             <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
@@ -546,7 +505,6 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-chart-1 to-green-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
-                <BorderBeam size={200} duration={12} delay={1} />
               </div>
             </div>
             
@@ -568,7 +526,6 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-primary to-blue-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
-                <BorderBeam size={200} duration={14} delay={2} />
               </div>
             </div>
             
@@ -590,7 +547,6 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
-                <BorderBeam size={200} duration={16} delay={3} />
               </div>
             </div>
             
@@ -612,7 +568,6 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
-                <BorderBeam size={200} duration={18} delay={4} />
               </div>
             </div>
           </div>
@@ -653,17 +608,9 @@ export default function Home() {
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-chart-1 to-primary"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
-          <Particles
-            className="absolute inset-0"
-            quantity={100}
-            ease={60}
-            color="#ffffff"
-            refresh
-          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
           <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
-          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
@@ -676,7 +623,6 @@ export default function Home() {
                   Start Your Trading Journey Today
                   <ArrowRight className="w-5 h-5 ml-3 text-white" />
                 </Badge>
-                <BorderBeam size={280} duration={10} delay={2} />
               </div>
             </div>
             
@@ -691,7 +637,6 @@ export default function Home() {
                   <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-white/60 to-white/40 rounded-full"></div>
                 </span>
               </h2>
-              <Meteors number={25} />
             </div>
             
             <p className="text-xl md:text-2xl lg:text-3xl text-white/80 mb-16 max-w-4xl mx-auto leading-relaxed font-light">
@@ -727,7 +672,6 @@ export default function Home() {
                     Start Free Trial
                     <ArrowRight className="ml-4 h-7 w-7 transition-transform group-hover:translate-x-1" />
                   </Button>
-                  <BorderBeam size={350} duration={8} delay={1} />
                 </div>
                 <Button 
                   variant="outline" 
@@ -767,7 +711,6 @@ export default function Home() {
                       <ChevronRight className="ml-4 h-7 w-7 transition-transform group-hover:translate-x-1" />
                     </a>
                   </Button>
-                  <BorderBeam size={350} duration={8} delay={1} />
                 </div>
               </div>
             </SignedIn>

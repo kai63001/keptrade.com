@@ -125,16 +125,16 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
         <Button
           variant="ghost"
           className={cn(
-            "w-full justify-between px-4 py-6 h-auto bg-accent/50 hover:bg-accent/30 transition-all duration-200 border border-border/30 rounded-xl",
+            "w-full justify-between px-3 py-4 h-auto bg-card border border-border rounded-lg hover:bg-accent/50",
             className
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-              <Wallet className="h-5 w-5 text-primary" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
+              <Wallet className="h-4 w-4 text-primary" />
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-              <span className="truncate font-semibold text-foreground">
+              <span className="truncate font-medium text-foreground">
                 {selectedPortfolio.name}
               </span>
               <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
                 </span>
                 <div className={cn(
                   "flex items-center text-xs",
-                  parseFloat(selectedPortfolio.totalPnl) >= 0 ? "text-chart-1" : "text-chart-2"
+                  parseFloat(selectedPortfolio.totalPnl) >= 0 ? "text-green-600" : "text-red-600"
                 )}>
                   {parseFloat(selectedPortfolio.totalPnl) >= 0 ? (
                     <TrendingUp className="h-3 w-3 mr-1" />
@@ -160,7 +160,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent
-        className="w-80 p-2 bg-card border border-border/50 shadow-xl rounded-xl"
+        className="w-80 p-2 bg-card border border-border shadow-lg rounded-lg"
         align="start"
         alignOffset={8}
         sideOffset={8}
@@ -172,17 +172,17 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
         {portfolios.map((portfolio) => (
           <DropdownMenuItem
             key={portfolio.id}
-            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150 rounded-lg mx-1"
+            className="p-3 cursor-pointer focus:bg-accent hover:bg-accent/50 rounded-md mx-1"
             onClick={() => setSelectedPortfolio(portfolio)}
           >
             <div className="flex items-center gap-3 w-full">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-                <Wallet className="h-5 w-5 text-primary" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
+                <Wallet className="h-4 w-4 text-primary" />
               </div>
               
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm truncate text-foreground">
+                  <span className="font-medium text-sm truncate text-foreground">
                     {portfolio.name}
                   </span>
                   {selectedPortfolio.id === portfolio.id && (
@@ -193,7 +193,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
                 <div className="flex items-center gap-2 mb-1">
                   <Badge 
                     variant={portfolio.status === "Demo" ? "secondary" : "default"} 
-                    className="text-xs px-1.5 py-0"
+                    className="text-xs px-2 py-0.5"
                   >
                     <Circle className="h-2 w-2 mr-1 fill-current" />
                     {portfolio.status}
@@ -209,7 +209,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
                   </span>
                   <div className={cn(
                     "flex items-center font-medium",
-                    parseFloat(portfolio.totalPnl) >= 0 ? "text-chart-1" : "text-chart-2"
+                    parseFloat(portfolio.totalPnl) >= 0 ? "text-green-600" : "text-red-600"
                   )}>
                     {parseFloat(portfolio.totalPnl) >= 0 ? (
                       <TrendingUp className="h-3 w-3 mr-1" />
@@ -229,12 +229,12 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
         
         <div className="border-t border-border/50 pt-2 mt-2">
           <DropdownMenuItem 
-            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150 rounded-lg mx-1"
+            className="p-3 cursor-pointer focus:bg-accent hover:bg-accent/50 rounded-md mx-1"
             onClick={() => setShowAddModal(true)}
           >
             <div className="flex items-center gap-3 w-full text-sm">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted/50 border border-border/50">
-                <Plus className="h-5 w-5 text-muted-foreground" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
+                <Plus className="h-4 w-4 text-muted-foreground" />
               </div>
               <span className="font-medium text-foreground">Add New Portfolio</span>
             </div>

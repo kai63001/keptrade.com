@@ -86,17 +86,17 @@ export default function PortfolioPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Portfolio Management</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Portfolio Management</h1>
           <p className="text-muted-foreground">
             Monitor your trading accounts and portfolio performance
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
+          <Button variant="outline" className="rounded-lg">
             <Settings className="mr-2 h-4 w-4" />
             Settings
           </Button>
-          <Button>
+          <Button className="rounded-lg">
             <Plus className="mr-2 h-4 w-4" />
             Add Account
           </Button>
@@ -105,13 +105,13 @@ export default function PortfolioPage() {
 
       {/* Portfolio Overview */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="bg-card border border-border rounded-lg">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Equity</CardTitle>
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$46,591.55</div>
+            <div className="text-2xl font-semibold">$46,591.55</div>
             <p className="text-xs text-muted-foreground">
               Across 3 accounts
             </p>
@@ -159,7 +159,7 @@ export default function PortfolioPage() {
       </div>
 
       {/* Portfolio Accounts */}
-      <Card>
+      <Card className="bg-card border border-border rounded-lg">
         <CardHeader>
           <CardTitle>Trading Accounts</CardTitle>
           <CardDescription>
@@ -168,7 +168,7 @@ export default function PortfolioPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {portfolios.map((portfolio) => (
-            <Card key={portfolio.id} className="relative">
+            <Card key={portfolio.id} className="bg-card border border-border rounded-lg">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
@@ -186,7 +186,7 @@ export default function PortfolioPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`text-xl font-bold ${portfolio.profit >= 0 ? "text-chart-1" : "text-chart-2"}`}>
+                    <div className={`text-xl font-semibold ${portfolio.profit >= 0 ? "text-green-600" : "text-red-600"}`}>
                       {portfolio.profit >= 0 ? "+" : ""}${portfolio.profit.toFixed(2)}
                     </div>
                     <div className={`text-sm ${portfolio.profitPercent >= 0 ? "text-chart-1" : "text-chart-2"}`}>
@@ -219,11 +219,11 @@ export default function PortfolioPage() {
                   </div>
                 </div>
                 <div className="flex justify-end mt-4 space-x-2">
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" className="rounded-lg">
                     <Eye className="mr-2 h-4 w-4" />
                     View Details
                   </Button>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="sm" className="rounded-lg">
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
                   </Button>
@@ -235,7 +235,7 @@ export default function PortfolioPage() {
       </Card>
 
       {/* Open Positions */}
-      <Card>
+      <Card className="bg-card border border-border rounded-lg">
         <CardHeader>
           <CardTitle>Open Positions</CardTitle>
           <CardDescription>
@@ -245,7 +245,7 @@ export default function PortfolioPage() {
         <CardContent>
           <div className="space-y-3">
             {positions.map((position, index) => (
-              <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+              <div key={index} className="flex items-center justify-between p-4 border border-border rounded-lg">
                 <div className="flex items-center space-x-4">
                   <div className="font-semibold min-w-[80px]">{position.symbol}</div>
                   <Badge variant={position.type === "Buy" ? "default" : "secondary"}>

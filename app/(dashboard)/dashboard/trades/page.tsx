@@ -87,21 +87,21 @@ export default function TradesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Trade Journal</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Trade Journal</h1>
           <p className="text-muted-foreground">
             Manage and analyze your forex trading history
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
+          <Button variant="outline" className="rounded-lg">
             <Filter className="mr-2 h-4 w-4" />
             Filter
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" className="rounded-lg">
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
-          <Button>
+          <Button className="rounded-lg">
             <Plus className="mr-2 h-4 w-4" />
             New Trade
           </Button>
@@ -110,13 +110,13 @@ export default function TradesPage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-4">
-        <Card>
+        <Card className="bg-card border border-border rounded-lg">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Trades</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{trades.length}</div>
+            <div className="text-2xl font-semibold">{trades.length}</div>
             <p className="text-xs text-muted-foreground">
               +3 from last week
             </p>
@@ -164,7 +164,7 @@ export default function TradesPage() {
       </div>
 
       {/* Trades Table */}
-      <Card>
+      <Card className="bg-card border border-border rounded-lg">
         <CardHeader>
           <CardTitle>Recent Trades</CardTitle>
           <CardDescription>
@@ -174,7 +174,7 @@ export default function TradesPage() {
         <CardContent>
           <div className="space-y-4">
             {trades.map((trade, index) => (
-              <div key={trade.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
+              <div key={trade.id} className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50">
                 <div className="flex items-center space-x-4">
                   <div className="font-mono text-sm text-muted-foreground min-w-[60px]">
                     {trade.id}

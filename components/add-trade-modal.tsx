@@ -42,8 +42,11 @@ import {
   BookOpen,
   Star,
   X,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles,
+  Zap
 } from "lucide-react";
+// Removed visual effects for minimalist design
 
 interface AddTradeModalProps {
   open: boolean;
@@ -754,7 +757,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
       {/* Symbol Search */}
       <div className="space-y-2 relative">
-        <Label className="flex items-center gap-2 text-sm font-medium">
+        <Label className="flex items-center gap-2 text-label">
           <Search className="h-4 w-4" />
           Symbol
         </Label>
@@ -801,7 +804,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
       {/* Portfolio Selection */}
       <div className="space-y-2">
-        <Label className="flex items-center gap-2 text-sm font-medium">
+        <Label className="flex items-center gap-2 text-label">
           <Wallet className="h-4 w-4" />
           Portfolio
         </Label>
@@ -827,7 +830,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
       {/* Trade Type */}
       <div className="space-y-2">
-        <Label className="text-sm font-medium">Trade Type</Label>
+        <Label className="text-label">Trade Type</Label>
         <div className="grid grid-cols-2 gap-3">
           <Card 
             className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
@@ -915,18 +918,19 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="pb-2">
+      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto bg-card border border-border rounded-lg shadow-lg">
+
+        <DialogHeader className="pb-2 relative">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary via-chart-1 to-chart-2 flex items-center justify-center shadow-lg">
+              <div className="h-12 w-12 rounded-lg bg-primary flex items-center justify-center">
                 <Plus className="h-6 w-6 text-white" />
               </div>
               <div>
-                <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-chart-1 bg-clip-text text-transparent">
+                <DialogTitle className="text-2xl font-semibold text-foreground flex items-center gap-2">
                   Add Trade
                 </DialogTitle>
-                <DialogDescription className="text-base">
+                <DialogDescription className="text-base text-muted-foreground">
                   Record your trading activity with detailed information
                 </DialogDescription>
               </div>
@@ -936,7 +940,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
         <div className="py-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-6">
+            <TabsList className="grid w-full grid-cols-3 mb-6 bg-muted">
               <TabsTrigger value="details" className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4" />
                 Trade Details
@@ -966,7 +970,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-6 border-t">
+        <div className="flex items-center justify-between pt-6 border-t border-border">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -974,7 +978,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
           <Button 
             onClick={handleCreate}
             disabled={isCreating || !formData.symbol || !formData.portfolio}
-            className="min-w-[120px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90"
+            className="min-w-[120px]"
           >
             {isCreating ? (
               <>
@@ -982,7 +986,10 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                 Creating...
               </>
             ) : (
-              "Add Trade"
+              <>
+                <Zap className="h-4 w-4 mr-2" />
+                Add Trade
+              </>
             )}
           </Button>
         </div>

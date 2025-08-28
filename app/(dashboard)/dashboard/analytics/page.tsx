@@ -8,17 +8,17 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Trading Analytics</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Trading Analytics</h1>
           <p className="text-muted-foreground">
             Deep insights into your forex trading performance
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
+          <Button variant="outline" className="rounded-lg">
             <Calendar className="mr-2 h-4 w-4" />
             Date Range
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" className="rounded-lg">
             <Download className="mr-2 h-4 w-4" />
             Export Report
           </Button>
@@ -27,18 +27,18 @@ export default function AnalyticsPage() {
 
       {/* Performance Overview */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
+        <Card className="bg-card border border-border rounded-lg">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Net Profit</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-chart-1">+$12,450.89</div>
+            <div className="text-2xl font-semibold text-green-600">+$12,450.89</div>
             <p className="text-xs text-muted-foreground">
               +15.8% from last month
             </p>
             <div className="mt-2">
-              <Badge variant="outline" className="text-chart-1">
+              <Badge variant="outline" className="text-green-600 border-green-600/20">
                 <TrendingUp className="w-3 h-3 mr-1" />
                 Profitable
               </Badge>
