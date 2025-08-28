@@ -18,70 +18,32 @@ interface PortfolioSwitcherProps {
 }
 
 export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
-  const { selectedPortfolio, setSelectedPortfolio, portfolios } = usePortfolio()
-  const isLoading = false // No loading state needed for mock data
+  const { selectedPortfolio, setSelectedPortfolio, portfolios, isLoading, error } = usePortfolio()
 
-  if (!selectedPortfolio) {
-    return (
-        <Button
-          variant="ghost"
-          className={cn(
-            "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 animate-pulse",
-            className
-          )}
-          disabled
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted"></div>
-          </div>
-        </Button>
-    )
-  }
-
-  // Loading state
   if (isLoading) {
     return (
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 animate-pulse",
-          className
-        )}
-        disabled
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-            <span className="truncate font-semibold text-muted-foreground">Loading...</span>
-          </div>
-        </div>
-      </Button>
+      <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+        <Circle className="h-4 w-4 animate-spin" />
+        Loading portfolios...
+      </div>
     )
   }
 
-  // No portfolios state - this shouldn't happen with mock data
-  if (portfolios.length === 0) {
+  if (error) {
     return (
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50",
-          className
-        )}
-        disabled
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-            <AlertCircle className="h-4 w-4 text-primary" />
-          </div>
-          <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-            <span className="truncate font-semibold text-sidebar-foreground">No Portfolios</span>
-            <span className="text-xs text-muted-foreground">No portfolios available</span>
-          </div>
-        </div>
-      </Button>
+      <div className="flex items-center gap-2 px-3 py-2 text-sm text-destructive">
+        <AlertCircle className="h-4 w-4" />
+        Error: {error}
+      </div>
+    )
+  }
+
+  if (!selectedPortfolio || portfolios.length === 0) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+        <AlertCircle className="h-4 w-4" />
+        No portfolios found
+      </div>
     )
   }
 

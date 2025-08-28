@@ -1,54 +1,15 @@
+"use client"
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Wallet, TrendingUp, TrendingDown, DollarSign, PieChart, Plus, Settings, Eye } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
-const portfolios = [
-  {
-    id: "PORT-001",
-    name: "Main Trading Account",
-    balance: 25000.00,
-    equity: 27450.30,
-    margin: 1250.00,
-    freeMargin: 26200.30,
-    marginLevel: 2196.02,
-    profit: 2450.30,
-    profitPercent: 9.8,
-    status: "Active",
-    broker: "IC Markets",
-    leverage: "1:500"
-  },
-  {
-    id: "PORT-002", 
-    name: "Conservative Account",
-    balance: 15000.00,
-    equity: 15890.75,
-    margin: 450.00,
-    freeMargin: 15440.75,
-    marginLevel: 3531.28,
-    profit: 890.75,
-    profitPercent: 5.9,
-    status: "Active",
-    broker: "OANDA",
-    leverage: "1:100"
-  },
-  {
-    id: "PORT-003",
-    name: "Demo Practice",
-    balance: 100000.00,
-    equity: 103250.50,
-    margin: 2100.00,
-    freeMargin: 101150.50,
-    marginLevel: 4916.69,
-    profit: 3250.50,
-    profitPercent: 3.3,
-    status: "Demo",
-    broker: "MetaTrader 5",
-    leverage: "1:200"
-  }
-]
+import { Wallet, TrendingUp, TrendingDown, DollarSign, PieChart, Plus, Settings, Eye, AlertCircle, RefreshCw } from "lucide-react"
+import { usePortfolio } from "@/contexts/portfolio-context"
 
-const positions = [
+// Mock positions data - this would come from API in real implementation
+const mockPositions = [
   {
     symbol: "EUR/USD",
     type: "Buy",
@@ -81,7 +42,76 @@ const positions = [
   }
 ]
 
+
+
 export default function PortfolioPage() {
+  const { portfolios, isLoading, error, refreshPortfolios } = usePortfolio()
+
+  // Calculate totals from real portfolio data
+  const totalEquity = portfolios.reduce((sum, p) => sum + p.equity, 0)
+  const totalProfit = portfolios.reduce((sum, p) => sum + p.profit, 0)
+  const totalBalance = portfolios.reduce((sum, p) => sum + p.balance, 0)
+  const totalFreeMargin = portfolios.reduce((sum, p) => sum + p.freeMargin, 0)
+  const overallProfitPercent = totalBalance > 0 ? (totalProfit / totalBalance) * 100 : 0
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-4 w-96 mt-2" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-32" />
+          </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-4" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-8 w-32" />
+                <Skeleton className="h-3 w-24 mt-2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Portfolio Management</h1>
+            <p className="text-muted-foreground">
+              Monitor your trading accounts and portfolio performance
+            </p>
+          </div>
+          <Button onClick={refreshPortfolios} variant="outline" className="rounded-lg">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Retry
+          </Button>
+        </div>
+        <Card className="border-destructive">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-4 w-4" />
+              <span>Error loading portfolios: {error}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -92,6 +122,15 @@ export default function PortfolioPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button 
+            variant="outline" 
+            className="rounded-lg"
+            onClick={refreshPortfolios}
+            disabled={isLoading}
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
           <Button variant="outline" className="rounded-lg">
             <Settings className="mr-2 h-4 w-4" />
             Settings
@@ -111,9 +150,9 @@ export default function PortfolioPage() {
             <Wallet className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-semibold">$46,591.55</div>
+            <div className="text-2xl font-semibold">${totalEquity.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              Across 3 accounts
+              Across {portfolios.length} account{portfolios.length !== 1 ? 's' : ''}
             </p>
           </CardContent>
         </Card>
@@ -124,9 +163,11 @@ export default function PortfolioPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-chart-1">+$6,591.55</div>
+            <div className={`text-2xl font-bold ${totalProfit >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {totalProfit >= 0 ? '+' : ''}${totalProfit.toLocaleString()}
+            </div>
             <p className="text-xs text-muted-foreground">
-              +16.5% overall return
+              {overallProfitPercent >= 0 ? '+' : ''}{overallProfitPercent.toFixed(1)}% overall return
             </p>
           </CardContent>
         </Card>
@@ -137,9 +178,9 @@ export default function PortfolioPage() {
             <PieChart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3</div>
+            <div className="text-2xl font-bold">{mockPositions.length}</div>
             <p className="text-xs text-muted-foreground">
-              Total floating P&L: +$1,630
+              Total floating P&L: +${mockPositions.reduce((sum, p) => sum + p.profit, 0).toLocaleString()}
             </p>
           </CardContent>
         </Card>
@@ -150,7 +191,7 @@ export default function PortfolioPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$42,791.55</div>
+            <div className="text-2xl font-bold">${totalFreeMargin.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
               Available for trading
             </p>
@@ -167,7 +208,20 @@ export default function PortfolioPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {portfolios.map((portfolio) => (
+          {portfolios.length === 0 ? (
+            <div className="text-center py-8">
+              <Wallet className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium text-muted-foreground mb-2">No Portfolios Found</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Connect your first trading account to get started
+              </p>
+              <Button className="rounded-lg">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Your First Account
+              </Button>
+            </div>
+          ) : (
+            portfolios.map((portfolio) => (
             <Card key={portfolio.id} className="bg-card border border-border rounded-lg">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
@@ -230,7 +284,8 @@ export default function PortfolioPage() {
                 </div>
               </CardContent>
             </Card>
-          ))}
+          ))
+          )}
         </CardContent>
       </Card>
 
@@ -244,7 +299,7 @@ export default function PortfolioPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {positions.map((position, index) => (
+            {mockPositions.map((position, index) => (
               <div key={index} className="flex items-center justify-between p-4 border border-border rounded-lg">
                 <div className="flex items-center space-x-4">
                   <div className="font-semibold min-w-[80px]">{position.symbol}</div>

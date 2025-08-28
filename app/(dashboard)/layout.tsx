@@ -13,6 +13,19 @@ import { UserButton } from "@clerk/nextjs"
 function HeaderPortfolioIndicator() {
   const { selectedPortfolio } = usePortfolio()
   
+  if (!selectedPortfolio) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-2 rounded-lg bg-card border border-border/50">
+        <div className="flex h-6 w-6 items-center justify-center rounded bg-primary/10">
+          <Wallet className="h-3 w-3 text-primary" />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-muted-foreground">No Portfolio</span>
+        </div>
+      </div>
+    )
+  }
+  
   return (
     <div className="flex items-center gap-3 px-4 py-2 rounded-lg bg-card border border-border/50">
       <div className="flex h-6 w-6 items-center justify-center rounded bg-primary/10">
@@ -153,28 +166,40 @@ function AppSidebar() {
       
       <SidebarFooter className="border-t border-border bg-card">
         <div className="p-4">
-          <div className="rounded-lg bg-muted/20 border border-border p-3">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium text-foreground">Monthly P&L</span>
+          {selectedPortfolio ? (
+            <div className="rounded-lg bg-muted/20 border border-border p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">Monthly P&L</span>
+              </div>
+              <div className={`text-lg font-semibold mb-1 ${
+                selectedPortfolio.profit >= 0 ? "text-green-600" : "text-red-600"
+              }`}>
+                {selectedPortfolio.profit >= 0 ? "+" : ""}${selectedPortfolio.profit.toFixed(2)}
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge 
+                  variant="outline" 
+                  className={`text-xs ${
+                    selectedPortfolio.profitPercent >= 0 ? "text-green-600 border-green-600/20" : "text-red-600 border-red-600/20"
+                  }`}
+                >
+                  {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent.toFixed(1)}%
+                </Badge>
+                <span className="text-xs text-muted-foreground">vs last month</span>
+              </div>
             </div>
-            <div className={`text-lg font-semibold mb-1 ${
-              selectedPortfolio.profit >= 0 ? "text-green-600" : "text-red-600"
-            }`}>
-              {selectedPortfolio.profit >= 0 ? "+" : ""}${selectedPortfolio.profit.toFixed(2)}
+          ) : (
+            <div className="rounded-lg bg-muted/20 border border-border p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-foreground">Monthly P&L</span>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                No portfolio selected
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Badge 
-                variant="outline" 
-                className={`text-xs ${
-                  selectedPortfolio.profitPercent >= 0 ? "text-green-600 border-green-600/20" : "text-red-600 border-red-600/20"
-                }`}
-              >
-                {selectedPortfolio.profitPercent >= 0 ? "+" : ""}{selectedPortfolio.profitPercent}%
-              </Badge>
-              <span className="text-xs text-muted-foreground">vs last month</span>
-            </div>
-          </div>
+          )}
         </div>
       </SidebarFooter>
     </Sidebar>
