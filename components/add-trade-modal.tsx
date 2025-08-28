@@ -1,932 +1,992 @@
-"use client"
+"use client";
 
-import React, { useState, useCallback } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Slider } from "@/components/ui/slider"
-import { cn } from "@/lib/utils"
+import { useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import {
-  TrendingUp,
-  TrendingDown,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  TrendingUp, 
+  Search,
+  Wallet, 
+  ArrowUp,
+  ArrowDown,
   DollarSign,
   Target,
-  Shield,
-  FileText,
-  Camera,
-  X,
+  StopCircle,
+  Calendar,
+  Clock,
   Plus,
   Minus,
-  ClipboardList,
-  Eye,
-  CheckCircle2,
-  Settings
-} from "lucide-react"
+  Upload,
+  FileImage,
+  BookOpen,
+  Star,
+  X,
+  CheckCircle2
+} from "lucide-react";
 
-interface TradeEntry {
-  id: string
-  price: string
-  quantity: string
-  executedAt: string
+interface AddTradeModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
 }
 
-interface ManualClose {
-  id: string
-  price: string
-  quantity: string
-  closedAt: string
-  reason: string
+interface OrderEntry {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: string;
 }
 
 interface Target {
-  id: string
-  price: string
-  percentage: string
+  id: string;
+  price: string;
+  amount: string;
+  datetime: string;
 }
 
-interface AddTradeModalProps {
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
+interface ManualClose {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: string;
 }
 
-const portfolios = [
-  { id: "main", name: "Main Portfolio", status: "Active" },
-  { id: "crypto", name: "Crypto Portfolio", status: "Active" },
-  { id: "swing", name: "Swing Trading", status: "Active" }
-]
+// Mock portfolios data - in real app this would come from API
+const MOCK_PORTFOLIOS = [
+  { id: "1", name: "Main Portfolio", currency: "USD" },
+  { id: "2", name: "Crypto Portfolio", currency: "USD" },
+  { id: "3", name: "Demo Account", currency: "USD" },
+];
 
-export const AddTradeModal: React.FC<AddTradeModalProps> = ({ isOpen, onOpenChange }) => {
-  const [tradeType, setTradeType] = useState<"buy" | "sell">("buy")
-  const [isAdvancedMode, setIsAdvancedMode] = useState(false)
+// Mock symbols for search
+const MOCK_SYMBOLS = [
+  { symbol: "BTCUSD", name: "Bitcoin", type: "Crypto" },
+  { symbol: "ETHUSD", name: "Ethereum", type: "Crypto" },
+  { symbol: "EURUSD", name: "Euro/US Dollar", type: "Forex" },
+  { symbol: "GBPUSD", name: "British Pound/US Dollar", type: "Forex" },
+  { symbol: "AAPL", name: "Apple Inc.", type: "Stock" },
+  { symbol: "TSLA", name: "Tesla Inc.", type: "Stock" },
+  { symbol: "XAUUSD", name: "Gold", type: "Commodity" },
+  { symbol: "CRUDE", name: "Crude Oil", type: "Commodity" },
+];
+
+const CONFIDENCE_LEVELS = [
+  { value: 1, label: "Very Low", color: "bg-red-500" },
+  { value: 2, label: "Low", color: "bg-orange-500" },
+  { value: 3, label: "Medium", color: "bg-yellow-500" },
+  { value: 4, label: "High", color: "bg-blue-500" },
+  { value: 5, label: "Very High", color: "bg-green-500" },
+];
+
+export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) {
+  const { user } = useUser();
+  const [isCreating, setIsCreating] = useState(false);
+  const [activeTab, setActiveTab] = useState("details");
+  const [symbolSearch, setSymbolSearch] = useState("");
+  const [showSymbolDropdown, setShowSymbolDropdown] = useState(false);
   
   const [formData, setFormData] = useState({
+    // Tab 1: Trade Details
     symbol: "",
-    portfolio: "main",
-    entryPrice: "",
-    quantity: "",
-    stopLoss: "",
-    fee: "",
-    notes: "",
-    images: [] as File[],
+    portfolio: "",
+    type: "buy", // buy (long) or sell (short)
+    fee: "0",
+    contractSize: "1",
+    
+    // Tab 2: Orders
+    entries: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16) }] as OrderEntry[],
+    stopLoss: { price: "", datetime: new Date().toISOString().slice(0, 16) },
+    targets: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16) }] as Target[],
+    manualCloses: [] as ManualClose[],
+    
+    // Tab 3: Journal
+    image: null as File | null,
     strategy: "",
-    orderType: "market"
-  })
-  
-  const [targets, setTargets] = useState<Target[]>([{ id: "1", price: "", percentage: "" }])
-  const [entries, setEntries] = useState<TradeEntry[]>([])
-  const [manualCloses, setManualCloses] = useState<ManualClose[]>([])
+    notes: "",
+    confidenceLevel: 3,
+  });
 
-  const resetForm = useCallback(() => {
+  const filteredSymbols = MOCK_SYMBOLS.filter(s => 
+    s.symbol.toLowerCase().includes(symbolSearch.toLowerCase()) ||
+    s.name.toLowerCase().includes(symbolSearch.toLowerCase())
+  );
+
+  const handleSymbolSelect = (symbol: string) => {
+    setFormData({ ...formData, symbol });
+    setSymbolSearch(symbol);
+    setShowSymbolDropdown(false);
+  };
+
+  const addEntry = () => {
+    const newEntry: OrderEntry = {
+      id: Date.now().toString(),
+      price: "",
+      amount: "",
+      datetime: new Date().toISOString().slice(0, 16)
+    };
+    setFormData({ ...formData, entries: [...formData.entries, newEntry] });
+  };
+
+  const removeEntry = (id: string) => {
+    if (formData.entries.length > 1) {
+      setFormData({ ...formData, entries: formData.entries.filter(e => e.id !== id) });
+    }
+  };
+
+  const updateEntry = (id: string, field: keyof OrderEntry, value: string) => {
     setFormData({
-      symbol: "",
-      portfolio: "main",
-      entryPrice: "",
-      quantity: "",
-      stopLoss: "",
-      fee: "",
-      notes: "",
-      images: [],
-      strategy: "",
-      orderType: "market"
-    })
-    setTargets([{ id: "1", price: "", percentage: "" }])
-    setEntries([])
-    setManualCloses([])
-    setIsAdvancedMode(false)
-    setTradeType("buy")
-  }, [])
+      ...formData,
+      entries: formData.entries.map(e => e.id === id ? { ...e, [field]: value } : e)
+    });
+  };
 
   const addTarget = () => {
     const newTarget: Target = {
       id: Date.now().toString(),
       price: "",
-      percentage: ""
-    }
-    setTargets(prev => [...prev, newTarget])
-  }
+      amount: "",
+      datetime: new Date().toISOString().slice(0, 16)
+    };
+    setFormData({ ...formData, targets: [...formData.targets, newTarget] });
+  };
 
   const removeTarget = (id: string) => {
-    setTargets(prev => prev.filter(target => target.id !== id))
-  }
+    if (formData.targets.length > 1) {
+      setFormData({ ...formData, targets: formData.targets.filter(t => t.id !== id) });
+    }
+  };
 
   const updateTarget = (id: string, field: keyof Target, value: string) => {
-    setTargets(prev => prev.map(target => 
-      target.id === id ? { ...target, [field]: value } : target
-    ))
-  }
-
-  const addEntry = () => {
-    const newEntry: TradeEntry = {
-      id: Date.now().toString(),
-      price: "",
-      quantity: "",
-      executedAt: ""
-    }
-    setEntries(prev => [...prev, newEntry])
-  }
-
-  const removeEntry = (id: string) => {
-    setEntries(prev => prev.filter(entry => entry.id !== id))
-  }
-
-  const updateEntry = (id: string, field: keyof TradeEntry, value: string) => {
-    setEntries(prev => prev.map(entry => 
-      entry.id === id ? { ...entry, [field]: value } : entry
-    ))
-  }
+    setFormData({
+      ...formData,
+      targets: formData.targets.map(t => t.id === id ? { ...t, [field]: value } : t)
+    });
+  };
 
   const addManualClose = () => {
     const newClose: ManualClose = {
       id: Date.now().toString(),
       price: "",
-      quantity: "",
-      closedAt: "",
-      reason: ""
-    }
-    setManualCloses(prev => [...prev, newClose])
-  }
+      amount: "",
+      datetime: new Date().toISOString().slice(0, 16)
+    };
+    setFormData({ ...formData, manualCloses: [...formData.manualCloses, newClose] });
+  };
 
   const removeManualClose = (id: string) => {
-    setManualCloses(prev => prev.filter(close => close.id !== id))
-  }
+    setFormData({ ...formData, manualCloses: formData.manualCloses.filter(c => c.id !== id) });
+  };
 
   const updateManualClose = (id: string, field: keyof ManualClose, value: string) => {
-    setManualCloses(prev => prev.map(close => 
-      close.id === id ? { ...close, [field]: value } : close
-    ))
-  }
+    setFormData({
+      ...formData,
+      manualCloses: formData.manualCloses.map(c => c.id === id ? { ...c, [field]: value } : c)
+    });
+  };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
-    setFormData(prev => ({ ...prev, images: [...prev.images, ...files] }))
-  }
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setFormData({ ...formData, image: file });
+    }
+  };
 
-  const removeImage = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      images: prev.images.filter((_, i) => i !== index)
-    }))
-  }
-
-  const calculatePositionValue = () => {
-    const price = parseFloat(formData.entryPrice) || 0
-    const quantity = parseFloat(formData.quantity) || 0
-    return price * quantity
-  }
-
-  const calculateRiskReward = () => {
-    const entryPrice = parseFloat(formData.entryPrice) || 0
-    const stopLoss = parseFloat(formData.stopLoss) || 0
-    const firstTarget = parseFloat(targets[0]?.price) || 0
+  const validateForm = () => {
+    const errors: string[] = [];
     
-    if (!entryPrice || !stopLoss || !firstTarget) return 0
+    // Tab 1 validation
+    if (!formData.symbol) errors.push("Symbol is required");
+    if (!formData.portfolio) errors.push("Portfolio is required");
+    if (!formData.contractSize || parseFloat(formData.contractSize) <= 0) {
+      errors.push("Contract size must be greater than 0");
+    }
     
-    const risk = Math.abs(entryPrice - stopLoss)
-    const reward = Math.abs(firstTarget - entryPrice)
+    // Tab 2 validation
+    const hasValidEntry = formData.entries.some(entry => 
+      entry.price && parseFloat(entry.price) > 0 && 
+      entry.amount && parseFloat(entry.amount) > 0
+    );
+    if (!hasValidEntry) {
+      errors.push("At least one valid entry order is required");
+    }
     
-    return risk > 0 ? reward / risk : 0
-  }
+    return errors;
+  };
 
-  const handleSubmit = () => {
-    console.log("Trade Data:", {
-      type: tradeType,
-      formData,
-      targets,
-      entries,
-      manualCloses
-    })
-    resetForm()
-    onOpenChange(false)
-  }
+  const handleCreate = async () => {
+    if (!user?.id) return;
+
+    const validationErrors = validateForm();
+    if (validationErrors.length > 0) {
+      alert("Please fix the following errors:\n" + validationErrors.join("\n"));
+      return;
+    }
+
+    try {
+      setIsCreating(true);
+
+      const tradeData = {
+        symbol: formData.symbol,
+        portfolio: formData.portfolio,
+        type: formData.type,
+        fee: formData.fee,
+        contractSize: formData.contractSize,
+        entries: formData.entries.filter(entry => 
+          entry.price && parseFloat(entry.price) > 0 && 
+          entry.amount && parseFloat(entry.amount) > 0
+        ),
+        stopLoss: formData.stopLoss,
+        targets: formData.targets.filter(target => 
+          target.price && parseFloat(target.price) > 0 && 
+          target.amount && parseFloat(target.amount) > 0
+        ),
+        manualCloses: formData.manualCloses.filter(close => 
+          close.price && parseFloat(close.price) > 0 && 
+          close.amount && parseFloat(close.amount) > 0
+        ),
+        strategy: formData.strategy,
+        notes: formData.notes,
+        confidenceLevel: formData.confidenceLevel,
+        // image would be uploaded separately in real implementation
+      };
+
+      // In real implementation, this would be an API call
+      console.log("Creating trade:", tradeData);
+      
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      onSuccess();
+      onClose();
+    } catch (error) {
+      console.error("Error creating trade:", error);
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const renderOrders = () => (
+    <div className="space-y-6">
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-2 to-chart-3 mb-4">
+          <Target className="h-8 w-8 text-white" />
+        </div>
+        <h3 className="text-xl font-bold mb-2">Orders</h3>
+        <p className="text-muted-foreground">Configure your entry, exit, and risk management orders</p>
+      </div>
+
+      {/* Entries Section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Label className="flex items-center gap-2 text-sm font-medium">
+            <ArrowUp className="h-4 w-4" />
+            Entry Orders
+          </Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addEntry}
+            className="h-8"
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Add Entry
+          </Button>
+        </div>
+        
+        <div className="space-y-3">
+          {formData.entries.map((entry, index) => (
+            <Card key={entry.id} className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">Entry {index + 1}</Badge>
+                </div>
+                {formData.entries.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeEntry(entry.id)}
+                    className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Price</Label>
+                  <Input
+                    type="number"
+                    placeholder="0.00"
+                    value={entry.price}
+                    onChange={(e) => updateEntry(entry.id, "price", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Amount (Lots)</Label>
+                  <Input
+                    type="number"
+                    placeholder="1.00"
+                    value={entry.amount}
+                    onChange={(e) => updateEntry(entry.id, "amount", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Date & Time</Label>
+                  <Input
+                    type="datetime-local"
+                    value={entry.datetime}
+                    onChange={(e) => updateEntry(entry.id, "datetime", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* Stop Loss Section */}
+      <div className="space-y-4">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <StopCircle className="h-4 w-4" />
+          Stop Loss
+        </Label>
+        
+        <Card className="p-4 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-950 dark:to-red-900 border-red-200 dark:border-red-800">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Price</Label>
+              <Input
+                type="number"
+                placeholder="0.00"
+                value={formData.stopLoss.price}
+                onChange={(e) => setFormData({ 
+                  ...formData, 
+                  stopLoss: { ...formData.stopLoss, price: e.target.value } 
+                })}
+                className="h-9"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">Date & Time</Label>
+              <Input
+                type="datetime-local"
+                value={formData.stopLoss.datetime}
+                onChange={(e) => setFormData({ 
+                  ...formData, 
+                  stopLoss: { ...formData.stopLoss, datetime: e.target.value } 
+                })}
+                className="h-9"
+              />
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Targets Section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Label className="flex items-center gap-2 text-sm font-medium">
+            <Target className="h-4 w-4" />
+            Take Profit Targets
+          </Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addTarget}
+            className="h-8"
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Add Target
+          </Button>
+        </div>
+        
+        <div className="space-y-3">
+          {formData.targets.map((target, index) => (
+            <Card key={target.id} className="p-4 bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 border-green-200 dark:border-green-800">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="border-green-300 text-green-700 dark:border-green-700 dark:text-green-300">
+                    Target {index + 1}
+                  </Badge>
+                </div>
+                {formData.targets.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeTarget(target.id)}
+                    className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Price</Label>
+                  <Input
+                    type="number"
+                    placeholder="0.00"
+                    value={target.price}
+                    onChange={(e) => updateTarget(target.id, "price", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Amount (Lots)</Label>
+                  <Input
+                    type="number"
+                    placeholder="1.00"
+                    value={target.amount}
+                    onChange={(e) => updateTarget(target.id, "amount", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs text-muted-foreground">Date & Time</Label>
+                  <Input
+                    type="datetime-local"
+                    value={target.datetime}
+                    onChange={(e) => updateTarget(target.id, "datetime", e.target.value)}
+                    className="h-9"
+                  />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      {/* Manual Closes Section */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Label className="flex items-center gap-2 text-sm font-medium">
+            <X className="h-4 w-4" />
+            Manual Closes
+          </Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addManualClose}
+            className="h-8"
+          >
+            <Plus className="h-3 w-3 mr-1" />
+            Add Close
+          </Button>
+        </div>
+        
+        {formData.manualCloses.length > 0 && (
+          <div className="space-y-3">
+            {formData.manualCloses.map((close, index) => (
+              <Card key={close.id} className="p-4 bg-gradient-to-r from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900 border-orange-200 dark:border-orange-800">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="border-orange-300 text-orange-700 dark:border-orange-700 dark:text-orange-300">
+                      Close {index + 1}
+                    </Badge>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeManualClose(close.id)}
+                    className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Price</Label>
+                    <Input
+                      type="number"
+                      placeholder="0.00"
+                      value={close.price}
+                      onChange={(e) => updateManualClose(close.id, "price", e.target.value)}
+                      className="h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Amount (Lots)</Label>
+                    <Input
+                      type="number"
+                      placeholder="1.00"
+                      value={close.amount}
+                      onChange={(e) => updateManualClose(close.id, "amount", e.target.value)}
+                      className="h-9"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Date & Time</Label>
+                    <Input
+                      type="datetime-local"
+                      value={close.datetime}
+                      onChange={(e) => updateManualClose(close.id, "datetime", e.target.value)}
+                      className="h-9"
+                    />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+        
+        {formData.manualCloses.length === 0 && (
+          <Card className="p-6 border-dashed">
+            <div className="text-center text-muted-foreground">
+              <X className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p>No manual closes added</p>
+              <p className="text-xs">Click &quot;Add Close&quot; to record manual position closures</p>
+            </div>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderJournal = () => (
+    <div className="space-y-6">
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-4 to-chart-5 mb-4">
+          <BookOpen className="h-8 w-8 text-white" />
+        </div>
+        <h3 className="text-xl font-bold mb-2">Trade Journal</h3>
+        <p className="text-muted-foreground">Document your trading insights and analysis</p>
+      </div>
+
+      {/* Image Upload */}
+      <div className="space-y-4">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <FileImage className="h-4 w-4" />
+          Chart Screenshot
+        </Label>
+        
+        <Card className="p-6 border-dashed border-2 hover:border-primary/50 transition-colors">
+          <div className="text-center">
+            {formData.image ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-center">
+                  <div className="p-3 rounded-lg bg-green-100 dark:bg-green-900">
+                    <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium text-green-700 dark:text-green-300">
+                    {formData.image.name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {(formData.image.size / 1024 / 1024).toFixed(2)} MB
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormData({ ...formData, image: null })}
+                >
+                  Remove Image
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-center">
+                  <div className="p-3 rounded-lg bg-muted">
+                    <Upload className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                </div>
+                <div>
+                  <p className="font-medium">Upload Chart Screenshot</p>
+                  <p className="text-sm text-muted-foreground">
+                    Drag and drop or click to select an image
+                  </p>
+                </div>
+                <div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    id="image-upload"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => document.getElementById('image-upload')?.click()}
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Choose Image
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
+
+      {/* Strategy */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <Target className="h-4 w-4" />
+          Trading Strategy
+        </Label>
+        <Input
+          placeholder="e.g., Breakout, Support/Resistance, Moving Average Crossover..."
+          value={formData.strategy}
+          onChange={(e) => setFormData({ ...formData, strategy: e.target.value })}
+          className="h-12 text-base"
+        />
+      </div>
+
+      {/* Notes */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <BookOpen className="h-4 w-4" />
+          Trade Notes
+        </Label>
+        <Textarea
+          placeholder="Document your analysis, market conditions, reasoning for the trade, lessons learned, etc..."
+          value={formData.notes}
+          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+          rows={6}
+          className="resize-none text-base"
+        />
+      </div>
+
+      {/* Confidence Level */}
+      <div className="space-y-4">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <Star className="h-4 w-4" />
+          Confidence Level
+        </Label>
+        
+        <Card className="p-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">How confident are you in this trade?</span>
+              <div className="flex items-center gap-2">
+                <Badge 
+                  variant="outline" 
+                  className={`${CONFIDENCE_LEVELS[formData.confidenceLevel - 1].color} text-white border-transparent`}
+                >
+                  {formData.confidenceLevel}/5
+                </Badge>
+                <span className="text-sm font-medium">
+                  {CONFIDENCE_LEVELS[formData.confidenceLevel - 1].label}
+                </span>
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-5 gap-2">
+              {CONFIDENCE_LEVELS.map((level) => (
+                <Button
+                  key={level.value}
+                  type="button"
+                  variant={formData.confidenceLevel === level.value ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setFormData({ ...formData, confidenceLevel: level.value })}
+                  className={`h-12 flex flex-col gap-1 ${
+                    formData.confidenceLevel === level.value 
+                      ? `${level.color} text-white border-transparent hover:${level.color}/90` 
+                      : "hover:bg-accent"
+                  }`}
+                >
+                  <div className="flex">
+                    {Array.from({ length: level.value }, (_, i) => (
+                      <Star key={i} className="h-3 w-3 fill-current" />
+                    ))}
+                  </div>
+                  <span className="text-xs">{level.label}</span>
+                </Button>
+              ))}
+            </div>
+            
+            <div className="bg-muted/50 rounded-lg p-3">
+              <div className="text-xs font-medium text-muted-foreground mb-1">Confidence Guide:</div>
+              <div className="text-xs text-muted-foreground space-y-1">
+                <div><strong>1-2:</strong> Low confidence, small position size</div>
+                <div><strong>3:</strong> Moderate confidence, standard position</div>
+                <div><strong>4-5:</strong> High confidence, consider larger position</div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+
+  const renderTradeDetails = () => (
+    <div className="space-y-6">
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-chart-1 mb-4">
+          <TrendingUp className="h-8 w-8 text-white" />
+        </div>
+        <h3 className="text-xl font-bold mb-2">Trade Details</h3>
+        <p className="text-muted-foreground">Configure your trade parameters</p>
+      </div>
+
+      {/* Symbol Search */}
+      <div className="space-y-2 relative">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <Search className="h-4 w-4" />
+          Symbol
+        </Label>
+        <div className="relative">
+          <Input
+            placeholder="Search for symbol (e.g., BTCUSD, EURUSD)..."
+            value={symbolSearch}
+            onChange={(e) => {
+              setSymbolSearch(e.target.value);
+              setShowSymbolDropdown(true);
+            }}
+            onFocus={() => setShowSymbolDropdown(true)}
+            className="h-12 text-base"
+          />
+          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        </div>
+        
+        {showSymbolDropdown && symbolSearch && (
+          <Card className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-y-auto">
+            <CardContent className="p-2">
+              {filteredSymbols.length > 0 ? (
+                filteredSymbols.map((symbol) => (
+                  <div
+                    key={symbol.symbol}
+                    className="flex items-center justify-between p-3 hover:bg-accent rounded-lg cursor-pointer"
+                    onClick={() => handleSymbolSelect(symbol.symbol)}
+                  >
+                    <div>
+                      <div className="font-semibold">{symbol.symbol}</div>
+                      <div className="text-sm text-muted-foreground">{symbol.name}</div>
+                    </div>
+                    <Badge variant="outline">{symbol.type}</Badge>
+                  </div>
+                ))
+              ) : (
+                <div className="p-3 text-center text-muted-foreground">
+                  No symbols found
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Portfolio Selection */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2 text-sm font-medium">
+          <Wallet className="h-4 w-4" />
+          Portfolio
+        </Label>
+        <Select
+          value={formData.portfolio}
+          onValueChange={(value) => setFormData({ ...formData, portfolio: value })}
+        >
+          <SelectTrigger className="h-12">
+            <SelectValue placeholder="Select portfolio" />
+          </SelectTrigger>
+          <SelectContent>
+            {MOCK_PORTFOLIOS.map((portfolio) => (
+              <SelectItem key={portfolio.id} value={portfolio.id}>
+                <div className="flex items-center gap-2">
+                  <span>{portfolio.name}</span>
+                  <Badge variant="outline">{portfolio.currency}</Badge>
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Trade Type */}
+      <div className="space-y-2">
+        <Label className="text-sm font-medium">Trade Type</Label>
+        <div className="grid grid-cols-2 gap-3">
+          <Card 
+            className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
+              formData.type === "buy"
+                ? "ring-2 ring-green-500 bg-green-50 dark:bg-green-950"
+                : "hover:bg-accent/50"
+            }`}
+            onClick={() => setFormData({ ...formData, type: "buy" })}
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900">
+                    <ArrowUp className="h-5 w-5 text-green-600 dark:text-green-400" />
+                  </div>
+                  <div>
+                    <div className="font-semibold">Buy (Long)</div>
+                    <div className="text-xs text-muted-foreground">Bullish position</div>
+                  </div>
+                </div>
+                {formData.type === "buy" && (
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card 
+            className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
+              formData.type === "sell"
+                ? "ring-2 ring-red-500 bg-red-50 dark:bg-red-950"
+                : "hover:bg-accent/50"
+            }`}
+            onClick={() => setFormData({ ...formData, type: "sell" })}
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900">
+                    <ArrowDown className="h-5 w-5 text-red-600 dark:text-red-400" />
+                  </div>
+                  <div>
+                    <div className="font-semibold">Sell (Short)</div>
+                    <div className="text-xs text-muted-foreground">Bearish position</div>
+                  </div>
+                </div>
+                {formData.type === "sell" && (
+                  <CheckCircle2 className="h-5 w-5 text-red-500" />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Fee and Contract Size */}
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label className="flex items-center gap-2 text-sm font-medium">
+            <DollarSign className="h-4 w-4" />
+            Fee
+          </Label>
+          <Input
+            type="number"
+            placeholder="0.00"
+            value={formData.fee}
+            onChange={(e) => setFormData({ ...formData, fee: e.target.value })}
+            className="h-12 text-base"
+          />
+        </div>
+        
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">Contract Size</Label>
+          <Input
+            type="number"
+            placeholder="1.00"
+            value={formData.contractSize}
+            onChange={(e) => setFormData({ ...formData, contractSize: e.target.value })}
+            className="h-12 text-base"
+          />
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[95vh] overflow-hidden">
-        <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-          <DialogTitle className="text-2xl font-bold">Add New Trade</DialogTitle>
-          <div className="flex items-center space-x-2">
-            <Label htmlFor="advanced-mode" className="text-sm font-medium">
-              Advanced Mode
-            </Label>
-            <Switch
-              id="advanced-mode"
-              checked={isAdvancedMode}
-              onCheckedChange={setIsAdvancedMode}
-            />
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary via-chart-1 to-chart-2 flex items-center justify-center shadow-lg">
+                <Plus className="h-6 w-6 text-white" />
+              </div>
+              <div>
+                <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-chart-1 bg-clip-text text-transparent">
+                  Add Trade
+                </DialogTitle>
+                <DialogDescription className="text-base">
+                  Record your trading activity with detailed information
+                </DialogDescription>
+              </div>
+            </div>
           </div>
         </DialogHeader>
 
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-6">
-          <Tabs defaultValue="setup" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="setup" className="flex items-center gap-2">
-                <Settings className="h-4 w-4" />
-                Setup
+        <div className="py-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-6">
+              <TabsTrigger value="details" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                Trade Details
               </TabsTrigger>
-              <TabsTrigger value="risk" className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                Risk & Targets
+              <TabsTrigger value="orders" className="flex items-center gap-2">
+                <Target className="h-4 w-4" />
+                Orders
               </TabsTrigger>
-              <TabsTrigger value="analysis" className="flex items-center gap-2">
-                <FileText className="h-4 w-4" />
-                Analysis
-              </TabsTrigger>
-              <TabsTrigger value="review" className="flex items-center gap-2">
-                <Eye className="h-4 w-4" />
-                Review
+              <TabsTrigger value="journal" className="flex items-center gap-2">
+                <BookOpen className="h-4 w-4" />
+                Journal
               </TabsTrigger>
             </TabsList>
 
-            <div className="overflow-y-auto pr-2 mt-4" style={{ maxHeight: "calc(95vh - 200px)" }}>
-              {/* Setup Tab */}
-              <TabsContent value="setup" className="space-y-6 mt-0">
-                {/* Trade Direction */}
-                <div className="grid grid-cols-2 gap-3">
-                  <Button
-                    type="button"
-                    variant={tradeType === "buy" ? "default" : "outline"}
-                    onClick={() => setTradeType("buy")}
-                    className={cn(
-                      "h-14 text-base font-medium transition-all",
-                      tradeType === "buy" 
-                        ? "bg-green-600 hover:bg-green-700 text-white" 
-                        : "hover:bg-green-50 hover:text-green-700 hover:border-green-300"
-                    )}
-                  >
-                    <TrendingUp className="h-5 w-5 mr-2" />
-                    Long (Buy)
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={tradeType === "sell" ? "default" : "outline"}
-                    onClick={() => setTradeType("sell")}
-                    className={cn(
-                      "h-14 text-base font-medium transition-all",
-                      tradeType === "sell" 
-                        ? "bg-red-600 hover:bg-red-700 text-white" 
-                        : "hover:bg-red-50 hover:text-red-700 hover:border-red-300"
-                    )}
-                  >
-                    <TrendingDown className="h-5 w-5 mr-2" />
-                    Short (Sell)
-                  </Button>
-                </div>
+            <TabsContent value="details" className="space-y-6">
+              {renderTradeDetails()}
+            </TabsContent>
 
-                {/* Trade Basics */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <DollarSign className="h-5 w-5" />
-                      Trade Basics
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="symbol" className="text-sm font-medium">
-                          Symbol <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                          id="symbol"
-                          placeholder="e.g., AAPL, TSLA, BTC"
-                          value={formData.symbol}
-                          onChange={(e) => setFormData(prev => ({ ...prev, symbol: e.target.value.toUpperCase() }))}
-                          className="h-11"
-                        />
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="portfolio" className="text-sm font-medium">Portfolio</Label>
-                        <Select value={formData.portfolio} onValueChange={(value) => setFormData(prev => ({ ...prev, portfolio: value }))}>
-                          <SelectTrigger className="h-11">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {portfolios.map(portfolio => (
-                              <SelectItem key={portfolio.id} value={portfolio.id}>
-                                <div className="flex items-center gap-2">
-                                  <div className="w-2 h-2 rounded-full bg-primary"></div>
-                                  {portfolio.name}
-                                  <Badge variant="secondary" className="ml-auto text-xs">
-                                    {portfolio.status}
-                                  </Badge>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
+            <TabsContent value="orders" className="space-y-6">
+              {renderOrders()}
+            </TabsContent>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="entryPrice" className="text-sm font-medium">
-                          Entry Price <span className="text-red-500">*</span>
-                        </Label>
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                          <Input
-                            id="entryPrice"
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            value={formData.entryPrice}
-                            onChange={(e) => setFormData(prev => ({ ...prev, entryPrice: e.target.value }))}
-                            className="h-11 pl-8"
-                          />
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="quantity" className="text-sm font-medium">
-                          Quantity <span className="text-red-500">*</span>
-                        </Label>
-                        <Input
-                          id="quantity"
-                          type="number"
-                          step="0.01"
-                          placeholder="0"
-                          value={formData.quantity}
-                          onChange={(e) => setFormData(prev => ({ ...prev, quantity: e.target.value }))}
-                          className="h-11"
-                        />
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="fee" className="text-sm font-medium">Trading Fee</Label>
-                        <div className="relative">
-                          <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                          <Input
-                            id="fee"
-                            type="number"
-                            step="0.01"
-                            placeholder="0.00"
-                            value={formData.fee}
-                            onChange={(e) => setFormData(prev => ({ ...prev, fee: e.target.value }))}
-                            className="h-11 pl-8"
-                          />
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="strategy" className="text-sm font-medium">Strategy</Label>
-                        <Input
-                          id="strategy"
-                          placeholder="e.g., Breakout, Swing"
-                          value={formData.strategy}
-                          onChange={(e) => setFormData(prev => ({ ...prev, strategy: e.target.value }))}
-                          className="h-11"
-                        />
-                      </div>
-                    </div>
-                    
-                    {isAdvancedMode && (
-                      <div className="space-y-2">
-                        <Label htmlFor="orderType" className="text-sm font-medium">Order Type</Label>
-                        <Select value={formData.orderType} onValueChange={(value) => setFormData(prev => ({ ...prev, orderType: value }))}>
-                          <SelectTrigger className="h-11">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="market">Market Order</SelectItem>
-                            <SelectItem value="limit">Limit Order</SelectItem>
-                            <SelectItem value="stop">Stop Order</SelectItem>
-                            <SelectItem value="stop-limit">Stop-Limit Order</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                
-                {/* Multiple Entries */}
-                {isAdvancedMode && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <ClipboardList className="h-5 w-5" />
-                        Trade Entries
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {entries.map((entry, index) => (
-                        <div key={entry.id} className="flex items-center gap-3 p-4 border rounded-lg">
-                          <div className="flex-1 grid grid-cols-3 gap-3">
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Entry Price</Label>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  placeholder="0.00"
-                                  value={entry.price}
-                                  onChange={(e) => updateEntry(entry.id, "price", e.target.value)}
-                                  className="h-10 pl-8"
-                                />
-                              </div>
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Quantity</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0"
-                                value={entry.quantity}
-                                onChange={(e) => updateEntry(entry.id, "quantity", e.target.value)}
-                                className="h-10"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Executed At</Label>
-                              <Input
-                                type="datetime-local"
-                                value={entry.executedAt}
-                                onChange={(e) => updateEntry(entry.id, "executedAt", e.target.value)}
-                                className="h-10"
-                              />
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removeEntry(entry.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={addEntry}
-                        className="w-full"
-                      >
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add Entry
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Quick Stats Preview */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Quick Stats Preview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Position Value</p>
-                        <p className="text-lg font-semibold">
-                          ${calculatePositionValue().toFixed(2)}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Direction</p>
-                        <p className={cn(
-                          "text-lg font-semibold",
-                          tradeType === "buy" ? "text-green-600" : "text-red-600"
-                        )}>
-                          {tradeType === "buy" ? "Long" : "Short"}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Shares</p>
-                        <p className="text-lg font-semibold">{formData.quantity || "—"}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Entry Price</p>
-                        <p className="text-lg font-semibold">
-                          {formData.entryPrice ? `$${parseFloat(formData.entryPrice).toFixed(2)}` : "—"}
-                        </p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {/* Risk & Targets Tab */}
-              <TabsContent value="risk" className="space-y-6 mt-0">
-                {/* Stop Loss */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Shield className="h-5 w-5" />
-                      Stop Loss
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="stopLoss" className="text-sm font-medium">
-                        Stop Loss Price <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">$</span>
-                        <Input
-                          id="stopLoss"
-                          type="number"
-                          step="0.01"
-                          placeholder="0.00"
-                          value={formData.stopLoss}
-                          onChange={(e) => setFormData(prev => ({ ...prev, stopLoss: e.target.value }))}
-                          className="h-11 pl-8"
-                        />
-                      </div>
-                    </div>
-                    
-                    {/* Risk Analysis */}
-                    {formData.entryPrice && formData.stopLoss && (
-                      <div className="p-4 bg-red-50 rounded-lg border border-red-200">
-                        <h4 className="font-medium text-red-800 mb-2">Risk Analysis</h4>
-                        <div className="grid grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <span className="text-red-600">Risk per Share:</span>
-                            <span className="font-medium ml-2">
-                              ${Math.abs(parseFloat(formData.entryPrice) - parseFloat(formData.stopLoss)).toFixed(2)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-red-600">Risk Percentage:</span>
-                            <span className="font-medium ml-2">
-                              {((Math.abs(parseFloat(formData.entryPrice) - parseFloat(formData.stopLoss)) / parseFloat(formData.entryPrice)) * 100).toFixed(2)}%
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Profit Targets */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Target className="h-5 w-5" />
-                      Profit Targets
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {targets.map((target, index) => (
-                      <div key={target.id} className="flex items-center gap-3 p-4 border rounded-lg">
-                        <div className="flex-1 grid grid-cols-2 gap-3">
-                          <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Target Price</Label>
-                            <div className="relative">
-                              <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0.00"
-                                value={target.price}
-                                onChange={(e) => updateTarget(target.id, "price", e.target.value)}
-                                className="h-10 pl-8"
-                              />
-                            </div>
-                          </div>
-                          <div className="space-y-1">
-                            <Label className="text-xs text-muted-foreground">Percentage (%)</Label>
-                            <Input
-                              type="number"
-                              step="0.1"
-                              placeholder="0"
-                              value={target.percentage}
-                              onChange={(e) => updateTarget(target.id, "percentage", e.target.value)}
-                              className="h-10"
-                            />
-                          </div>
-                        </div>
-                        {targets.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removeTarget(target.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={addTarget}
-                      className="w-full"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Add Target
-                    </Button>
-                    
-                    {/* R:R Ratio Display */}
-                    {formData.entryPrice && formData.stopLoss && targets[0]?.price && (
-                      <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-                        <h4 className="font-medium text-blue-800 mb-2">Risk:Reward Analysis</h4>
-                        <div className="text-sm">
-                          <span className="text-blue-600">R:R Ratio:</span>
-                          <span className="font-medium ml-2 text-lg">
-                            1:{calculateRiskReward().toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* Manual Closes */}
-                {isAdvancedMode && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="text-lg flex items-center gap-2">
-                        <X className="h-5 w-5" />
-                        Manual Closes
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {manualCloses.map((close, index) => (
-                        <div key={close.id} className="flex items-center gap-3 p-4 border rounded-lg">
-                          <div className="flex-1 grid grid-cols-4 gap-3">
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Close Price</Label>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                                <Input
-                                  type="number"
-                                  step="0.01"
-                                  placeholder="0.00"
-                                  value={close.price}
-                                  onChange={(e) => updateManualClose(close.id, "price", e.target.value)}
-                                  className="h-10 pl-8"
-                                />
-                              </div>
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Quantity</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0"
-                                value={close.quantity}
-                                onChange={(e) => updateManualClose(close.id, "quantity", e.target.value)}
-                                className="h-10"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Closed At</Label>
-                              <Input
-                                type="datetime-local"
-                                value={close.closedAt}
-                                onChange={(e) => updateManualClose(close.id, "closedAt", e.target.value)}
-                                className="h-10"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs text-muted-foreground">Reason</Label>
-                              <Input
-                                placeholder="e.g., Profit taking"
-                                value={close.reason}
-                                onChange={(e) => updateManualClose(close.id, "reason", e.target.value)}
-                                className="h-10"
-                              />
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => removeManualClose(close.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Minus className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={addManualClose}
-                        className="w-full"
-                      >
-                        <Plus className="h-4 w-4 mr-2" />
-                        Add Manual Close
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )}
-              </TabsContent>
-
-              {/* Analysis Tab */}
-              <TabsContent value="analysis" className="space-y-6 mt-0">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <FileText className="h-5 w-5" />
-                      Trade Analysis
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="notes" className="text-sm font-medium">Notes & Strategy</Label>
-                      <Textarea
-                        id="notes"
-                        placeholder="Describe your trade thesis, technical analysis, or strategy..."
-                        value={formData.notes}
-                        onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                        className="min-h-[100px] resize-none"
-                      />
-                    </div>
-
-                    {/* Image Upload */}
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium">Charts & Screenshots</Label>
-                      <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center hover:border-muted-foreground/50 transition-colors">
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                          id="image-upload"
-                        />
-                        <label htmlFor="image-upload" className="cursor-pointer">
-                          <Camera className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                          <p className="text-sm text-muted-foreground">Click to upload charts or screenshots</p>
-                        </label>
-                      </div>
-                      
-                      {formData.images.length > 0 && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                          {formData.images.map((image, index) => (
-                            <div key={index} className="relative group">
-                              <img
-                                src={URL.createObjectURL(image)}
-                                alt={`Upload ${index + 1}`}
-                                className="w-full h-20 object-cover rounded-lg"
-                              />
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => removeImage(index)}
-                                className="absolute -top-2 -right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                <X className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {/* Review Tab */}
-              <TabsContent value="review" className="space-y-6 mt-0">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Eye className="h-5 w-5" />
-                      Trade Summary
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-3">
-                        <h4 className="font-medium text-sm text-muted-foreground">TRADE DETAILS</h4>
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <span className="text-sm">Symbol:</span>
-                            <span className="font-medium">{formData.symbol || "—"}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Direction:</span>
-                            <span className={cn(
-                              "font-medium",
-                              tradeType === "buy" ? "text-green-600" : "text-red-600"
-                            )}>
-                              {tradeType === "buy" ? "Long" : "Short"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Entry Price:</span>
-                            <span className="font-medium">
-                              {formData.entryPrice ? `$${parseFloat(formData.entryPrice).toFixed(2)}` : "—"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Quantity:</span>
-                            <span className="font-medium">{formData.quantity || "—"}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Stop Loss:</span>
-                            <span className="font-medium">
-                              {formData.stopLoss ? `$${parseFloat(formData.stopLoss).toFixed(2)}` : "—"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-3">
-                        <h4 className="font-medium text-sm text-muted-foreground">RISK METRICS</h4>
-                        <div className="space-y-2">
-                          <div className="flex justify-between">
-                            <span className="text-sm">Position Value:</span>
-                            <span className="font-medium">
-                              {formData.entryPrice && formData.quantity ? 
-                                `$${calculatePositionValue().toFixed(2)}` : "—"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Risk per Share:</span>
-                            <span className="font-medium text-red-600">
-                              {formData.entryPrice && formData.stopLoss ? 
-                                `$${Math.abs(parseFloat(formData.entryPrice) - parseFloat(formData.stopLoss)).toFixed(2)}` : "—"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Risk Percentage:</span>
-                            <span className="font-medium text-red-600">
-                              {formData.entryPrice && formData.stopLoss ? 
-                                `${((Math.abs(parseFloat(formData.entryPrice) - parseFloat(formData.stopLoss)) / parseFloat(formData.entryPrice)) * 100).toFixed(2)}%` : "—"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">R:R Ratio:</span>
-                            <span className="font-medium text-blue-600">
-                              {calculateRiskReward() > 0 ? `1:${calculateRiskReward().toFixed(2)}` : "—"}
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm">Trading Fee:</span>
-                            <span className="font-medium">
-                              {formData.fee ? `$${parseFloat(formData.fee).toFixed(2)}` : "$0.00"}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {targets.length > 0 && targets[0].price && (
-                      <div className="pt-4 border-t">
-                        <h4 className="font-medium text-sm text-muted-foreground mb-3">PROFIT TARGETS</h4>
-                        <div className="space-y-2">
-                          {targets.map((target, index) => (
-                            <div key={target.id} className="flex justify-between text-sm">
-                              <span>Target {index + 1}:</span>
-                              <span className="font-medium">
-                                {target.price ? `$${parseFloat(target.price).toFixed(2)}` : "—"} 
-                                ({target.percentage || "—"}%)
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </div>
+            <TabsContent value="journal" className="space-y-6">
+              {renderJournal()}
+            </TabsContent>
           </Tabs>
+        </div>
 
-          {/* Form Actions */}
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2 pt-6 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={resetForm}
-              className="mt-2 sm:mt-0"
-            >
-              Reset Form
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => onOpenChange(false)}
-              className="mt-2 sm:mt-0"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={!formData.symbol || !formData.entryPrice || !formData.quantity}
-              className="bg-primary hover:bg-primary/90"
-            >
-              Add Trade
-            </Button>
-          </div>
-        </form>
+        {/* Footer */}
+        <div className="flex items-center justify-between pt-6 border-t">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          
+          <Button 
+            onClick={handleCreate}
+            disabled={isCreating || !formData.symbol || !formData.portfolio}
+            className="min-w-[120px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90"
+          >
+            {isCreating ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                Creating...
+              </>
+            ) : (
+              "Add Trade"
+            )}
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

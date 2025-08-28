@@ -125,16 +125,16 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
         <Button
           variant="ghost"
           className={cn(
-            "w-full justify-between px-3 py-6 h-auto bg-sidebar-accent/50 hover:bg-sidebar-accent transition-all duration-200 border border-transparent hover:border-sidebar-accent-foreground/10",
+            "w-full justify-between px-4 py-6 h-auto bg-accent/50 hover:bg-accent/30 transition-all duration-200 border border-border/30 rounded-xl",
             className
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-              <Wallet className="h-4 w-4 text-primary" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
+              <Wallet className="h-5 w-5 text-primary" />
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-              <span className="truncate font-semibold text-sidebar-foreground">
+              <span className="truncate font-semibold text-foreground">
                 {selectedPortfolio.name}
               </span>
               <div className="flex items-center gap-2">
@@ -160,29 +160,29 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent
-        className="w-80 p-2"
+        className="w-80 p-2 bg-card border border-border/50 shadow-xl rounded-xl"
         align="start"
         alignOffset={8}
         sideOffset={8}
       >
-        <div className="px-2 py-1.5 text-sm font-semibold text-muted-foreground">
+        <div className="px-3 py-2 text-sm font-medium text-muted-foreground">
           Switch Portfolio
         </div>
         
         {portfolios.map((portfolio) => (
           <DropdownMenuItem
             key={portfolio.id}
-            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150"
+            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150 rounded-lg mx-1"
             onClick={() => setSelectedPortfolio(portfolio)}
           >
             <div className="flex items-center gap-3 w-full">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-                <Wallet className="h-4 w-4 text-primary" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
+                <Wallet className="h-5 w-5 text-primary" />
               </div>
               
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-sm truncate">
+                  <span className="font-semibold text-sm truncate text-foreground">
                     {portfolio.name}
                   </span>
                   {selectedPortfolio.id === portfolio.id && (
@@ -227,16 +227,16 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
           </DropdownMenuItem>
         ))}
         
-        <div className="border-t pt-2 mt-2">
+        <div className="border-t border-border/50 pt-2 mt-2">
           <DropdownMenuItem 
-            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150"
+            className="p-3 cursor-pointer focus:bg-accent/50 hover:bg-accent/30 transition-colors duration-150 rounded-lg mx-1"
             onClick={() => setShowAddModal(true)}
           >
             <div className="flex items-center gap-3 w-full text-sm">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 border border-primary/20">
-                <Plus className="h-4 w-4 text-primary" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted/50 border border-border/50">
+                <Plus className="h-5 w-5 text-muted-foreground" />
               </div>
-              <span className="font-medium">Add New Portfolio</span>
+              <span className="font-medium text-foreground">Add New Portfolio</span>
             </div>
           </DropdownMenuItem>
         </div>

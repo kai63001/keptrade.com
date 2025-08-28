@@ -25,6 +25,11 @@ import {
   Wallet
 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing-navbar";
+import { Meteors } from "@/components/magicui/meteors";
+import { AnimatedBeam } from "@/components/magicui/animated-beam";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { Ripple } from "@/components/magicui/ripple";
+import { Particles } from "@/components/magicui/particles";
 
 function UserWelcome() {
   const { user } = useUser();
@@ -96,34 +101,48 @@ export default function Home() {
       <section className="relative py-20 lg:py-32 pt-32 lg:pt-40 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
+          <Particles
+            className="absolute inset-0"
+            quantity={100}
+            ease={80}
+            color="#3b82f6"
+            refresh
+          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-primary/10 to-chart-1/10 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-r from-chart-1/10 to-primary/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-4 relative">
           <div className="text-center space-y-8 max-w-5xl mx-auto">
             {/* Status Badge */}
             <div className="flex justify-center">
-              <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <Sparkles className="w-4 h-4 mr-2 text-primary" />
-                Professional Trading Journal Platform
-                <Star className="w-4 h-4 ml-2 text-yellow-500 fill-current" />
-              </Badge>
+              <div className="relative">
+                <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
+                  <Sparkles className="w-4 h-4 mr-2 text-primary" />
+                  Professional Trading Journal Platform
+                  <Star className="w-4 h-4 ml-2 text-yellow-500 fill-current" />
+                </Badge>
+                <BorderBeam size={200} duration={15} delay={5} />
+              </div>
             </div>
             
             {/* Main Heading */}
             <div className="space-y-6">
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-none">
-                Master Your{" "}
-                <span className="relative">
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
-                    Trading
+              <div className="relative">
+                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-none">
+                  Master Your{" "}
+                  <span className="relative">
+                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
+                      Trading
+                    </span>
+                    <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
                   </span>
-                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
-                </span>
-                {" "}Journey
-              </h1>
+                  {" "}Journey
+                </h1>
+                <Meteors number={30} />
+              </div>
               
               <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
                 Transform your trading performance with our{" "}
@@ -151,11 +170,14 @@ export default function Home() {
             {/* Action Buttons */}
             <SignedOut>
               <div className="flex flex-col sm:flex-row gap-4 justify-center mt-12">
-                <Button size="lg" className="text-lg px-10 py-6 h-auto bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-2xl shadow-primary/25 rounded-xl transition-all duration-300 transform hover:scale-105">
-                  <Play className="mr-3 h-5 w-5" />
-                  Start Free Trial
-                  <ArrowRight className="ml-3 h-5 w-5" />
-                </Button>
+                <div className="relative">
+                  <Button size="lg" className="text-lg px-10 py-6 h-auto bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-2xl shadow-primary/25 rounded-xl transition-all duration-300 transform hover:scale-105">
+                    <Play className="mr-3 h-5 w-5" />
+                    Start Free Trial
+                    <ArrowRight className="ml-3 h-5 w-5" />
+                  </Button>
+                  <BorderBeam size={300} duration={12} delay={9} />
+                </div>
                 <Button variant="outline" size="lg" className="text-lg px-10 py-6 h-auto border-2 hover:bg-muted/50 rounded-xl transition-all duration-300">
                   <Monitor className="mr-3 h-5 w-5" />
                   Watch Demo
@@ -188,6 +210,13 @@ export default function Home() {
       <section id="features" className="relative py-24 bg-gradient-to-b from-muted/30 via-background to-muted/20 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
+          <Particles
+            className="absolute inset-0"
+            quantity={80}
+            ease={70}
+            color="#3b82f6"
+            refresh
+          />
           <div className="absolute top-1/3 left-1/3 w-72 h-72 bg-gradient-to-r from-primary/5 to-chart-1/5 rounded-full blur-3xl animate-pulse delay-500"></div>
           <div className="absolute bottom-1/3 right-1/3 w-72 h-72 bg-gradient-to-r from-chart-1/5 to-primary/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
@@ -195,22 +224,28 @@ export default function Home() {
         <div className="container mx-auto px-4 relative">
           <div className="text-center mb-20">
             <div className="flex justify-center mb-6">
-              <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
-                <Zap className="w-4 h-4 mr-2 text-primary" />
-                Professional Trading Tools
-                <Sparkles className="w-4 h-4 ml-2 text-chart-1" />
-              </Badge>
+              <div className="relative">
+                <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
+                  <Zap className="w-4 h-4 mr-2 text-primary" />
+                  Professional Trading Tools
+                  <Sparkles className="w-4 h-4 ml-2 text-chart-1" />
+                </Badge>
+                <BorderBeam size={200} duration={12} delay={5} />
+              </div>
             </div>
             
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-none">
-              Everything You Need to{" "}
-              <span className="relative">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
-                  Trade Successfully
+            <div className="relative mb-6">
+              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold leading-none">
+                Everything You Need to{" "}
+                <span className="relative">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
+                    Trade Successfully
+                  </span>
+                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
                 </span>
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
-              </span>
-            </h2>
+              </h2>
+              <Meteors number={20} />
+            </div>
             
             <p className="text-xl md:text-2xl text-muted-foreground max-w-4xl mx-auto leading-relaxed">
               Comprehensive tools designed to help you{" "}
@@ -221,9 +256,10 @@ export default function Home() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
             {/* Advanced Analytics Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-chart-1/10 transition-all duration-500 hover:scale-105 hover:border-chart-1/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-chart-1/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-chart-1/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-chart-1/10 transition-all duration-500 hover:scale-105 hover:border-chart-1/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-chart-1/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-chart-1/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -251,12 +287,16 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={18} delay={2} />
+            </div>
             
             {/* Trade Tracking Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 hover:scale-105 hover:border-primary/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-primary/10 transition-all duration-500 hover:scale-105 hover:border-primary/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-primary/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -284,12 +324,16 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={16} delay={4} />
+            </div>
             
             {/* Goal Setting Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-orange-500/10 transition-all duration-500 hover:scale-105 hover:border-orange-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-orange-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-orange-500/10 transition-all duration-500 hover:scale-105 hover:border-orange-500/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-orange-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -317,12 +361,16 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={20} delay={6} />
+            </div>
             
             {/* Portfolio Management Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-green-500/10 transition-all duration-500 hover:scale-105 hover:border-green-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-green-500/10 transition-all duration-500 hover:scale-105 hover:border-green-500/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -350,12 +398,16 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={14} delay={8} />
+            </div>
             
             {/* Risk Management Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-red-500/10 transition-all duration-500 hover:scale-105 hover:border-red-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-red-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-red-500/10 transition-all duration-500 hover:scale-105 hover:border-red-500/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-red-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -383,12 +435,16 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={22} delay={10} />
+            </div>
             
             {/* Community Insights Card */}
-            <Card className="group relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-500 hover:scale-105 hover:border-purple-500/30">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="relative group">
+              <Card className="relative overflow-hidden border-2 border-border/50 bg-gradient-to-br from-card to-muted/30 hover:shadow-2xl hover:shadow-purple-500/10 transition-all duration-500 hover:scale-105 hover:border-purple-500/30">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-purple-500/10 to-transparent rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
               <CardHeader className="relative p-8">
                 <div className="flex items-center gap-4 mb-6">
@@ -416,7 +472,10 @@ export default function Home() {
                   <ChevronRight className="w-4 h-4" />
                 </div>
               </CardHeader>
-            </Card>
+                <Meteors number={10} />
+              </Card>
+              <BorderBeam size={250} duration={24} delay={12} />
+            </div>
           </div>
         </div>
       </section>
@@ -425,9 +484,17 @@ export default function Home() {
       <section id="about" className="relative py-24 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
+          <Particles
+            className="absolute inset-0"
+            quantity={60}
+            ease={50}
+            color="#3b82f6"
+            refresh
+          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-primary/5 to-chart-1/5 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-r from-chart-1/5 to-primary/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
           <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-4 relative">
@@ -440,15 +507,18 @@ export default function Home() {
               </Badge>
             </div>
             
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-none">
-              Trusted by{" "}
-              <span className="relative">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-chart-1 via-primary to-chart-1 animate-gradient">
-                  Professional Traders
+            <div className="relative mb-6">
+              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold leading-none">
+                Trusted by{" "}
+                <span className="relative">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-chart-1 via-primary to-chart-1 animate-gradient">
+                    Professional Traders
+                  </span>
+                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-chart-1 to-primary rounded-full opacity-60"></div>
                 </span>
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-chart-1 to-primary rounded-full opacity-60"></div>
-              </span>
-            </h2>
+              </h2>
+              <Meteors number={15} />
+            </div>
             
             <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
               Join thousands of traders who have{" "}
@@ -459,7 +529,7 @@ export default function Home() {
           
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
             {/* Active Traders Stat */}
-            <div className="group text-center">
+            <div className="group text-center relative">
               <div className="relative mb-6">
                 <div className="absolute inset-0 bg-gradient-to-r from-chart-1/10 to-green-500/10 rounded-3xl blur-2xl group-hover:blur-xl transition-all duration-500"></div>
                 <div className="relative bg-gradient-to-br from-card to-muted/30 rounded-3xl p-8 border-2 border-border/50 group-hover:border-chart-1/30 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-chart-1/10">
@@ -476,11 +546,12 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-chart-1 to-green-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
+                <BorderBeam size={200} duration={12} delay={1} />
               </div>
             </div>
             
             {/* Trades Logged Stat */}
-            <div className="group text-center">
+            <div className="group text-center relative">
               <div className="relative mb-6">
                 <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-blue-500/10 rounded-3xl blur-2xl group-hover:blur-xl transition-all duration-500"></div>
                 <div className="relative bg-gradient-to-br from-card to-muted/30 rounded-3xl p-8 border-2 border-border/50 group-hover:border-primary/30 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-primary/10">
@@ -497,11 +568,12 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-primary to-blue-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
+                <BorderBeam size={200} duration={14} delay={2} />
               </div>
             </div>
             
             {/* Satisfaction Rate Stat */}
-            <div className="group text-center">
+            <div className="group text-center relative">
               <div className="relative mb-6">
                 <div className="absolute inset-0 bg-gradient-to-r from-orange-500/10 to-yellow-500/10 rounded-3xl blur-2xl group-hover:blur-xl transition-all duration-500"></div>
                 <div className="relative bg-gradient-to-br from-card to-muted/30 rounded-3xl p-8 border-2 border-border/50 group-hover:border-orange-500/30 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-orange-500/10">
@@ -518,11 +590,12 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-orange-500 to-yellow-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
+                <BorderBeam size={200} duration={16} delay={3} />
               </div>
             </div>
             
             {/* Support Availability Stat */}
-            <div className="group text-center">
+            <div className="group text-center relative">
               <div className="relative mb-6">
                 <div className="absolute inset-0 bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-3xl blur-2xl group-hover:blur-xl transition-all duration-500"></div>
                 <div className="relative bg-gradient-to-br from-card to-muted/30 rounded-3xl p-8 border-2 border-border/50 group-hover:border-purple-500/30 transition-all duration-500 group-hover:shadow-2xl group-hover:shadow-purple-500/10">
@@ -539,6 +612,7 @@ export default function Home() {
                   </div>
                   <div className="mt-4 h-1 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                 </div>
+                <BorderBeam size={200} duration={18} delay={4} />
               </div>
             </div>
           </div>
@@ -579,32 +653,46 @@ export default function Home() {
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-chart-1 to-primary"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+          <Particles
+            className="absolute inset-0"
+            quantity={80}
+            ease={60}
+            color="#ffffff"
+            refresh
+          />
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
           <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
+          <Ripple className="absolute inset-0" />
         </div>
         
         <div className="container mx-auto px-4 relative">
           <div className="text-center max-w-5xl mx-auto">
             {/* Status Badge */}
             <div className="flex justify-center mb-8">
-              <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-white/30 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-                <Sparkles className="w-4 h-4 mr-2 text-white" />
-                Start Your Trading Journey Today
-                <ArrowRight className="w-4 h-4 ml-2 text-white" />
-              </Badge>
+              <div className="relative">
+                <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-white/30 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
+                  <Sparkles className="w-4 h-4 mr-2 text-white" />
+                  Start Your Trading Journey Today
+                  <ArrowRight className="w-4 h-4 ml-2 text-white" />
+                </Badge>
+                <BorderBeam size={250} duration={10} delay={2} />
+              </div>
             </div>
             
             {/* Main Heading */}
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-8 leading-none">
-              Ready to Transform{" "}
-              <span className="relative">
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white/90 to-white animate-gradient">
-                  Your Trading?
+            <div className="relative mb-8">
+              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-none">
+                Ready to Transform{" "}
+                <span className="relative">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white/90 to-white animate-gradient">
+                    Your Trading?
+                  </span>
+                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-white/60 to-white/40 rounded-full"></div>
                 </span>
-                <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-white/60 to-white/40 rounded-full"></div>
-              </span>
-            </h2>
+              </h2>
+              <Meteors number={20} />
+            </div>
             
             <p className="text-xl md:text-2xl text-white/80 mb-12 max-w-3xl mx-auto leading-relaxed">
               Start your journey to{" "}
@@ -630,14 +718,17 @@ export default function Home() {
             {/* Action Buttons */}
             <SignedOut>
               <div className="flex flex-col sm:flex-row gap-6 justify-center mb-12">
-                <Button 
-                  size="lg" 
-                  className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold"
-                >
-                  <Play className="mr-3 h-6 w-6" />
-                  Start Free Trial
-                  <ArrowRight className="ml-3 h-6 w-6" />
-                </Button>
+                <div className="relative">
+                  <Button 
+                    size="lg" 
+                    className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold"
+                  >
+                    <Play className="mr-3 h-6 w-6" />
+                    Start Free Trial
+                    <ArrowRight className="ml-3 h-6 w-6" />
+                  </Button>
+                  <BorderBeam size={300} duration={8} delay={1} />
+                </div>
                 <Button 
                   variant="outline" 
                   size="lg" 
@@ -664,17 +755,20 @@ export default function Home() {
             
             <SignedIn>
               <div className="flex justify-center">
-                <Button 
-                  size="lg" 
-                  className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold" 
-                  asChild
-                >
-                  <a href="/dashboard">
-                    <BarChart3 className="mr-3 h-6 w-6" />
-                    Go to Dashboard
-                    <ChevronRight className="ml-3 h-6 w-6" />
-                  </a>
-                </Button>
+                <div className="relative">
+                  <Button 
+                    size="lg" 
+                    className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold" 
+                    asChild
+                  >
+                    <a href="/dashboard">
+                      <BarChart3 className="mr-3 h-6 w-6" />
+                      Go to Dashboard
+                      <ChevronRight className="ml-3 h-6 w-6" />
+                    </a>
+                  </Button>
+                  <BorderBeam size={300} duration={8} delay={1} />
+                </div>
               </div>
             </SignedIn>
           </div>
