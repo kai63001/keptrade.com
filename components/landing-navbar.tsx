@@ -63,9 +63,9 @@ export function LandingNavbar() {
 
   return (
     <nav className={cn(
-      "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
+      "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
       isScrolled 
-        ? "bg-background/80 backdrop-blur-xl border-b border-border/50 shadow-lg shadow-primary/5" 
+        ? "bg-background/90 backdrop-blur-2xl border-b border-border/30 shadow-2xl shadow-primary/10 glass" 
         : "bg-transparent"
     )}>
       <div className="container mx-auto px-4">
@@ -73,9 +73,9 @@ export function LandingNavbar() {
           {/* Logo Section */}
           <Link href="/" className="flex items-center gap-3 group">
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-chart-1/20 rounded-2xl blur-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-1 shadow-lg group-hover:shadow-xl transition-shadow duration-300">
-                <TrendingUp className="h-6 w-6 text-white" />
+              <div className="absolute inset-0 bg-gradient-to-r from-primary/30 to-chart-1/30 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-all duration-500 animate-glow"></div>
+              <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-chart-1 shadow-glow group-hover:shadow-2xl group-hover:scale-105 transition-all duration-500">
+                <TrendingUp className="h-6 w-6 text-white group-hover:animate-pulse" />
               </div>
             </div>
             <div className="hidden sm:block">
@@ -92,7 +92,7 @@ export function LandingNavbar() {
               <div key={item.label} className="relative group">
                 {item.dropdown ? (
                   <div
-                    className="flex items-center gap-1 px-4 py-2 rounded-xl text-sm font-medium text-foreground hover:text-primary transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-4 py-2 rounded-xl text-sm font-medium text-foreground hover:text-primary hover:bg-primary/5 transition-all duration-300 cursor-pointer group"
                     onMouseEnter={() => setActiveDropdown(item.label)}
                     onMouseLeave={() => setActiveDropdown(null)}
                   >
@@ -102,7 +102,7 @@ export function LandingNavbar() {
                 ) : (
                   <Link 
                     href={item.href}
-                    className="px-4 py-2 rounded-xl text-sm font-medium text-foreground hover:text-primary hover:bg-primary/5 transition-all duration-200"
+                    className="px-4 py-2 rounded-xl text-sm font-medium text-foreground hover:text-primary hover:bg-primary/5 hover:shadow-soft transition-all duration-300 group"
                   >
                     {item.label}
                   </Link>
@@ -112,8 +112,8 @@ export function LandingNavbar() {
                 {item.dropdown && (
                   <div 
                     className={cn(
-                      "absolute top-full left-0 mt-2 w-80 bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl shadow-primary/10 opacity-0 invisible transform translate-y-2 transition-all duration-300",
-                      activeDropdown === item.label && "opacity-100 visible translate-y-0"
+                      "absolute top-full left-0 mt-2 w-80 glass-dark backdrop-blur-2xl border border-border/30 rounded-2xl shadow-2xl shadow-primary/20 opacity-0 invisible transform translate-y-4 scale-95 transition-all duration-500",
+                      activeDropdown === item.label && "opacity-100 visible translate-y-0 scale-100"
                     )}
                     onMouseEnter={() => setActiveDropdown(item.label)}
                     onMouseLeave={() => setActiveDropdown(null)}
@@ -123,9 +123,9 @@ export function LandingNavbar() {
                         <Link 
                           key={subItem.label}
                           href={subItem.href}
-                          className="flex items-start gap-4 p-3 rounded-xl hover:bg-primary/5 transition-colors group"
+                          className="flex items-start gap-4 p-3 rounded-xl hover:bg-primary/5 hover:shadow-soft transition-all duration-300 group"
                         >
-                          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/10 to-chart-1/10 flex items-center justify-center border border-primary/20 group-hover:border-primary/40 transition-colors">
+                          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary/10 to-chart-1/10 flex items-center justify-center border border-primary/20 group-hover:border-primary/40 group-hover:scale-105 transition-all duration-300">
                             <subItem.icon className="h-5 w-5 text-primary" />
                           </div>
                           <div>

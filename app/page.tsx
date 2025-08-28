@@ -98,7 +98,7 @@ export default function Home() {
       <LandingNavbar />
       
       {/* Enhanced Hero Section */}
-      <section className="relative py-20 lg:py-32 pt-32 lg:pt-40 overflow-hidden">
+      <section className="relative py-24 lg:py-40 pt-36 lg:pt-48 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
           <Particles
@@ -114,12 +114,12 @@ export default function Home() {
           <Ripple className="absolute inset-0" />
         </div>
         
-        <div className="container mx-auto px-4 relative">
-          <div className="text-center space-y-8 max-w-5xl mx-auto">
+        <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
+          <div className="text-center space-y-12 max-w-6xl mx-auto">
             {/* Status Badge */}
             <div className="flex justify-center">
               <div className="relative">
-                <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
+                <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300 rounded-full">
                   <Sparkles className="w-4 h-4 mr-2 text-primary" />
                   Professional Trading Journal Platform
                   <Star className="w-4 h-4 ml-2 text-yellow-500 fill-current" />
@@ -129,22 +129,22 @@ export default function Home() {
             </div>
             
             {/* Main Heading */}
-            <div className="space-y-6">
+            <div className="space-y-8">
               <div className="relative">
-                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight leading-none">
+                <h1 className="text-6xl md:text-8xl lg:text-9xl font-bold tracking-tight leading-[0.9]">
                   Master Your{" "}
                   <span className="relative">
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
                       Trading
                     </span>
-                    <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
+                    <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
                   </span>
                   {" "}Journey
                 </h1>
                 <Meteors number={30} />
               </div>
               
-              <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
                 Transform your trading performance with our{" "}
                 <span className="font-semibold text-primary">AI-powered analytics</span>,{" "}
                 comprehensive tracking, and professional-grade insights.
@@ -169,28 +169,28 @@ export default function Home() {
             
             {/* Action Buttons */}
             <SignedOut>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center mt-12">
-                <div className="relative">
-                  <Button size="lg" className="text-lg px-10 py-6 h-auto bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-2xl shadow-primary/25 rounded-xl transition-all duration-300 transform hover:scale-105">
-                    <Play className="mr-3 h-5 w-5" />
+              <div className="flex flex-col sm:flex-row gap-6 justify-center mt-16">
+                <div className="relative group">
+                  <Button size="lg" className="text-xl px-12 py-7 h-auto bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90 shadow-2xl shadow-primary/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold">
+                    <Play className="mr-3 h-6 w-6" />
                     Start Free Trial
-                    <ArrowRight className="ml-3 h-5 w-5" />
+                    <ArrowRight className="ml-3 h-6 w-6 transition-transform group-hover:translate-x-1" />
                   </Button>
                   <BorderBeam size={300} duration={12} delay={9} />
                 </div>
-                <Button variant="outline" size="lg" className="text-lg px-10 py-6 h-auto border-2 hover:bg-muted/50 rounded-xl transition-all duration-300">
-                  <Monitor className="mr-3 h-5 w-5" />
+                <Button variant="outline" size="lg" className="text-xl px-12 py-7 h-auto border-2 hover:bg-muted/50 rounded-2xl transition-all duration-300 hover:scale-105 font-semibold">
+                  <Monitor className="mr-3 h-6 w-6" />
                   Watch Demo
                 </Button>
               </div>
               
               {/* Trust Indicators */}
-              <div className="flex flex-col items-center gap-4 mt-8">
-                <p className="text-sm text-muted-foreground">Trusted by 10,000+ professional traders worldwide</p>
-                <div className="flex items-center gap-6 opacity-60">
+              <div className="flex flex-col items-center gap-6 mt-12">
+                <p className="text-base text-muted-foreground font-medium">Trusted by 10,000+ professional traders worldwide</p>
+                <div className="flex items-center gap-8 opacity-60">
                   {[...Array(5)].map((_, i) => (
-                    <div key={i} className="w-12 h-8 bg-muted/50 rounded-md flex items-center justify-center">
-                      <div className="w-8 h-4 bg-gradient-to-r from-muted-foreground/30 to-muted-foreground/50 rounded"></div>
+                    <div key={i} className="w-16 h-10 bg-muted/50 rounded-lg flex items-center justify-center">
+                      <div className="w-12 h-6 bg-gradient-to-r from-muted-foreground/30 to-muted-foreground/50 rounded"></div>
                     </div>
                   ))}
                 </div>
@@ -207,7 +207,7 @@ export default function Home() {
       </section>
 
       {/* Enhanced Features Section */}
-      <section id="features" className="relative py-24 bg-gradient-to-b from-muted/30 via-background to-muted/20 overflow-hidden">
+      <section id="features" className="relative py-32 lg:py-40 bg-gradient-to-b from-muted/30 via-background to-muted/20 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
           <Particles
@@ -221,33 +221,33 @@ export default function Home() {
           <div className="absolute bottom-1/3 right-1/3 w-72 h-72 bg-gradient-to-r from-chart-1/5 to-primary/5 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
         
-        <div className="container mx-auto px-4 relative">
-          <div className="text-center mb-20">
-            <div className="flex justify-center mb-6">
+        <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
+          <div className="text-center mb-24">
+            <div className="flex justify-center mb-8">
               <div className="relative">
-                <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300">
+                <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-300 rounded-full">
                   <Zap className="w-4 h-4 mr-2 text-primary" />
                   Professional Trading Tools
                   <Sparkles className="w-4 h-4 ml-2 text-chart-1" />
                 </Badge>
-                <BorderBeam size={200} duration={12} delay={5} />
+                <BorderBeam size={220} duration={12} delay={5} />
               </div>
             </div>
             
-            <div className="relative mb-6">
-              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold leading-none">
+            <div className="relative mb-8">
+              <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-[0.9]">
                 Everything You Need to{" "}
                 <span className="relative">
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-chart-1 to-primary animate-gradient">
                     Trade Successfully
                   </span>
-                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
+                  <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-chart-1 rounded-full opacity-60"></div>
                 </span>
               </h2>
               <Meteors number={20} />
             </div>
             
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-4xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
               Comprehensive tools designed to help you{" "}
               <span className="font-semibold text-primary">track, analyze, and improve</span>{" "}
               your trading performance with professional-grade precision.
@@ -481,7 +481,7 @@ export default function Home() {
       </section>
 
       {/* Enhanced Stats Section */}
-      <section id="about" className="relative py-24 overflow-hidden">
+      <section id="about" className="relative py-32 lg:py-40 overflow-hidden">
         {/* Background Elements */}
         <div className="absolute inset-0">
           <Particles
@@ -497,30 +497,30 @@ export default function Home() {
           <Ripple className="absolute inset-0" />
         </div>
         
-        <div className="container mx-auto px-4 relative">
-          <div className="text-center mb-20">
-            <div className="flex justify-center mb-6">
-              <Badge variant="outline" className="px-4 py-2 text-sm font-medium border-2 border-chart-1/30 bg-chart-1/5 hover:bg-chart-1/10 transition-all duration-300">
+        <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
+          <div className="text-center mb-24">
+            <div className="flex justify-center mb-8">
+              <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-chart-1/30 bg-chart-1/5 hover:bg-chart-1/10 transition-all duration-300 rounded-full">
                 <Award className="w-4 h-4 mr-2 text-chart-1" />
                 Proven Track Record
                 <Globe className="w-4 h-4 ml-2 text-primary" />
               </Badge>
             </div>
             
-            <div className="relative mb-6">
-              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold leading-none">
+            <div className="relative mb-8">
+              <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-[0.9]">
                 Trusted by{" "}
                 <span className="relative">
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-chart-1 via-primary to-chart-1 animate-gradient">
                     Professional Traders
                   </span>
-                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-chart-1 to-primary rounded-full opacity-60"></div>
+                  <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-chart-1 to-primary rounded-full opacity-60"></div>
                 </span>
               </h2>
               <Meteors number={15} />
             </div>
             
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl lg:text-3xl text-muted-foreground max-w-4xl mx-auto leading-relaxed font-light">
               Join thousands of traders who have{" "}
               <span className="font-semibold text-primary">improved their performance</span>{" "}
               and achieved consistent profitability with KepTrade.
@@ -648,14 +648,14 @@ export default function Home() {
       </section>
 
       {/* Enhanced CTA Section */}
-      <section className="relative py-24 overflow-hidden">
+      <section className="relative py-32 lg:py-40 overflow-hidden">
         {/* Enhanced Background */}
         <div className="absolute inset-0">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-chart-1 to-primary"></div>
           <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
           <Particles
             className="absolute inset-0"
-            quantity={80}
+            quantity={100}
             ease={60}
             color="#ffffff"
             refresh
@@ -666,108 +666,108 @@ export default function Home() {
           <Ripple className="absolute inset-0" />
         </div>
         
-        <div className="container mx-auto px-4 relative">
-          <div className="text-center max-w-5xl mx-auto">
+        <div className="container mx-auto px-6 sm:px-8 lg:px-12 relative">
+          <div className="text-center max-w-6xl mx-auto">
             {/* Status Badge */}
-            <div className="flex justify-center mb-8">
+            <div className="flex justify-center mb-12">
               <div className="relative">
-                <Badge variant="outline" className="px-6 py-3 text-sm font-medium border-2 border-white/30 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300">
-                  <Sparkles className="w-4 h-4 mr-2 text-white" />
+                <Badge variant="outline" className="px-8 py-4 text-base font-medium border-2 border-white/30 bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-all duration-300 rounded-full">
+                  <Sparkles className="w-5 h-5 mr-3 text-white" />
                   Start Your Trading Journey Today
-                  <ArrowRight className="w-4 h-4 ml-2 text-white" />
+                  <ArrowRight className="w-5 h-5 ml-3 text-white" />
                 </Badge>
-                <BorderBeam size={250} duration={10} delay={2} />
+                <BorderBeam size={280} duration={10} delay={2} />
               </div>
             </div>
             
             {/* Main Heading */}
-            <div className="relative mb-8">
-              <h2 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-none">
+            <div className="relative mb-12">
+              <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-[0.9]">
                 Ready to Transform{" "}
                 <span className="relative">
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-white/90 to-white animate-gradient">
                     Your Trading?
                   </span>
-                  <div className="absolute -bottom-2 left-0 right-0 h-1 bg-gradient-to-r from-white/60 to-white/40 rounded-full"></div>
+                  <div className="absolute -bottom-3 left-0 right-0 h-1.5 bg-gradient-to-r from-white/60 to-white/40 rounded-full"></div>
                 </span>
               </h2>
-              <Meteors number={20} />
+              <Meteors number={25} />
             </div>
             
-            <p className="text-xl md:text-2xl text-white/80 mb-12 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-xl md:text-2xl lg:text-3xl text-white/80 mb-16 max-w-4xl mx-auto leading-relaxed font-light">
               Start your journey to{" "}
               <span className="font-semibold text-white">consistent profitability</span>{" "}
-              with our comprehensive trading journal platform. Join thousands of successful traders.
+              with our comprehensive trading journal platform. Join thousands of successful traders worldwide.
             </p>
             
             {/* Key Benefits for CTA */}
-            <div className="flex flex-wrap justify-center gap-6 mb-12">
+            <div className="flex flex-wrap justify-center gap-6 mb-16">
               {[
                 { icon: CheckCircle, text: "Free 14-day trial" },
                 { icon: Shield, text: "No credit card required" },
                 { icon: Zap, text: "Setup in 2 minutes" },
                 { icon: Award, text: "Cancel anytime" }
               ].map((benefit, index) => (
-                <div key={index} className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20">
-                  <benefit.icon className="w-4 h-4 text-white" />
-                  <span className="font-medium text-white text-sm">{benefit.text}</span>
+                <div key={index} className="flex items-center gap-3 px-6 py-3 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/15 transition-all duration-300">
+                  <benefit.icon className="w-5 h-5 text-white" />
+                  <span className="font-medium text-white">{benefit.text}</span>
                 </div>
               ))}
             </div>
             
             {/* Action Buttons */}
             <SignedOut>
-              <div className="flex flex-col sm:flex-row gap-6 justify-center mb-12">
-                <div className="relative">
+              <div className="flex flex-col sm:flex-row gap-8 justify-center mb-16">
+                <div className="relative group">
                   <Button 
                     size="lg" 
-                    className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold"
+                    className="text-xl px-16 py-8 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold"
                   >
-                    <Play className="mr-3 h-6 w-6" />
+                    <Play className="mr-4 h-7 w-7" />
                     Start Free Trial
-                    <ArrowRight className="ml-3 h-6 w-6" />
+                    <ArrowRight className="ml-4 h-7 w-7 transition-transform group-hover:translate-x-1" />
                   </Button>
-                  <BorderBeam size={300} duration={8} delay={1} />
+                  <BorderBeam size={350} duration={8} delay={1} />
                 </div>
                 <Button 
                   variant="outline" 
                   size="lg" 
-                  className="text-lg px-12 py-6 h-auto border-2 border-white/30 text-white hover:bg-white/10 backdrop-blur-sm rounded-2xl transition-all duration-300 font-semibold"
+                  className="text-xl px-16 py-8 h-auto border-2 border-white/30 text-white hover:bg-white/10 backdrop-blur-sm rounded-2xl transition-all duration-300 hover:scale-105 font-semibold"
                 >
-                  <Monitor className="mr-3 h-6 w-6" />
+                  <Monitor className="mr-4 h-7 w-7" />
                   Watch Demo
                 </Button>
               </div>
               
               {/* Trust Indicators */}
               <div className="text-center">
-                <p className="text-white/60 text-sm mb-6">Trusted by 10,000+ professional traders worldwide</p>
-                <div className="flex items-center justify-center gap-2 text-white/40 text-xs">
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <Star className="w-4 h-4 fill-current" />
-                  <span className="ml-2 font-medium">4.9/5 from 2,500+ reviews</span>
+                <p className="text-white/60 text-lg mb-8 font-medium">Trusted by 10,000+ professional traders worldwide</p>
+                <div className="flex items-center justify-center gap-3 text-white/40">
+                  <Star className="w-5 h-5 fill-current" />
+                  <Star className="w-5 h-5 fill-current" />
+                  <Star className="w-5 h-5 fill-current" />
+                  <Star className="w-5 h-5 fill-current" />
+                  <Star className="w-5 h-5 fill-current" />
+                  <span className="ml-3 font-medium text-base">4.9/5 from 2,500+ reviews</span>
                 </div>
               </div>
             </SignedOut>
             
             <SignedIn>
               <div className="flex justify-center">
-                <div className="relative">
+                <div className="relative group">
                   <Button 
                     size="lg" 
-                    className="text-lg px-12 py-6 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold" 
+                    className="text-xl px-16 py-8 h-auto bg-white text-primary hover:bg-white/90 shadow-2xl shadow-black/25 rounded-2xl transition-all duration-300 transform hover:scale-105 font-semibold" 
                     asChild
                   >
                     <a href="/dashboard">
-                      <BarChart3 className="mr-3 h-6 w-6" />
+                      <BarChart3 className="mr-4 h-7 w-7" />
                       Go to Dashboard
-                      <ChevronRight className="ml-3 h-6 w-6" />
+                      <ChevronRight className="ml-4 h-7 w-7 transition-transform group-hover:translate-x-1" />
                     </a>
                   </Button>
-                  <BorderBeam size={300} duration={8} delay={1} />
+                  <BorderBeam size={350} duration={8} delay={1} />
                 </div>
               </div>
             </SignedIn>
