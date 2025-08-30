@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     // Validate the portfolio data
     const validationResult = createPortfolioSchema.safeParse(portfolioData);
     if (!validationResult.success) {
-      const errors = validationResult.error.errors.map((err: ZodIssue) => `${err.path.join('.')}: ${err.message}`);
+      const errors = validationResult.error.issues.map((err: ZodIssue) => `${err.path.join('.')}: ${err.message}`);
       return NextResponse.json({ 
         error: 'Validation failed', 
         details: errors 
