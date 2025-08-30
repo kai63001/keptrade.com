@@ -43,10 +43,8 @@ import {
   Star,
   X,
   CheckCircle2,
-  Sparkles,
   Zap
 } from "lucide-react";
-// Removed visual effects for minimalist design
 
 interface AddTradeModalProps {
   open: boolean;
@@ -291,15 +289,6 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
   const renderOrders = () => (
     <div className="space-y-6">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-2 to-chart-3 mb-4">
-          <Target className="h-8 w-8 text-white" />
-        </div>
-        <h3 className="text-xl font-bold mb-2">Orders</h3>
-        <p className="text-muted-foreground">Configure your entry, exit, and risk management orders</p>
-      </div>
-
-      {/* Entries Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <Label className="flex items-center gap-2 text-sm font-medium">
@@ -577,15 +566,6 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
   const renderJournal = () => (
     <div className="space-y-6">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-4 to-chart-5 mb-4">
-          <BookOpen className="h-8 w-8 text-white" />
-        </div>
-        <h3 className="text-xl font-bold mb-2">Trade Journal</h3>
-        <p className="text-muted-foreground">Document your trading insights and analysis</p>
-      </div>
-
-      {/* Image Upload */}
       <div className="space-y-4">
         <Label className="flex items-center gap-2 text-sm font-medium">
           <FileImage className="h-4 w-4" />
@@ -747,15 +727,6 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
 
   const renderTradeDetails = () => (
     <div className="space-y-6">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-chart-1 mb-4">
-          <TrendingUp className="h-8 w-8 text-white" />
-        </div>
-        <h3 className="text-xl font-bold mb-2">Trade Details</h3>
-        <p className="text-muted-foreground">Configure your trade parameters</p>
-      </div>
-
-      {/* Symbol Search */}
       <div className="space-y-2 relative">
         <Label className="flex items-center gap-2 text-label">
           <Search className="h-4 w-4" />

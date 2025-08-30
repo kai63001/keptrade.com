@@ -25,10 +25,10 @@ interface ColorScheme {
 const defaultSchemes: ColorScheme[] = [
   {
     id: 'blue',
-    name: 'Ocean Blue',
-    description: 'Professional blue theme',
+    name: 'Trading Blue',
+    description: 'Professional trading blue theme',
     colors: {
-      primary: 'oklch(0.50 0.20 220)',
+      primary: '#1e40af',
       secondary: 'oklch(0.96 0.006 220)',
       accent: 'oklch(0.94 0.013 220)'
     }
