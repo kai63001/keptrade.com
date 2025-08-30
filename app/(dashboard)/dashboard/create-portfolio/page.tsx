@@ -74,6 +74,7 @@ const TOP_BROKERS = [
     name: "Binance",
     logo: "🟡",
     rating: 4.8,
+    type: "Crypto",
     features: ["Low Fees", "High Liquidity", "Futures"],
     popular: true
   },
@@ -82,6 +83,7 @@ const TOP_BROKERS = [
     name: "Bybit",
     logo: "🟠",
     rating: 4.7,
+    type: "Crypto",
     features: ["Advanced Trading", "Derivatives", "Copy Trading"],
     popular: true
   },
@@ -90,6 +92,7 @@ const TOP_BROKERS = [
     name: "OKX",
     logo: "🔵",
     rating: 4.6,
+    type: "Crypto",
     features: ["Spot & Futures", "DeFi", "NFT"],
     popular: false
   },
@@ -98,6 +101,7 @@ const TOP_BROKERS = [
     name: "Kraken",
     logo: "🟣",
     rating: 4.5,
+    type: "Crypto",
     features: ["Regulated", "Security", "Staking"],
     popular: false
   },
@@ -106,14 +110,52 @@ const TOP_BROKERS = [
     name: "Coinbase Pro",
     logo: "🔷",
     rating: 4.3,
+    type: "Crypto",
     features: ["US Regulated", "Easy UI", "Insurance"],
+    popular: false
+  },
+  {
+    id: "metatrader4",
+    name: "MetaTrader 4",
+    logo: "📈",
+    rating: 4.6,
+    type: "Forex",
+    features: ["Expert Advisors", "Technical Analysis", "Mobile Trading"],
+    popular: true
+  },
+  {
+    id: "metatrader5",
+    name: "MetaTrader 5",
+    logo: "📊",
+    rating: 4.7,
+    type: "Forex",
+    features: ["Multi-Asset", "Advanced Charts", "Copy Trading"],
+    popular: true
+  },
+  {
+    id: "fxpro",
+    name: "FxPro",
+    logo: "💼",
+    rating: 4.4,
+    type: "Forex",
+    features: ["Regulated", "Low Spreads", "Multiple Platforms"],
+    popular: false
+  },
+  {
+    id: "ig",
+    name: "IG Markets",
+    logo: "🏛️",
+    rating: 4.5,
+    type: "Forex",
+    features: ["CFDs", "Spread Betting", "Research Tools"],
     popular: false
   },
   {
     id: "demo",
     name: "Demo Account",
-    logo: "📊",
+    logo: "🎯",
     rating: 5.0,
+    type: "Demo",
     features: ["Risk Free", "Practice", "Learning"],
     popular: true
   }
@@ -173,6 +215,7 @@ export default function CreatePortfolioPage() {
   const handleCustomBroker = () => {
     if (customBroker.trim()) {
       setFormData({ ...formData, broker: customBroker.trim() });
+      setCustomBroker(""); // Clear the input field
       setShowCustomBroker(false);
     }
   };
@@ -279,7 +322,7 @@ export default function CreatePortfolioPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="min-h-screen">
       <div className="container max-w-4xl mx-auto py-8 px-4">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
@@ -412,56 +455,232 @@ export default function CreatePortfolioPage() {
 
                 <div className="space-y-6">
                   <div>
-                    <Label className="text-base font-medium mb-4 block">Select Your Broker</Label>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {TOP_BROKERS.map((broker) => (
-                        <Card
-                          key={broker.id}
-                          className={`cursor-pointer transition-all hover:shadow-md ${
-                            formData.broker === broker.id
-                              ? "ring-2 ring-primary bg-primary/5"
-                              : "hover:bg-muted/50"
-                          }`}
-                          onClick={() => handleBrokerSelect(broker.id)}
-                        >
-                          <CardContent className="p-4">
-                            <div className="flex items-center gap-3 mb-2">
-                              <span className="text-2xl">{broker.logo}</span>
-                              <div>
-                                <h3 className="font-medium">{broker.name}</h3>
-                                <div className="flex items-center gap-1">
-                                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                                  <span className="text-xs text-muted-foreground">{broker.rating}</span>
+                    <Label className="text-base font-medium mb-6 block">Select Your Broker</Label>
+                    
+                    <Tabs defaultValue="forex" className="w-full">
+                      <TabsList className="grid w-full grid-cols-4 mb-6">
+                        <TabsTrigger value="forex" className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                          Forex
+                        </TabsTrigger>
+                        <TabsTrigger value="crypto" className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-orange-500"></span>
+                          Crypto
+                        </TabsTrigger>
+                        <TabsTrigger value="demo" className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                          Demo
+                        </TabsTrigger>
+                        <TabsTrigger value="custom" className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-gray-500"></span>
+                          Custom
+                        </TabsTrigger>
+                      </TabsList>
+
+                      <TabsContent value="forex" className="space-y-3">
+                        {TOP_BROKERS.filter(broker => broker.type === 'Forex').map((broker) => (
+                          <Card
+                            key={broker.id}
+                            className={`cursor-pointer transition-all hover:shadow-md ${
+                              formData.broker === broker.id
+                                ? "ring-2 ring-primary bg-primary/5 border-primary/20"
+                                : "hover:bg-muted/30 border-border/50"
+                            }`}
+                            onClick={() => handleBrokerSelect(broker.id)}
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-2xl">{broker.logo}</span>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <h3 className="font-semibold text-base">{broker.name}</h3>
+                                        {broker.popular && (
+                                          <Badge variant="default" className="text-xs px-2 py-0.5">Popular</Badge>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1 mt-1">
+                                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                        <span className="text-sm text-muted-foreground">{broker.rating}</span>
+                                        <span className="text-xs text-muted-foreground ml-2">• Forex & CFDs</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {broker.features.slice(0, 3).map((feature) => (
+                                      <Badge key={feature} variant="outline" className="text-xs px-2 py-1">
+                                        {feature}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div className="flex items-center">
+                                  {formData.broker === broker.id && (
+                                    <CheckCircle className="h-5 w-5 text-primary" />
+                                  )}
                                 </div>
                               </div>
-                              {broker.popular && (
-                                <Badge variant="secondary" className="ml-auto text-xs">Popular</Badge>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap gap-1">
-                              {broker.features.map((feature) => (
-                                <Badge key={feature} variant="outline" className="text-xs">
-                                  {feature}
-                                </Badge>
-                              ))}
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </TabsContent>
+
+                      <TabsContent value="crypto" className="space-y-3">
+                        {TOP_BROKERS.filter(broker => broker.type === 'Crypto').map((broker) => (
+                          <Card
+                            key={broker.id}
+                            className={`cursor-pointer transition-all hover:shadow-md ${
+                              formData.broker === broker.id
+                                ? "ring-2 ring-primary bg-primary/5 border-primary/20"
+                                : "hover:bg-muted/30 border-border/50"
+                            }`}
+                            onClick={() => handleBrokerSelect(broker.id)}
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-2xl">{broker.logo}</span>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <h3 className="font-semibold text-base">{broker.name}</h3>
+                                        {broker.popular && (
+                                          <Badge variant="default" className="text-xs px-2 py-0.5">Popular</Badge>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1 mt-1">
+                                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                        <span className="text-sm text-muted-foreground">{broker.rating}</span>
+                                        <span className="text-xs text-muted-foreground ml-2">• Cryptocurrency</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {broker.features.slice(0, 3).map((feature) => (
+                                      <Badge key={feature} variant="outline" className="text-xs px-2 py-1">
+                                        {feature}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div className="flex items-center">
+                                  {formData.broker === broker.id && (
+                                    <CheckCircle className="h-5 w-5 text-primary" />
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </TabsContent>
+
+                      <TabsContent value="demo" className="space-y-3">
+                        {TOP_BROKERS.filter(broker => broker.type === 'Demo').map((broker) => (
+                          <Card
+                            key={broker.id}
+                            className={`cursor-pointer transition-all hover:shadow-md ${
+                              formData.broker === broker.id
+                                ? "ring-2 ring-primary bg-primary/5 border-primary/20"
+                                : "hover:bg-muted/30 border-border/50"
+                            }`}
+                            onClick={() => handleBrokerSelect(broker.id)}
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-2xl">{broker.logo}</span>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <h3 className="font-semibold text-base">{broker.name}</h3>
+                                        {broker.popular && (
+                                          <Badge variant="default" className="text-xs px-2 py-0.5">Recommended</Badge>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1 mt-1">
+                                        <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                        <span className="text-sm text-muted-foreground">{broker.rating}</span>
+                                        <span className="text-xs text-muted-foreground ml-2">• Practice Trading</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {broker.features.slice(0, 3).map((feature) => (
+                                      <Badge key={feature} variant="outline" className="text-xs px-2 py-1">
+                                        {feature}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                                <div className="flex items-center">
+                                  {formData.broker === broker.id && (
+                                    <CheckCircle className="h-5 w-5 text-primary" />
+                                  )}
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </TabsContent>
+
+                      <TabsContent value="custom" className="space-y-3">
+                        {/* Show selected custom broker if one exists */}
+                        {formData.broker && !TOP_BROKERS.find(b => b.id === formData.broker) && (
+                          <Card className="ring-2 ring-primary bg-primary/5 border-primary/20">
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-2xl">🏢</span>
+                                    <div>
+                                      <div className="flex items-center gap-2">
+                                        <h3 className="font-semibold text-base">{formData.broker}</h3>
+                                        <Badge variant="default" className="text-xs px-2 py-0.5">Custom</Badge>
+                                      </div>
+                                      <div className="flex items-center gap-1 mt-1">
+                                        <span className="text-xs text-muted-foreground">• Custom Broker</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <CheckCircle className="h-5 w-5 text-primary" />
+                                  <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    onClick={() => {
+                                      setFormData({ ...formData, broker: "demo" });
+                                      setShowCustomBroker(false);
+                                    }}
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        )}
+                        
+                        {/* Add custom broker card */}
+                        <Card
+                          className={`cursor-pointer transition-all hover:shadow-md border-dashed ${
+                            showCustomBroker ? "ring-2 ring-primary bg-primary/5 border-primary/20" : "hover:bg-muted/30 border-border/50"
+                          }`}
+                          onClick={() => setShowCustomBroker(true)}
+                        >
+                          <CardContent className="p-6">
+                            <div className="flex flex-col items-center text-center gap-3">
+                              <Plus className="h-8 w-8 text-muted-foreground" />
+                              <div>
+                                <p className="text-base font-medium">Add Custom Broker</p>
+                                <p className="text-sm text-muted-foreground">Use your own trading platform or broker not listed above</p>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
-                      ))}
-                      
-                      <Card
-                        className={`cursor-pointer transition-all hover:shadow-md border-dashed ${
-                          showCustomBroker ? "ring-2 ring-primary bg-primary/5" : "hover:bg-muted/50"
-                        }`}
-                        onClick={() => setShowCustomBroker(true)}
-                      >
-                        <CardContent className="p-4 text-center">
-                          <Plus className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                          <p className="text-sm font-medium">Custom Broker</p>
-                          <p className="text-xs text-muted-foreground">Add your own</p>
-                        </CardContent>
-                      </Card>
-                    </div>
+                      </TabsContent>
+                    </Tabs>
 
                     {showCustomBroker && (
                       <div className="mt-4 p-4 border rounded-lg bg-muted/20">
@@ -471,19 +690,40 @@ export default function CreatePortfolioPage() {
                             id="customBroker"
                             value={customBroker}
                             onChange={(e) => setCustomBroker(e.target.value)}
-                            placeholder="Enter broker name"
+                            placeholder="Enter broker name (e.g., Interactive Brokers, TD Ameritrade)"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                handleCustomBroker();
+                              }
+                              if (e.key === 'Escape') {
+                                setShowCustomBroker(false);
+                                setCustomBroker("");
+                              }
+                            }}
+                            autoFocus
                           />
-                          <Button onClick={handleCustomBroker} size="sm">
+                          <Button 
+                            onClick={handleCustomBroker} 
+                            size="sm"
+                            disabled={!customBroker.trim()}
+                          >
                             Add
                           </Button>
                           <Button 
                             variant="outline" 
                             size="sm" 
-                            onClick={() => setShowCustomBroker(false)}
+                            onClick={() => {
+                              setShowCustomBroker(false);
+                              setCustomBroker("");
+                            }}
                           >
                             Cancel
                           </Button>
                         </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Press Enter to add, Escape to cancel
+                        </p>
                       </div>
                     )}
                   </div>
