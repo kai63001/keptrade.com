@@ -16,6 +16,7 @@ export const tradeTypeEnum = pgEnum('trade_type', ['buy', 'sell']);
 export const tradeStatusEnum = pgEnum('trade_status', ['open', 'closed', 'cancelled']);
 export const portfolioStatusEnum = pgEnum('portfolio_status', ['Active', 'Inactive', 'Demo']);
 export const closeTypeEnum = pgEnum('close_type', ['manual', 'target', 'stop_loss', 'time_based']);
+export const traderTypeEnum = pgEnum('trader_type', ['day_trade', 'swing_trade', 'position_trade', 'scalping', 'algorithmic']);
 // Removed brokerEnum - now using flexible text field
 
 // Portfolios table (Clerk manages users)
@@ -32,8 +33,12 @@ export const portfolios = pgTable('portfolios', {
   totalTrades: integer('total_trades').default(0).notNull(),
   winRate: decimal('win_rate', { precision: 5, scale: 2 }).default('0'),
   broker: varchar('broker', { length: 100 }).default('demo').notNull(), // Flexible broker field
-  leverage: integer('leverage').default(1).notNull(), // Supports values up to 2,147,483,647
+  leverage: integer('leverage').default(0).notNull(), // 0 = no leverage, 1+ = leverage amount
   riskPercentage: decimal('risk_percentage', { precision: 5, scale: 2 }).default('2.00'),
+  traderTypes: text('trader_types'), // JSON array of selected trader types
+  profitTargetPerDay: decimal('profit_target_per_day', { precision: 15, scale: 2 }), // Optional daily profit target
+  maxLossPerDay: decimal('max_loss_per_day', { precision: 15, scale: 2 }), // Optional daily loss limit
+  maxEntriesPerDay: integer('max_entries_per_day'), // Optional daily entry limit
   status: portfolioStatusEnum('status').default('Active').notNull(),
   isDefault: boolean('is_default').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),

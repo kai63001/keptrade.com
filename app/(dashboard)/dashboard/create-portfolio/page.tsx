@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
+import { usePortfolio } from "@/contexts/portfolio-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,17 +13,59 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Wallet, TrendingUp, Shield, Sparkles, Star, CheckCircle } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, Wallet, TrendingUp, Shield, Sparkles, Star, CheckCircle, Clock, Target, AlertTriangle, BarChart3, Plus, X } from "lucide-react";
 import Link from "next/link";
 
-// Detect user's timezone offset
-function detectTimezoneOffset(): string {
+// Detect user's timezone with proper formatting
+function detectTimezone(): string {
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const offset = new Date().getTimezoneOffset();
   const hours = Math.floor(Math.abs(offset) / 60);
   const minutes = Math.abs(offset) % 60;
   const sign = offset <= 0 ? '+' : '-';
-  return `UTC${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  return `${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 }
+
+// Trader types with descriptions
+const TRADER_TYPES = [
+  {
+    id: "day_trade",
+    name: "Day Trading",
+    description: "Buy and sell within the same trading day",
+    icon: "⚡",
+    color: "bg-orange-100 text-orange-800 border-orange-200"
+  },
+  {
+    id: "swing_trade",
+    name: "Swing Trading",
+    description: "Hold positions for days to weeks",
+    icon: "📈",
+    color: "bg-blue-100 text-blue-800 border-blue-200"
+  },
+  {
+    id: "position_trade",
+    name: "Position Trading",
+    description: "Long-term positions for weeks to months",
+    icon: "🎯",
+    color: "bg-green-100 text-green-800 border-green-200"
+  },
+  {
+    id: "scalping",
+    name: "Scalping",
+    description: "Very short-term trades for quick profits",
+    icon: "⚡",
+    color: "bg-red-100 text-red-800 border-red-200"
+  },
+  {
+    id: "algorithmic",
+    name: "Algorithmic",
+    description: "Automated trading strategies",
+    icon: "🤖",
+    color: "bg-purple-100 text-purple-800 border-purple-200"
+  }
+];
 
 // Top-tier brokers with ratings and features
 const TOP_BROKERS = [
@@ -90,6 +133,7 @@ const CURRENCIES = [
 export default function CreatePortfolioPage() {
   const { user } = useUser();
   const router = useRouter();
+  const { refreshPortfolios } = usePortfolio();
   const [isCreating, setIsCreating] = useState(false);
   const [step, setStep] = useState(1);
   const [customBroker, setCustomBroker] = useState("");
@@ -99,13 +143,19 @@ export default function CreatePortfolioPage() {
     name: "My Trading Portfolio",
     description: "",
     currency: "USD",
-    timezone: detectTimezoneOffset(),
+    timezone: detectTimezone(),
     initialBalance: "10000",
     broker: "demo",
-    leverage: 10,
-    maxLeverage: 500,
+    leverage: 0, // 0 = no leverage
     riskPercentage: 2.0,
-    maxRisk: 10.0,
+    traderTypes: [] as string[],
+    // Risk parameters (optional)
+    profitTargetPerDay: "",
+    maxLossPerDay: "",
+    maxEntriesPerDay: "",
+    enableProfitTarget: false,
+    enableMaxLoss: false,
+    enableMaxEntries: false,
   });
 
   const selectedBroker = TOP_BROKERS.find(b => b.id === formData.broker) || TOP_BROKERS[0];
@@ -127,8 +177,23 @@ export default function CreatePortfolioPage() {
     }
   };
 
+  const handleTraderTypeToggle = (typeId: string) => {
+    const currentTypes = formData.traderTypes;
+    if (currentTypes.includes(typeId)) {
+      setFormData({
+        ...formData,
+        traderTypes: currentTypes.filter(t => t !== typeId)
+      });
+    } else {
+      setFormData({
+        ...formData,
+        traderTypes: [...currentTypes, typeId]
+      });
+    }
+  };
+
   const handleNext = () => {
-    if (step < 3) setStep(step + 1);
+    if (step < 4) setStep(step + 1);
   };
 
   const handleBack = () => {
@@ -154,6 +219,10 @@ export default function CreatePortfolioPage() {
         broker: formData.broker,
         leverage: formData.leverage,
         riskPercentage: formData.riskPercentage.toString(),
+        traderTypes: JSON.stringify(formData.traderTypes),
+        profitTargetPerDay: formData.enableProfitTarget && formData.profitTargetPerDay ? formData.profitTargetPerDay : null,
+        maxLossPerDay: formData.enableMaxLoss && formData.maxLossPerDay ? formData.maxLossPerDay : null,
+        maxEntriesPerDay: formData.enableMaxEntries && formData.maxEntriesPerDay ? parseInt(formData.maxEntriesPerDay) : null,
         status: "Active" as const,
         isDefault: true,
       };
@@ -174,6 +243,9 @@ export default function CreatePortfolioPage() {
       
       console.log("✅ Portfolio created successfully:", data.portfolio);
       
+      // Refresh portfolios list to include the new portfolio
+      await refreshPortfolios();
+      
       // Redirect to dashboard after successful creation
       router.push('/dashboard');
     } catch (error) {
@@ -183,8 +255,31 @@ export default function CreatePortfolioPage() {
     }
   };
 
+  const renderStepIndicator = () => (
+    <div className="flex items-center justify-center mb-8">
+      {[1, 2, 3, 4].map((stepNum) => (
+        <div key={stepNum} className="flex items-center">
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+            stepNum === step 
+              ? "bg-primary text-primary-foreground" 
+              : stepNum < step 
+                ? "bg-green-500 text-white" 
+                : "bg-muted text-muted-foreground"
+          }`}>
+            {stepNum < step ? <CheckCircle className="h-4 w-4" /> : stepNum}
+          </div>
+          {stepNum < 4 && (
+            <div className={`w-12 h-0.5 mx-2 ${
+              stepNum < step ? "bg-green-500" : "bg-muted"
+            }`} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="container max-w-4xl mx-auto py-8 px-4">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
@@ -198,88 +293,42 @@ export default function CreatePortfolioPage() {
 
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-primary to-chart-1 bg-clip-text text-transparent">
-            Create Your First Portfolio
+            Create Your Trading Portfolio
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Set up your trading portfolio to start tracking your performance and managing your trades professionally.
+            Set up your professional trading portfolio with advanced risk management and timezone-aware features
           </p>
         </div>
 
-        {/* Progress Steps */}
-        <div className="flex items-center justify-center mb-8">
-          <div className="flex items-center space-x-4">
-            {[1, 2, 3].map((stepNumber) => (
-              <div key={stepNumber} className="flex items-center">
-                <div className={`flex items-center justify-center w-8 h-8 rounded-full border-2 ${
-                  step >= stepNumber 
-                    ? 'bg-primary border-primary text-primary-foreground' 
-                    : 'border-muted-foreground text-muted-foreground'
-                }`}>
-                  {step > stepNumber ? (
-                    <CheckCircle className="h-4 w-4" />
-                  ) : (
-                    stepNumber
-                  )}
-                </div>
-                {stepNumber < 3 && (
-                  <div className={`w-12 h-0.5 mx-2 ${
-                    step > stepNumber ? 'bg-primary' : 'bg-muted-foreground/30'
-                  }`} />
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        {renderStepIndicator()}
 
-        {/* Form Content */}
-        <Card className="max-w-2xl mx-auto">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl">
-              {step === 1 && "Portfolio Details"}
-              {step === 2 && "Broker Selection"}
-              {step === 3 && "Risk Management"}
-            </CardTitle>
-            <CardDescription>
-              {step === 1 && "Let's start with the fundamental information"}
-              {step === 2 && "Choose your preferred trading broker"}
-              {step === 3 && "Configure your risk parameters"}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-6">
-            {/* Step 1: Portfolio Details */}
+        <Card className="border-0 shadow-xl bg-card/50 backdrop-blur-sm">
+          <CardContent className="p-8">
+            {/* Step 1: Basic Information */}
             {step === 1 && (
               <div className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="flex items-center gap-2">
-                    <Wallet className="h-4 w-4" />
-                    Portfolio Name
-                  </Label>
-                  <Input
-                    id="name"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="My Trading Portfolio"
-                    className="text-base"
-                  />
+                <div className="text-center mb-6">
+                  <Wallet className="h-12 w-12 mx-auto mb-4 text-primary" />
+                  <h2 className="text-2xl font-semibold mb-2">Portfolio Basics</h2>
+                  <p className="text-muted-foreground">Let&apos;s start with the fundamental details of your portfolio</p>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description (Optional)</Label>
-                  <Textarea
-                    id="description"
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="Describe your trading strategy or goals..."
-                    rows={3}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label>Base Currency</Label>
+                    <Label htmlFor="name">Portfolio Name *</Label>
+                    <Input
+                      id="name"
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="My Trading Portfolio"
+                      className="text-lg"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="currency">Base Currency *</Label>
                     <Select value={formData.currency} onValueChange={(value) => setFormData({ ...formData, currency: value })}>
-                      <SelectTrigger>
+                      <SelectTrigger className="text-lg">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -297,7 +346,7 @@ export default function CreatePortfolioPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="initialBalance">Initial Balance</Label>
+                    <Label htmlFor="initialBalance">Initial Balance *</Label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
                         {selectedCurrency.symbol}
@@ -307,199 +356,449 @@ export default function CreatePortfolioPage() {
                         type="number"
                         value={formData.initialBalance}
                         onChange={(e) => setFormData({ ...formData, initialBalance: e.target.value })}
-                        className="pl-8"
+                        placeholder="10000"
+                        className="pl-8 text-lg"
                         min="0"
-                        step="100"
+                        step="0.01"
                       />
                     </div>
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="timezone">Timezone *</Label>
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="timezone"
+                        value={`UTC${formData.timezone}`}
+                        onChange={(e) => setFormData({ ...formData, timezone: e.target.value.replace('UTC', '') })}
+                        placeholder="+00:00"
+                        className="text-lg"
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">Auto-detected from your system</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description (Optional)</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Describe your trading strategy, goals, or any notes about this portfolio..."
+                    rows={3}
+                    className="resize-none"
+                  />
+                </div>
+
+                <div className="flex justify-end">
+                  <Button onClick={handleNext} size="lg" className="px-8">
+                    Next: Broker & Leverage
+                    <TrendingUp className="ml-2 h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 2: Broker Selection */}
+            {/* Step 2: Broker & Leverage */}
             {step === 2 && (
               <div className="space-y-6">
-                <div className="space-y-4">
-                  <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Popular Brokers</div>
-                  <div className="grid gap-3">
-                    {TOP_BROKERS.filter(broker => broker.popular).map((broker) => (
-                      <Card 
-                        key={broker.id}
-                        className={`cursor-pointer transition-all hover:shadow-md ${
-                          formData.broker === broker.id 
-                            ? 'ring-2 ring-primary bg-primary/5' 
-                            : 'hover:bg-accent/50'
-                        }`}
-                        onClick={() => handleBrokerSelect(broker.id)}
-                      >
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="text-2xl">{broker.logo}</div>
+                <div className="text-center mb-6">
+                  <TrendingUp className="h-12 w-12 mx-auto mb-4 text-primary" />
+                  <h2 className="text-2xl font-semibold mb-2">Broker & Leverage</h2>
+                  <p className="text-muted-foreground">Choose your trading platform and leverage settings</p>
+                </div>
+
+                <div className="space-y-6">
+                  <div>
+                    <Label className="text-base font-medium mb-4 block">Select Your Broker</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {TOP_BROKERS.map((broker) => (
+                        <Card
+                          key={broker.id}
+                          className={`cursor-pointer transition-all hover:shadow-md ${
+                            formData.broker === broker.id
+                              ? "ring-2 ring-primary bg-primary/5"
+                              : "hover:bg-muted/50"
+                          }`}
+                          onClick={() => handleBrokerSelect(broker.id)}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-center gap-3 mb-2">
+                              <span className="text-2xl">{broker.logo}</span>
                               <div>
-                                <div className="font-semibold">{broker.name}</div>
-                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                  <div className="flex items-center gap-1">
-                                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                                    <span>{broker.rating}</span>
-                                  </div>
-                                  <span>•</span>
-                                  <div className="flex gap-1">
-                                    {broker.features.slice(0, 2).map((feature, idx) => (
-                                      <Badge key={idx} variant="secondary" className="text-xs">
-                                        {feature}
-                                      </Badge>
-                                    ))}
-                                  </div>
+                                <h3 className="font-medium">{broker.name}</h3>
+                                <div className="flex items-center gap-1">
+                                  <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                  <span className="text-xs text-muted-foreground">{broker.rating}</span>
                                 </div>
                               </div>
+                              {broker.popular && (
+                                <Badge variant="secondary" className="ml-auto text-xs">Popular</Badge>
+                              )}
                             </div>
-                            {formData.broker === broker.id && (
-                              <CheckCircle className="h-5 w-5 text-primary" />
-                            )}
-                          </div>
+                            <div className="flex flex-wrap gap-1">
+                              {broker.features.map((feature) => (
+                                <Badge key={feature} variant="outline" className="text-xs">
+                                  {feature}
+                                </Badge>
+                              ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                      
+                      <Card
+                        className={`cursor-pointer transition-all hover:shadow-md border-dashed ${
+                          showCustomBroker ? "ring-2 ring-primary bg-primary/5" : "hover:bg-muted/50"
+                        }`}
+                        onClick={() => setShowCustomBroker(true)}
+                      >
+                        <CardContent className="p-4 text-center">
+                          <Plus className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-sm font-medium">Custom Broker</p>
+                          <p className="text-xs text-muted-foreground">Add your own</p>
                         </CardContent>
                       </Card>
-                    ))}
+                    </div>
+
+                    {showCustomBroker && (
+                      <div className="mt-4 p-4 border rounded-lg bg-muted/20">
+                        <Label htmlFor="customBroker">Custom Broker Name</Label>
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            id="customBroker"
+                            value={customBroker}
+                            onChange={(e) => setCustomBroker(e.target.value)}
+                            placeholder="Enter broker name"
+                          />
+                          <Button onClick={handleCustomBroker} size="sm">
+                            Add
+                          </Button>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => setShowCustomBroker(false)}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                <Separator />
+                  <Separator />
 
-                <div className="space-y-4">
-                  <div className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Other Options</div>
-                  <div className="grid gap-2">
-                    {TOP_BROKERS.filter(broker => !broker.popular).map((broker) => (
-                      <div 
-                        key={broker.id}
-                        className={`flex items-center justify-between p-3 rounded-lg border cursor-pointer transition-all hover:bg-accent/50 ${
-                          formData.broker === broker.id ? 'ring-2 ring-primary bg-primary/5' : ''
-                        }`}
-                        onClick={() => handleBrokerSelect(broker.id)}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg">{broker.logo}</span>
-                          <div>
-                            <div className="font-medium">{broker.name}</div>
-                            <div className="text-sm text-muted-foreground flex items-center gap-1">
-                              <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
-                              <span>{broker.rating}</span>
+                  <div className="space-y-4">
+                    <Label className="text-base font-medium">Leverage Settings</Label>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-4 border rounded-lg">
+                        <div>
+                          <h4 className="font-medium">No Leverage (Recommended)</h4>
+                          <p className="text-sm text-muted-foreground">Trade with your own capital only</p>
+                        </div>
+                        <Switch
+                          checked={formData.leverage === 0}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setFormData({ ...formData, leverage: 0 });
+                            }
+                          }}
+                        />
+                      </div>
+                      
+                      {formData.leverage !== 0 && (
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <Label>Leverage Amount</Label>
+                              <Badge variant="outline">{formData.leverage}x</Badge>
+                            </div>
+                            <Slider
+                              value={[formData.leverage]}
+                              onValueChange={(value) => setFormData({ ...formData, leverage: value[0] })}
+                              max={500}
+                              min={1}
+                              step={1}
+                              className="w-full"
+                            />
+                            <div className="flex justify-between text-xs text-muted-foreground">
+                              <span>1x</span>
+                              <span>500x</span>
+                            </div>
+                          </div>
+                          <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                            <div className="flex items-center gap-2">
+                              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                              <p className="text-sm text-yellow-800">
+                                <strong>Warning:</strong> Higher leverage increases both potential profits and losses.
+                              </p>
                             </div>
                           </div>
                         </div>
-                        {formData.broker === broker.id && (
-                          <CheckCircle className="h-4 w-4 text-primary" />
-                        )}
-                      </div>
-                    ))}
+                      )}
+                      
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => setFormData({ ...formData, leverage: formData.leverage === 0 ? 10 : 0 })}
+                      >
+                        {formData.leverage === 0 ? "Enable Leverage" : "Disable Leverage"}
+                      </Button>
+                    </div>
                   </div>
+                </div>
+
+                <div className="flex justify-between">
+                  <Button variant="outline" onClick={handleBack} size="lg" className="px-8">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button onClick={handleNext} size="lg" className="px-8">
+                    Next: Trading Style
+                    <BarChart3 className="ml-2 h-4 w-4" />
+                  </Button>
                 </div>
               </div>
             )}
 
-            {/* Step 3: Risk Management */}
+            {/* Step 3: Trading Style */}
             {step === 3 && (
               <div className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-3">
-                    <Label className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4" />
-                      Maximum Leverage: {formData.leverage}:1
-                    </Label>
-                    <Slider
-                      value={[formData.leverage]}
-                      onValueChange={(value) => setFormData({ ...formData, leverage: value[0] })}
-                      max={formData.maxLeverage}
-                      min={1}
-                      step={1}
-                      className="w-full"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>1:1 (Conservative)</span>
-                      <span>{formData.maxLeverage}:1 (Aggressive)</span>
+                <div className="text-center mb-6">
+                  <BarChart3 className="h-12 w-12 mx-auto mb-4 text-primary" />
+                  <h2 className="text-2xl font-semibold mb-2">Trading Style</h2>
+                  <p className="text-muted-foreground">Select your trading approaches (you can choose multiple)</p>
+                </div>
+
+                <div className="space-y-6">
+                  <div>
+                    <Label className="text-base font-medium mb-4 block">Trader Types</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {TRADER_TYPES.map((type) => (
+                        <Card
+                          key={type.id}
+                          className={`cursor-pointer transition-all hover:shadow-md ${
+                            formData.traderTypes.includes(type.id)
+                              ? "ring-2 ring-primary bg-primary/5"
+                              : "hover:bg-muted/50"
+                          }`}
+                          onClick={() => handleTraderTypeToggle(type.id)}
+                        >
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3">
+                              <span className="text-2xl">{type.icon}</span>
+                              <div className="flex-1">
+                                <div className="flex items-center justify-between mb-1">
+                                  <h3 className="font-medium">{type.name}</h3>
+                                  {formData.traderTypes.includes(type.id) && (
+                                    <CheckCircle className="h-4 w-4 text-primary" />
+                                  )}
+                                </div>
+                                <p className="text-sm text-muted-foreground">{type.description}</p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
                     </div>
+                    {formData.traderTypes.length === 0 && (
+                      <p className="text-sm text-muted-foreground mt-2">
+                        Select at least one trading style to continue
+                      </p>
+                    )}
                   </div>
 
-                  <div className="space-y-3">
-                    <Label className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
-                      Risk Per Trade: {formData.riskPercentage}%
-                    </Label>
-                    <Slider
-                      value={[formData.riskPercentage]}
-                      onValueChange={(value) => setFormData({ ...formData, riskPercentage: value[0] })}
-                      max={formData.maxRisk}
-                      min={0.1}
-                      step={0.1}
-                      className="w-full"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>0.1% (Very Conservative)</span>
-                      <span>{formData.maxRisk}% (High Risk)</span>
+                  <Separator />
+
+                  <div className="space-y-4">
+                    <Label className="text-base font-medium">Risk Management</Label>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label>Risk Percentage per Trade</Label>
+                        <Badge variant="outline">{formData.riskPercentage}%</Badge>
+                      </div>
+                      <Slider
+                        value={[formData.riskPercentage]}
+                        onValueChange={(value) => setFormData({ ...formData, riskPercentage: value[0] })}
+                        max={10}
+                        min={0.1}
+                        step={0.1}
+                        className="w-full"
+                      />
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>0.1%</span>
+                        <span>10%</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Recommended: 1-3% per trade for conservative risk management
+                      </p>
                     </div>
                   </div>
                 </div>
 
-                <Card className="bg-muted/30 border-primary/20">
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                        <Shield className="h-4 w-4 text-primary" />
-                      </div>
-                      <div className="space-y-1">
-                        <div className="font-medium text-sm">Risk Management Summary</div>
-                        <div className="text-sm text-muted-foreground">
-                          With {formData.riskPercentage}% risk per trade and {formData.leverage}:1 leverage, 
-                          you&apos;ll risk ${((parseFloat(formData.initialBalance) * formData.riskPercentage) / 100).toFixed(2)} 
-                          per trade on your ${parseFloat(formData.initialBalance).toLocaleString()} portfolio.
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <div className="flex justify-between">
+                  <Button variant="outline" onClick={handleBack} size="lg" className="px-8">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button 
+                    onClick={handleNext} 
+                    size="lg" 
+                    className="px-8"
+                    disabled={formData.traderTypes.length === 0}
+                  >
+                    Next: Risk Parameters
+                    <Shield className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             )}
 
-            {/* Navigation Buttons */}
-            <div className="flex justify-between pt-6">
-              <Button 
-                variant="outline" 
-                onClick={handleBack}
-                disabled={step === 1}
-                className="min-w-[100px]"
-              >
-                Back
-              </Button>
-              
-              {step < 3 ? (
-                <Button 
-                  onClick={handleNext}
-                  disabled={!formData.name.trim() || (step === 2 && !formData.broker)}
-                  className="min-w-[100px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90"
-                >
-                  Next Step
-                </Button>
-              ) : (
-                <Button 
-                  onClick={handleCreate}
-                  disabled={isCreating || !formData.name.trim()}
-                  className="min-w-[120px] bg-gradient-to-r from-primary to-chart-1 hover:from-primary/90 hover:to-chart-1/90"
-                >
-                  {isCreating ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Create Portfolio
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
+            {/* Step 4: Risk Parameters */}
+            {step === 4 && (
+              <div className="space-y-6">
+                <div className="text-center mb-6">
+                  <Shield className="h-12 w-12 mx-auto mb-4 text-primary" />
+                  <h2 className="text-2xl font-semibold mb-2">Risk Parameters</h2>
+                  <p className="text-muted-foreground">Set optional daily limits to protect your capital</p>
+                </div>
+
+                <div className="space-y-6">
+                  {/* Daily Profit Target */}
+                  <div className="p-4 border rounded-lg space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Target className="h-5 w-5 text-green-600" />
+                        <div>
+                          <h4 className="font-medium">Daily Profit Target</h4>
+                          <p className="text-sm text-muted-foreground">Stop trading when you reach this profit</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={formData.enableProfitTarget}
+                        onCheckedChange={(checked) => setFormData({ ...formData, enableProfitTarget: checked })}
+                      />
+                    </div>
+                    {formData.enableProfitTarget && (
+                      <div className="space-y-2">
+                        <Label htmlFor="profitTarget">Target Amount ({selectedCurrency.symbol})</Label>
+                        <Input
+                          id="profitTarget"
+                          type="number"
+                          value={formData.profitTargetPerDay}
+                          onChange={(e) => setFormData({ ...formData, profitTargetPerDay: e.target.value })}
+                          placeholder="500"
+                          min="0"
+                          step="0.01"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Daily Loss Limit */}
+                  <div className="p-4 border rounded-lg space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <AlertTriangle className="h-5 w-5 text-red-600" />
+                        <div>
+                          <h4 className="font-medium">Daily Loss Limit</h4>
+                          <p className="text-sm text-muted-foreground">Stop trading when you reach this loss</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={formData.enableMaxLoss}
+                        onCheckedChange={(checked) => setFormData({ ...formData, enableMaxLoss: checked })}
+                      />
+                    </div>
+                    {formData.enableMaxLoss && (
+                      <div className="space-y-2">
+                        <Label htmlFor="maxLoss">Maximum Loss ({selectedCurrency.symbol})</Label>
+                        <Input
+                          id="maxLoss"
+                          type="number"
+                          value={formData.maxLossPerDay}
+                          onChange={(e) => setFormData({ ...formData, maxLossPerDay: e.target.value })}
+                          placeholder="200"
+                          min="0"
+                          step="0.01"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Daily Entry Limit */}
+                  <div className="p-4 border rounded-lg space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <BarChart3 className="h-5 w-5 text-blue-600" />
+                        <div>
+                          <h4 className="font-medium">Daily Entry Limit</h4>
+                          <p className="text-sm text-muted-foreground">Maximum number of trades per day</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={formData.enableMaxEntries}
+                        onCheckedChange={(checked) => setFormData({ ...formData, enableMaxEntries: checked })}
+                      />
+                    </div>
+                    {formData.enableMaxEntries && (
+                      <div className="space-y-2">
+                        <Label htmlFor="maxEntries">Maximum Entries</Label>
+                        <Input
+                          id="maxEntries"
+                          type="number"
+                          value={formData.maxEntriesPerDay}
+                          onChange={(e) => setFormData({ ...formData, maxEntriesPerDay: e.target.value })}
+                          placeholder="5"
+                          min="1"
+                          step="1"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h4 className="font-medium text-blue-900 mb-2">Portfolio Summary</h4>
+                    <div className="space-y-1 text-sm text-blue-800">
+                      <p><strong>Name:</strong> {formData.name}</p>
+                      <p><strong>Currency:</strong> {formData.currency}</p>
+                      <p><strong>Initial Balance:</strong> {selectedCurrency.symbol}{formData.initialBalance}</p>
+                      <p><strong>Broker:</strong> {selectedBroker.name}</p>
+                      <p><strong>Leverage:</strong> {formData.leverage === 0 ? 'No Leverage' : `${formData.leverage}x`}</p>
+                      <p><strong>Risk per Trade:</strong> {formData.riskPercentage}%</p>
+                      <p><strong>Trading Styles:</strong> {formData.traderTypes.length > 0 ? formData.traderTypes.map(t => TRADER_TYPES.find(type => type.id === t)?.name).join(', ') : 'None selected'}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-between">
+                  <Button variant="outline" onClick={handleBack} size="lg" className="px-8">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button 
+                    onClick={handleCreate} 
+                    size="lg" 
+                    className="px-8"
+                    disabled={isCreating}
+                  >
+                    {isCreating ? (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4 animate-spin" />
+                        Creating Portfolio...
+                      </>
+                    ) : (
+                      <>
+                        Create Portfolio
+                        <Sparkles className="ml-2 h-4 w-4" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
