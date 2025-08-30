@@ -9,6 +9,7 @@ import Link from "next/link"
 import { PortfolioSwitcher } from "@/components/portfolio-switcher"
 import { PortfolioProvider, usePortfolio } from "@/contexts/portfolio-context"
 import { UserButton } from "@clerk/nextjs"
+import { usePathname } from "next/navigation"
 
 function HeaderPortfolioIndicator() {
   const { selectedPortfolio } = usePortfolio()
@@ -43,6 +44,7 @@ function HeaderPortfolioIndicator() {
 
 function AppSidebar() {
   const { selectedPortfolio } = usePortfolio()
+  const pathname = usePathname()
   
   return (
     <Sidebar variant="inset" className="border-r border-border">
@@ -72,16 +74,24 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard">
-                  <BarChart3 className="h-4 w-4" />
-                  <span>Overview</span>
+                  <BarChart3 className="h-4 w-4 data-[active=true]:animate-pulse" />
+                  <span className="font-medium">Overview</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/trades'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/trades">
                   <Activity className="h-4 w-4" />
                   <span>Trades</span>
@@ -90,7 +100,11 @@ function AppSidebar() {
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/analytics'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/analytics">
                   <TrendingUp className="h-4 w-4" />
                   <span>Analytics</span>
@@ -99,7 +113,11 @@ function AppSidebar() {
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/portfolio'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/portfolio">
                   <Wallet className="h-4 w-4" />
                   <span>Portfolio</span>
@@ -117,7 +135,11 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/performance'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/performance">
                   <PieChart className="h-4 w-4" />
                   <span>Performance</span>
@@ -126,7 +148,11 @@ function AppSidebar() {
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/goals'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/goals">
                   <Target className="h-4 w-4" />
                   <span>Goals</span>
@@ -135,7 +161,11 @@ function AppSidebar() {
             </SidebarMenuItem>
             
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/reports'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/reports">
                   <FileText className="h-4 w-4" />
                   <span>Reports</span>
@@ -153,7 +183,11 @@ function AppSidebar() {
           
           <SidebarMenu className="space-y-1">
             <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-3 rounded-md hover:bg-accent">
+              <SidebarMenuButton 
+                asChild 
+                isActive={pathname === '/dashboard/settings'}
+                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+              >
                 <Link href="/dashboard/settings">
                   <Settings className="h-4 w-4" />
                   <span>Settings</span>
