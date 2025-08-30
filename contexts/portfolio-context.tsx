@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { useUser } from '@clerk/nextjs'
+import { useRouter, usePathname } from 'next/navigation'
 import { type Portfolio as DBPortfolio } from '@/libs/db/schema'
 
 // Extended Portfolio interface for UI display
@@ -73,6 +74,8 @@ const PortfolioContext = createContext<PortfolioContextType | undefined>(undefin
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
   const { user } = useUser()
+  const router = useRouter()
+  const pathname = usePathname()
   const [selectedPortfolio, setSelectedPortfolio] = useState<Portfolio | null>(null)
   const [portfolios, setPortfolios] = useState<Portfolio[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -98,8 +101,18 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       const transformedPortfolios = data.portfolios.map(transformPortfolio)
       setPortfolios(transformedPortfolios)
       
+      // If no portfolios found, redirect to create portfolio page
+      if (transformedPortfolios.length === 0) {
+        // Only redirect if not already on the create portfolio page
+        if (!pathname.includes('/create-portfolio')) {
+          console.log('🎯 No portfolios found - redirecting to create portfolio page')
+          router.push('/dashboard/create-portfolio')
+          return
+        }
+      }
+      
       // Set default portfolio or first portfolio as selected
-       const defaultPortfolio = transformedPortfolios.find((p: Portfolio) => p.isDefault) || transformedPortfolios[0]
+      const defaultPortfolio = transformedPortfolios.find((p: Portfolio) => p.isDefault) || transformedPortfolios[0]
       if (defaultPortfolio && !selectedPortfolio) {
         setSelectedPortfolio(defaultPortfolio)
       }

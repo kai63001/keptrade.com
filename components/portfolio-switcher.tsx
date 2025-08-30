@@ -7,11 +7,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { usePortfolio } from "@/contexts/portfolio-context"
+import { useRouter } from "next/navigation"
 
 interface PortfolioSwitcherProps {
   className?: string
@@ -19,6 +21,7 @@ interface PortfolioSwitcherProps {
 
 export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
   const { selectedPortfolio, setSelectedPortfolio, portfolios, isLoading, error } = usePortfolio()
+  const router = useRouter()
 
   if (isLoading) {
     return (
@@ -89,7 +92,7 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
       </DropdownMenuTrigger>
       
       <DropdownMenuContent
-        className="w-80 p-2 bg-card border border-border shadow-lg rounded-lg"
+        className="w-80 p-2 bg-background border border-border shadow-lg rounded-lg"
         align="start"
         alignOffset={8}
         sideOffset={8}
@@ -155,6 +158,31 @@ export function PortfolioSwitcher({ className }: PortfolioSwitcherProps) {
             </div>
           </DropdownMenuItem>
         ))}
+        
+        <DropdownMenuSeparator className="my-2" />
+        
+        <DropdownMenuItem
+          className="p-3 cursor-pointer focus:bg-accent hover:bg-accent/50 rounded-md mx-1"
+          onClick={() => router.push('/dashboard/create-portfolio')}
+        >
+          <div className="flex items-center gap-3 w-full">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10">
+              <Plus className="h-4 w-4 text-primary" />
+            </div>
+            
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-medium text-sm text-foreground">
+                  Add Portfolio
+                </span>
+              </div>
+              
+              <div className="text-xs text-muted-foreground">
+                Create a new trading portfolio
+              </div>
+            </div>
+          </div>
+        </DropdownMenuItem>
         
       </DropdownMenuContent>
     </DropdownMenu>
