@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { clerkUserId, ...portfolioData } = body; // Remove clerkUserId from body
+    const { ...portfolioData } = body;
 
     // Validate the portfolio data
     const validationResult = createPortfolioSchema.safeParse(portfolioData);
