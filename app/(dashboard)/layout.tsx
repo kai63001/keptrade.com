@@ -77,7 +77,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard">
                   <BarChart3 className="h-4 w-4 data-[active=true]:animate-pulse" />
@@ -90,7 +90,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/trades'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/trades">
                   <Activity className="h-4 w-4" />
@@ -103,7 +103,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/analytics'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/analytics">
                   <TrendingUp className="h-4 w-4" />
@@ -116,7 +116,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/portfolio'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/portfolio">
                   <Wallet className="h-4 w-4" />
@@ -138,7 +138,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/performance'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/performance">
                   <PieChart className="h-4 w-4" />
@@ -151,7 +151,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/goals'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/goals">
                   <Target className="h-4 w-4" />
@@ -164,7 +164,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/reports'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/reports">
                   <FileText className="h-4 w-4" />
@@ -186,7 +186,7 @@ function AppSidebar() {
               <SidebarMenuButton 
                 asChild 
                 isActive={pathname === '/dashboard/settings'}
-                className="h-10 px-3 rounded-md hover:bg-accent data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary-foreground/30"
+                className="h-10 px-3 rounded-md hover:bg-primary/5 data-[active=true]:bg-primary/10 data-[active=true]:text-primary data-[active=true]:shadow-md data-[active=true]:border-l-4 data-[active=true]:border-l-primary data-[active=true]:font-semibold"
               >
                 <Link href="/dashboard/settings">
                   <Settings className="h-4 w-4" />
