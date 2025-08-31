@@ -430,16 +430,37 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                  <div className="flex items-center gap-2 h-9">
-                    <Switch
-                      checked={!entry.isPending}
-                      onCheckedChange={() => handleDateTimeToggle('entry', entry.id)}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {entry.isPending ? 'Pending' : new Date(entry.datetime).toLocaleString()}
-                    </span>
-                  </div>
+                  <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    Date & Time
+                  </Label>
+                  <div className="flex items-center gap-2 p-2 rounded-lg border cursor-pointer" onClick={() => handleDateTimeToggle('entry', entry.id)}>
+                 <div className="relative">
+                   <div className={`w-12 h-6 rounded-full ${entry.isPending ? 'bg-orange-400' : 'bg-green-500'}`}>
+                     <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full flex items-center justify-center ${entry.isPending ? 'left-0.5' : 'left-6'}`}>
+                       {entry.isPending ? (
+                         <Clock className="h-3 w-3 text-orange-600" />
+                       ) : (
+                         <CheckCircle2 className="h-3 w-3 text-green-600" />
+                       )}
+                     </div>
+                   </div>
+                 </div>
+                 <div className="flex-1 min-w-0">
+                   {entry.isPending ? (
+                     <span className="text-sm text-orange-600">Pending</span>
+                   ) : (
+                     <span className="text-sm text-green-700 truncate">
+                       {new Date(entry.datetime).toLocaleString('en-US', {
+                         month: 'short',
+                         day: 'numeric',
+                         hour: '2-digit',
+                         minute: '2-digit'
+                       })}
+                     </span>
+                   )}
+                 </div>
+               </div>
                 </div>
               </div>
             </Card>
@@ -455,8 +476,8 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
         </Label>
         
         <Card className="p-4 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-950 dark:to-red-900 border-red-200 dark:border-red-800">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="space-y-1 col-span-2">
               <Label className="text-xs text-muted-foreground">Price</Label>
               <Input
                 type="number"
@@ -470,16 +491,37 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs text-muted-foreground">Date & Time</Label>
-              <div className="flex items-center gap-2 h-9">
-                <Switch
-                  checked={!formData.stopLoss.isPending}
-                  onCheckedChange={() => handleDateTimeToggle('stopLoss')}
-                />
-                <span className="text-sm text-muted-foreground">
-                  {formData.stopLoss.isPending ? 'Pending' : new Date(formData.stopLoss.datetime).toLocaleString()}
-                </span>
-              </div>
+              <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Date & Time
+              </Label>
+              <div className="flex items-center gap-2 p-2 rounded-lg border cursor-pointer" onClick={() => handleDateTimeToggle('stopLoss')}>
+                 <div className="relative">
+                   <div className={`w-12 h-6 rounded-full ${formData.stopLoss.isPending ? 'bg-orange-400' : 'bg-green-500'}`}>
+                     <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full flex items-center justify-center ${formData.stopLoss.isPending ? 'left-0.5' : 'left-6'}`}>
+                       {formData.stopLoss.isPending ? (
+                         <Clock className="h-3 w-3 text-orange-600" />
+                       ) : (
+                         <CheckCircle2 className="h-3 w-3 text-green-600" />
+                       )}
+                     </div>
+                   </div>
+                 </div>
+                 <div className="flex-1 min-w-0">
+                   {formData.stopLoss.isPending ? (
+                     <span className="text-sm text-orange-600">Pending</span>
+                   ) : (
+                     <span className="text-sm text-green-700 truncate">
+                       {new Date(formData.stopLoss.datetime).toLocaleString('en-US', {
+                         month: 'short',
+                         day: 'numeric',
+                         hour: '2-digit',
+                         minute: '2-digit'
+                       })}
+                     </span>
+                   )}
+                 </div>
+               </div>
             </div>
           </div>
         </Card>
@@ -547,16 +589,37 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                  <div className="flex items-center gap-2 h-9">
-                    <Switch
-                      checked={!target.isPending}
-                      onCheckedChange={() => handleDateTimeToggle('target', target.id)}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {target.isPending ? 'Pending' : new Date(target.datetime).toLocaleString()}
-                    </span>
-                  </div>
+                  <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Clock className="h-3 w-3" />
+                    Date & Time
+                  </Label>
+                  <div className="flex items-center gap-2 p-2 rounded-lg border cursor-pointer" onClick={() => handleDateTimeToggle('target', target.id)}>
+                     <div className="relative">
+                       <div className={`w-12 h-6 rounded-full ${target.isPending ? 'bg-orange-400' : 'bg-green-500'}`}>
+                         <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full flex items-center justify-center ${target.isPending ? 'left-0.5' : 'left-6'}`}>
+                           {target.isPending ? (
+                             <Clock className="h-3 w-3 text-orange-600" />
+                           ) : (
+                             <CheckCircle2 className="h-3 w-3 text-green-600" />
+                           )}
+                         </div>
+                       </div>
+                     </div>
+                     <div className="flex-1 min-w-0">
+                       {target.isPending ? (
+                         <span className="text-sm text-orange-600">Pending</span>
+                       ) : (
+                         <span className="text-sm text-green-700 truncate">
+                           {new Date(target.datetime).toLocaleString('en-US', {
+                             month: 'short',
+                             day: 'numeric',
+                             hour: '2-digit',
+                             minute: '2-digit'
+                           })}
+                         </span>
+                       )}
+                     </div>
+                   </div>
                 </div>
               </div>
             </Card>
@@ -625,16 +688,37 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                    <div className="flex items-center gap-2 h-9">
-                      <Switch
-                        checked={!close.isPending}
-                        onCheckedChange={() => handleDateTimeToggle('manualClose', close.id)}
-                      />
-                      <span className="text-sm text-muted-foreground">
-                        {close.isPending ? 'Pending' : new Date(close.datetime).toLocaleString()}
-                      </span>
-                    </div>
+                    <Label className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      Date & Time
+                    </Label>
+                    <div className="flex items-center gap-2 p-2 rounded-lg border cursor-pointer" onClick={() => handleDateTimeToggle('manualClose', close.id)}>
+                       <div className="relative">
+                         <div className={`w-12 h-6 rounded-full ${close.isPending ? 'bg-orange-400' : 'bg-green-500'}`}>
+                           <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full flex items-center justify-center ${close.isPending ? 'left-0.5' : 'left-6'}`}>
+                             {close.isPending ? (
+                               <Clock className="h-3 w-3 text-orange-600" />
+                             ) : (
+                               <CheckCircle2 className="h-3 w-3 text-green-600" />
+                             )}
+                           </div>
+                         </div>
+                       </div>
+                       <div className="flex-1 min-w-0">
+                         {close.isPending ? (
+                           <span className="text-sm text-orange-600">Pending</span>
+                         ) : (
+                           <span className="text-sm text-green-700 truncate">
+                             {new Date(close.datetime).toLocaleString('en-US', {
+                               month: 'short',
+                               day: 'numeric',
+                               hour: '2-digit',
+                               minute: '2-digit'
+                             })}
+                           </span>
+                         )}
+                       </div>
+                     </div>
                   </div>
                 </div>
               </Card>
@@ -1063,33 +1147,25 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
     <Dialog open={showDateTimeModal} onOpenChange={setShowDateTimeModal}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
-            Select Date & Time
+          <DialogTitle className="text-lg font-medium">
+            Choose date and time
           </DialogTitle>
-          <DialogDescription>
-            Choose when this order should be executed.
-          </DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="datetime-input">Date & Time</Label>
-            <Input
-              id="datetime-input"
-              type="datetime-local"
-              value={currentDateTimeEdit?.currentValue || ''}
-              onChange={(e) => {
-                if (currentDateTimeEdit) {
-                  setCurrentDateTimeEdit({
-                    ...currentDateTimeEdit,
-                    currentValue: e.target.value
-                  });
-                }
-              }}
-              className="h-12 text-base"
-            />
-          </div>
+        <div className="space-y-4 pt-4">
+          <Input
+            type="datetime-local"
+            value={currentDateTimeEdit?.currentValue || ''}
+            onChange={(e) => {
+              if (currentDateTimeEdit) {
+                setCurrentDateTimeEdit({
+                  ...currentDateTimeEdit,
+                  currentValue: e.target.value
+                });
+              }
+            }}
+            className="h-10"
+          />
           
           <div className="flex justify-end gap-2">
             <Button
@@ -1109,7 +1185,6 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
               }}
               disabled={!currentDateTimeEdit?.currentValue}
             >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
               Confirm
             </Button>
           </div>
