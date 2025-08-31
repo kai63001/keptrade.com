@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   TrendingUp, 
@@ -57,6 +58,7 @@ interface OrderEntry {
   price: string;
   amount: string;
   datetime: string;
+  isPending: boolean;
 }
 
 interface Target {
@@ -64,6 +66,7 @@ interface Target {
   price: string;
   amount: string;
   datetime: string;
+  isPending: boolean;
 }
 
 interface ManualClose {
@@ -71,6 +74,7 @@ interface ManualClose {
   price: string;
   amount: string;
   datetime: string;
+  isPending: boolean;
 }
 
 // Mock portfolios data - in real app this would come from API
@@ -106,6 +110,12 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
   const [activeTab, setActiveTab] = useState("details");
   const [symbolSearch, setSymbolSearch] = useState("");
   const [showSymbolDropdown, setShowSymbolDropdown] = useState(false);
+  const [showDateTimeModal, setShowDateTimeModal] = useState(false);
+  const [currentDateTimeEdit, setCurrentDateTimeEdit] = useState<{
+    type: 'entry' | 'target' | 'manualClose' | 'stopLoss';
+    id?: string;
+    currentValue: string;
+  } | null>(null);
   
   const [formData, setFormData] = useState({
     // Tab 1: Trade Details
@@ -116,9 +126,9 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
     contractSize: "1",
     
     // Tab 2: Orders
-    entries: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16) }] as OrderEntry[],
-    stopLoss: { price: "", datetime: new Date().toISOString().slice(0, 16) },
-    targets: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16) }] as Target[],
+    entries: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16), isPending: true }] as OrderEntry[],
+    stopLoss: { price: "", datetime: new Date().toISOString().slice(0, 16), isPending: true },
+    targets: [{ id: "1", price: "", amount: "", datetime: new Date().toISOString().slice(0, 16), isPending: true }] as Target[],
     manualCloses: [] as ManualClose[],
     
     // Tab 3: Journal
@@ -144,7 +154,8 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
       id: Date.now().toString(),
       price: "",
       amount: "",
-      datetime: new Date().toISOString().slice(0, 16)
+      datetime: new Date().toISOString().slice(0, 16),
+      isPending: true
     };
     setFormData({ ...formData, entries: [...formData.entries, newEntry] });
   };
@@ -158,7 +169,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
   const updateEntry = (id: string, field: keyof OrderEntry, value: string) => {
     setFormData({
       ...formData,
-      entries: formData.entries.map(e => e.id === id ? { ...e, [field]: value } : e)
+      entries: formData.entries.map(e => e.id === id ? { ...e, [field]: field === 'isPending' ? value === 'true' : value } : e)
     });
   };
 
@@ -167,7 +178,8 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
       id: Date.now().toString(),
       price: "",
       amount: "",
-      datetime: new Date().toISOString().slice(0, 16)
+      datetime: new Date().toISOString().slice(0, 16),
+      isPending: true
     };
     setFormData({ ...formData, targets: [...formData.targets, newTarget] });
   };
@@ -181,7 +193,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
   const updateTarget = (id: string, field: keyof Target, value: string) => {
     setFormData({
       ...formData,
-      targets: formData.targets.map(t => t.id === id ? { ...t, [field]: value } : t)
+      targets: formData.targets.map(t => t.id === id ? { ...t, [field]: field === 'isPending' ? value === 'true' : value } : t)
     });
   };
 
@@ -190,7 +202,8 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
       id: Date.now().toString(),
       price: "",
       amount: "",
-      datetime: new Date().toISOString().slice(0, 16)
+      datetime: new Date().toISOString().slice(0, 16),
+      isPending: true
     };
     setFormData({ ...formData, manualCloses: [...formData.manualCloses, newClose] });
   };
@@ -202,7 +215,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
   const updateManualClose = (id: string, field: keyof ManualClose, value: string) => {
     setFormData({
       ...formData,
-      manualCloses: formData.manualCloses.map(c => c.id === id ? { ...c, [field]: value } : c)
+      manualCloses: formData.manualCloses.map(c => c.id === id ? { ...c, [field]: field === 'isPending' ? value === 'true' : value } : c)
     });
   };
 
@@ -211,6 +224,75 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
     if (file) {
       setFormData({ ...formData, image: file });
     }
+  };
+
+  const handleDateTimeToggle = (type: 'entry' | 'target' | 'manualClose' | 'stopLoss', id?: string, currentValue?: string) => {
+    if (type === 'entry' && id) {
+      const entry = formData.entries.find(e => e.id === id);
+      if (entry) {
+        if (entry.isPending) {
+          setCurrentDateTimeEdit({ type, id, currentValue: entry.datetime });
+          setShowDateTimeModal(true);
+        } else {
+          updateEntry(id, 'isPending', 'true');
+        }
+      }
+    } else if (type === 'target' && id) {
+      const target = formData.targets.find(t => t.id === id);
+      if (target) {
+        if (target.isPending) {
+          setCurrentDateTimeEdit({ type, id, currentValue: target.datetime });
+          setShowDateTimeModal(true);
+        } else {
+          updateTarget(id, 'isPending', 'true');
+        }
+      }
+    } else if (type === 'manualClose' && id) {
+      const close = formData.manualCloses.find(c => c.id === id);
+      if (close) {
+        if (close.isPending) {
+          setCurrentDateTimeEdit({ type, id, currentValue: close.datetime });
+          setShowDateTimeModal(true);
+        } else {
+          updateManualClose(id, 'isPending', 'true');
+        }
+      }
+    } else if (type === 'stopLoss') {
+      if (formData.stopLoss.isPending) {
+        setCurrentDateTimeEdit({ type, currentValue: formData.stopLoss.datetime });
+        setShowDateTimeModal(true);
+      } else {
+        setFormData({ 
+          ...formData, 
+          stopLoss: { ...formData.stopLoss, isPending: true } 
+        });
+      }
+    }
+  };
+
+  const handleDateTimeConfirm = (newDateTime: string) => {
+    if (!currentDateTimeEdit) return;
+
+    const { type, id } = currentDateTimeEdit;
+    
+    if (type === 'entry' && id) {
+      updateEntry(id, 'datetime', newDateTime);
+      updateEntry(id, 'isPending', 'false');
+    } else if (type === 'target' && id) {
+      updateTarget(id, 'datetime', newDateTime);
+      updateTarget(id, 'isPending', 'false');
+    } else if (type === 'manualClose' && id) {
+      updateManualClose(id, 'datetime', newDateTime);
+      updateManualClose(id, 'isPending', 'false');
+    } else if (type === 'stopLoss') {
+      setFormData({ 
+        ...formData, 
+        stopLoss: { ...formData.stopLoss, datetime: newDateTime, isPending: false } 
+      });
+    }
+
+    setShowDateTimeModal(false);
+    setCurrentDateTimeEdit(null);
   };
 
   const validateForm = () => {
@@ -349,12 +431,15 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={entry.datetime}
-                    onChange={(e) => updateEntry(entry.id, "datetime", e.target.value)}
-                    className="h-9"
-                  />
+                  <div className="flex items-center gap-2 h-9">
+                    <Switch
+                      checked={!entry.isPending}
+                      onCheckedChange={() => handleDateTimeToggle('entry', entry.id)}
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {entry.isPending ? 'Pending' : new Date(entry.datetime).toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
             </Card>
@@ -386,15 +471,15 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
             </div>
             <div className="space-y-1">
               <Label className="text-xs text-muted-foreground">Date & Time</Label>
-              <Input
-                type="datetime-local"
-                value={formData.stopLoss.datetime}
-                onChange={(e) => setFormData({ 
-                  ...formData, 
-                  stopLoss: { ...formData.stopLoss, datetime: e.target.value } 
-                })}
-                className="h-9"
-              />
+              <div className="flex items-center gap-2 h-9">
+                <Switch
+                  checked={!formData.stopLoss.isPending}
+                  onCheckedChange={() => handleDateTimeToggle('stopLoss')}
+                />
+                <span className="text-sm text-muted-foreground">
+                  {formData.stopLoss.isPending ? 'Pending' : new Date(formData.stopLoss.datetime).toLocaleString()}
+                </span>
+              </div>
             </div>
           </div>
         </Card>
@@ -463,12 +548,15 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                  <Input
-                    type="datetime-local"
-                    value={target.datetime}
-                    onChange={(e) => updateTarget(target.id, "datetime", e.target.value)}
-                    className="h-9"
-                  />
+                  <div className="flex items-center gap-2 h-9">
+                    <Switch
+                      checked={!target.isPending}
+                      onCheckedChange={() => handleDateTimeToggle('target', target.id)}
+                    />
+                    <span className="text-sm text-muted-foreground">
+                      {target.isPending ? 'Pending' : new Date(target.datetime).toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
             </Card>
@@ -538,12 +626,15 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">Date & Time</Label>
-                    <Input
-                      type="datetime-local"
-                      value={close.datetime}
-                      onChange={(e) => updateManualClose(close.id, "datetime", e.target.value)}
-                      className="h-9"
-                    />
+                    <div className="flex items-center gap-2 h-9">
+                      <Switch
+                        checked={!close.isPending}
+                        onCheckedChange={() => handleDateTimeToggle('manualClose', close.id)}
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {close.isPending ? 'Pending' : new Date(close.datetime).toLocaleString()}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -888,6 +979,7 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
   );
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto bg-card border border-border rounded-lg shadow-lg">
 
@@ -966,5 +1058,64 @@ export function AddTradeModal({ open, onClose, onSuccess }: AddTradeModalProps) 
         </div>
       </DialogContent>
     </Dialog>
+
+    {/* DateTime Selection Modal */}
+    <Dialog open={showDateTimeModal} onOpenChange={setShowDateTimeModal}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            Select Date & Time
+          </DialogTitle>
+          <DialogDescription>
+            Choose when this order should be executed.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="datetime-input">Date & Time</Label>
+            <Input
+              id="datetime-input"
+              type="datetime-local"
+              value={currentDateTimeEdit?.currentValue || ''}
+              onChange={(e) => {
+                if (currentDateTimeEdit) {
+                  setCurrentDateTimeEdit({
+                    ...currentDateTimeEdit,
+                    currentValue: e.target.value
+                  });
+                }
+              }}
+              className="h-12 text-base"
+            />
+          </div>
+          
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowDateTimeModal(false);
+                setCurrentDateTimeEdit(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (currentDateTimeEdit?.currentValue) {
+                  handleDateTimeConfirm(currentDateTimeEdit.currentValue);
+                }
+              }}
+              disabled={!currentDateTimeEdit?.currentValue}
+            >
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+              Confirm
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
