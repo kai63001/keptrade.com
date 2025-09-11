@@ -1,0 +1,154 @@
+import { drizzle } from 'drizzle-orm/neon-http';
+import { neon } from '@neondatabase/serverless';
+import * as schema from './schema';
+import { eq } from 'drizzle-orm';
+
+if (!process.env.NEON_DATABASE_URL) {
+  throw new Error('NEON_DATABASE_URL environment variable is not set');
+}
+
+const sql = neon(process.env.NEON_DATABASE_URL);
+export const db = drizzle(sql, { schema });
+
+// Storage helper functions
+export const storageHelpers = {
+  // Check if user can upload file
+  async canUploadFile(userId: string, fileSize: number): Promise<boolean> {
+    const user = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, userId),
+    });
+    
+    if (!user) return false;
+    
+    const newUsage = user.storageUsed + fileSize;
+    return newUsage <= user.storageLimit;
+  },
+
+  // Update user storage usage
+  async updateStorageUsage(userId: string, sizeChange: number) {
+    await db.update(schema.users)
+      .set({ 
+        storageUsed: sql`storage_used + ${sizeChange}` as unknown as number,
+        updatedAt: new Date()
+      })
+      .where(eq(schema.users.id, userId));
+  },
+
+  // Get user storage info
+  async getUserStorageInfo(userId: string) {
+    const user = await db.query.users.findFirst({
+      where: (users, { eq }) => eq(users.id, userId),
+      columns: {
+        storageUsed: true,
+        storageLimit: true,
+        plan: true,
+      },
+    });
+    
+    if (!user) return null;
+    
+    return {
+      used: user.storageUsed,
+      limit: user.storageLimit,
+      available: user.storageLimit - user.storageUsed,
+      percentage: (user.storageUsed / user.storageLimit) * 100,
+      plan: user.plan,
+    };
+  },
+
+  // Clean up storage when file is deleted
+  async handleFileDelete(fileId: string) {
+    const file = await db.query.files.findFirst({
+      where: (files, { eq }) => eq(files.id, fileId),
+    });
+    
+    if (file) {
+      // Update user storage
+      await this.updateStorageUsage(file.userId, -file.fileSize);
+      
+      // Delete storage usage record
+      await db.delete(schema.storageUsage)
+        .where(eq(schema.storageUsage.fileId, fileId));
+      
+      // Delete file record
+      await db.delete(schema.files)
+        .where(eq(schema.files.id, fileId));
+    }
+  },
+};
+
+// Portfolio helpers
+export const portfolioHelpers = {
+  // Set active portfolio (ensure only one is active per user)
+  async setActivePortfolio(userId: string, portfolioId: string) {
+    // First, deactivate all portfolios for the user
+    await db.update(schema.portfolios)
+      .set({ isActive: false })
+      .where(eq(schema.portfolios.userId, userId));
+    
+    // Then activate the selected portfolio
+    await db.update(schema.portfolios)
+      .set({ isActive: true, updatedAt: new Date() })
+      .where(eq(schema.portfolios.id, portfolioId));
+  },
+
+  // Get active portfolio for user
+  async getActivePortfolio(userId: string) {
+    return await db.query.portfolios.findFirst({
+      where: (portfolios, { eq, and }) => and(
+        eq(portfolios.userId, userId),
+        eq(portfolios.isActive, true)
+      ),
+    });
+  },
+};
+
+// Plan limits configuration
+export const planLimits = {
+  FREE: {
+    storageLimit: 0, // No image upload
+    maxPortfolios: 1,
+    maxTradesPerMonth: 10,
+    features: [
+      'basic_analytics',
+      'manual_trade_entry',
+    ],
+    restrictions: [
+      'no_image_upload',
+      'no_realtime_data', 
+      'no_chart_data',
+    ],
+  },
+  PRO: {
+    storageLimit: 524288000, // 500MB
+    maxPortfolios: 10,
+    maxTradesPerMonth: -1, // unlimited
+    features: [
+      'ai_analytics',
+      'psychology_tracking',
+      'advanced_reporting',
+      'risk_management',
+      'image_upload',
+      'realtime_data',
+      'chart_data',
+      'api_access',
+    ],
+  },
+  PREMIUM: {
+    storageLimit: 2147483648, // 2GB
+    maxPortfolios: -1, // unlimited
+    maxTradesPerMonth: -1, // unlimited
+    features: [
+      'ai_analytics',
+      'psychology_tracking',
+      'advanced_reporting',
+      'risk_management',
+      'unlimited_image_upload',
+      'realtime_data',
+      'realtime_chart_data',
+      'priority_support',
+      'api_access',
+      'advanced_integrations',
+    ],
+  },
+} as const;

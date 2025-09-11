@@ -1,0 +1,242 @@
+import { pgTable, text, timestamp, uuid, integer, decimal, boolean, bigint, pgEnum } from 'drizzle-orm/pg-core';
+import { relations } from 'drizzle-orm';
+
+// Enums
+export const userPlanEnum = pgEnum('user_plan', ['FREE', 'PRO', 'PREMIUM']);
+export const accountTypeEnum = pgEnum('account_type', ['FUNDED_ACCOUNT', 'PERSONAL', 'DEMO', 'LIVE']);
+export const currencyEnum = pgEnum('currency', ['USD', 'EUR', 'GBP', 'THB']);
+export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'COMPLETED', 'CANCELLED']);
+export const tradeTypeEnum = pgEnum('trade_type', ['BUY', 'SELL']);
+export const fileTypeEnum = pgEnum('file_type', ['IMAGE', 'DOCUMENT', 'SCREENSHOT']);
+
+// Users table
+export const users = pgTable('users', {
+  id: text('id').primaryKey(), // Clerk user ID
+  email: text('email').notNull().unique(),
+  firstName: text('first_name'),
+  lastName: text('last_name'),
+  imageUrl: text('image_url'),
+  plan: userPlanEnum('plan').notNull().default('FREE'),
+  storageUsed: bigint('storage_used', { mode: 'number' }).notNull().default(0), // bytes
+  storageLimit: bigint('storage_limit', { mode: 'number' }).notNull().default(0), // 0 bytes for FREE plan (no uploads)
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// User subscriptions
+export const subscriptions = pgTable('subscriptions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  plan: userPlanEnum('plan').notNull(),
+  status: text('status').notNull(), // active, cancelled, past_due, etc.
+  currentPeriodStart: timestamp('current_period_start').notNull(),
+  currentPeriodEnd: timestamp('current_period_end').notNull(),
+  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
+  stripeCustomerId: text('stripe_customer_id'),
+  stripeSubscriptionId: text('stripe_subscription_id'),
+  stripePriceId: text('stripe_price_id'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Portfolios table
+export const portfolios = pgTable('portfolios', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description'),
+  accountType: accountTypeEnum('account_type').notNull(),
+  balance: decimal('balance', { precision: 15, scale: 2 }).notNull(),
+  currency: currencyEnum('currency').notNull().default('USD'),
+  isActive: boolean('is_active').notNull().default(false), // Only one active portfolio per user
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Trades table
+export const trades = pgTable('trades', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id').notNull().references(() => portfolios.id, { onDelete: 'cascade' }),
+  symbol: text('symbol').notNull(), // e.g., AAPL, EURUSD
+  type: tradeTypeEnum('type').notNull(),
+  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
+  entryPrice: decimal('entry_price', { precision: 15, scale: 8 }).notNull(),
+  exitPrice: decimal('exit_price', { precision: 15, scale: 8 }),
+  stopLoss: decimal('stop_loss', { precision: 15, scale: 8 }),
+  takeProfit: decimal('take_profit', { precision: 15, scale: 8 }),
+  status: tradeStatusEnum('status').notNull().default('PENDING'),
+  pnl: decimal('pnl', { precision: 15, scale: 2 }),
+  fees: decimal('fees', { precision: 15, scale: 2 }).default('0'),
+  notes: text('notes'),
+  tags: text('tags'), // JSON array of tags
+  entryTime: timestamp('entry_time').notNull(),
+  exitTime: timestamp('exit_time'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Trade psychology/emotion tracking
+export const tradePsychology = pgTable('trade_psychology', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  emotionBefore: text('emotion_before'), // CONFIDENT, FEARFUL, GREEDY, etc.
+  emotionAfter: text('emotion_after'),
+  confidenceLevel: integer('confidence_level'), // 1-10 scale
+  wasPlanned: boolean('was_planned').notNull().default(true),
+  followedRules: boolean('followed_rules').notNull().default(true),
+  marketCondition: text('market_condition'), // TRENDING, RANGING, VOLATILE
+  sessionNotes: text('session_notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// File storage table
+export const files = pgTable('files', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  tradeId: uuid('trade_id').references(() => trades.id, { onDelete: 'cascade' }), // Optional - files can be trade-specific
+  fileName: text('file_name').notNull(),
+  originalName: text('original_name').notNull(),
+  fileType: fileTypeEnum('file_type').notNull(),
+  mimeType: text('mime_type').notNull(),
+  fileSize: bigint('file_size', { mode: 'number' }).notNull(), // bytes
+  fileUrl: text('file_url').notNull(), // S3 or storage URL
+  description: text('description'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Trading journal entries
+export const journalEntries = pgTable('journal_entries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id').notNull().references(() => portfolios.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  date: timestamp('date').notNull(),
+  tags: text('tags'), // JSON array of tags
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Trading goals and milestones
+export const goals = pgTable('goals', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id').notNull().references(() => portfolios.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description'),
+  targetValue: decimal('target_value', { precision: 15, scale: 2 }),
+  currentValue: decimal('current_value', { precision: 15, scale: 2 }).default('0'),
+  targetDate: timestamp('target_date'),
+  isCompleted: boolean('is_completed').notNull().default(false),
+  completedAt: timestamp('completed_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Storage usage tracking
+export const storageUsage = pgTable('storage_usage', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  fileId: uuid('file_id').notNull().references(() => files.id, { onDelete: 'cascade' }),
+  sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many, one }) => ({
+  portfolios: many(portfolios),
+  files: many(files),
+  subscription: one(subscriptions),
+  storageUsage: many(storageUsage),
+}));
+
+export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
+  user: one(users, {
+    fields: [subscriptions.userId],
+    references: [users.id],
+  }),
+}));
+
+export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
+  user: one(users, {
+    fields: [portfolios.userId],
+    references: [users.id],
+  }),
+  trades: many(trades),
+  journalEntries: many(journalEntries),
+  goals: many(goals),
+}));
+
+export const tradesRelations = relations(trades, ({ one, many }) => ({
+  portfolio: one(portfolios, {
+    fields: [trades.portfolioId],
+    references: [portfolios.id],
+  }),
+  psychology: one(tradePsychology),
+  files: many(files),
+}));
+
+export const tradePsychologyRelations = relations(tradePsychology, ({ one }) => ({
+  trade: one(trades, {
+    fields: [tradePsychology.tradeId],
+    references: [trades.id],
+  }),
+}));
+
+export const filesRelations = relations(files, ({ one }) => ({
+  user: one(users, {
+    fields: [files.userId],
+    references: [users.id],
+  }),
+  trade: one(trades, {
+    fields: [files.tradeId],
+    references: [trades.id],
+  }),
+  storageUsage: one(storageUsage, {
+    fields: [files.id],
+    references: [storageUsage.fileId],
+  }),
+}));
+
+export const journalEntriesRelations = relations(journalEntries, ({ one }) => ({
+  portfolio: one(portfolios, {
+    fields: [journalEntries.portfolioId],
+    references: [portfolios.id],
+  }),
+}));
+
+export const goalsRelations = relations(goals, ({ one }) => ({
+  portfolio: one(portfolios, {
+    fields: [goals.portfolioId],
+    references: [portfolios.id],
+  }),
+}));
+
+export const storageUsageRelations = relations(storageUsage, ({ one }) => ({
+  user: one(users, {
+    fields: [storageUsage.userId],
+    references: [users.id],
+  }),
+  file: one(files, {
+    fields: [storageUsage.fileId],
+    references: [files.id],
+  }),
+}));
+
+// Types
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;
+export type Portfolio = typeof portfolios.$inferSelect;
+export type NewPortfolio = typeof portfolios.$inferInsert;
+export type Trade = typeof trades.$inferSelect;
+export type NewTrade = typeof trades.$inferInsert;
+export type TradePsychology = typeof tradePsychology.$inferSelect;
+export type NewTradePsychology = typeof tradePsychology.$inferInsert;
+export type File = typeof files.$inferSelect;
+export type NewFile = typeof files.$inferInsert;
+export type JournalEntry = typeof journalEntries.$inferSelect;
+export type NewJournalEntry = typeof journalEntries.$inferInsert;
+export type Goal = typeof goals.$inferSelect;
+export type NewGoal = typeof goals.$inferInsert;
+export type StorageUsage = typeof storageUsage.$inferSelect;
+export type NewStorageUsage = typeof storageUsage.$inferInsert;

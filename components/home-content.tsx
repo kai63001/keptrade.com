@@ -87,7 +87,6 @@ export function HomeContent() {
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
             <Button
-              size="lg"
             >
               {t("finalCta.learnMore")}
             </Button>
@@ -587,29 +586,29 @@ export function HomeContent() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            {/* Starter Plan */}
+            {/* Free Plan */}
             <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
               <CardHeader className="text-center pb-4">
                 <CardTitle className="text-2xl font-semibold text-white mb-2">
-                  {t("pricing.starter.name")}
+                  {t("pricing.free.name")}
                 </CardTitle>
-                <p className="text-gray-400 text-sm mb-4">{t("pricing.starter.description")}</p>
+                <p className="text-gray-400 text-sm mb-4">{t("pricing.free.description")}</p>
                 <div className="mb-6">
-                  <span className="text-4xl font-bold text-white">{t("pricing.starter.price")}</span>
-                  <p className="text-gray-500 mt-1">{t("pricing.starter.period")}</p>
+                  <span className="text-4xl font-bold text-white">{t("pricing.free.price")}</span>
+                  <p className="text-gray-500 mt-1">{t("pricing.free.period")}</p>
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
                 <ul className="space-y-4">
-                  {[...Array(5)].map((_, i) => (
+                  {[...Array(6)].map((_, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-300">{t(`pricing.starter.features.${i}`)}</span>
+                      <span className="text-gray-300">{t(`pricing.free.features.${i}`)}</span>
                     </li>
                   ))}
                 </ul>
                 <Button className="w-full bg-neutral-800 hover:bg-neutral-700 text-white border-0 py-3 font-medium rounded-lg">
-                  {t("pricing.starter.cta")}
+                  {t("pricing.free.cta")}
                 </Button>
               </CardContent>
             </Card>
@@ -649,26 +648,26 @@ export function HomeContent() {
               </CardContent>
             </Card>
 
-            {/* Enterprise Plan */}
+            {/* Premium Plan */}
             <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
               <CardHeader className="text-center pb-4">
                 <CardTitle className="text-2xl font-semibold text-white mb-2">
-                  {t("pricing.enterprise.name")}
+                  {t("pricing.premium.name")}
                 </CardTitle>
-                <p className="text-gray-400 text-sm mb-4">{t("pricing.enterprise.description")}</p>
+                <p className="text-gray-400 text-sm mb-4">{t("pricing.premium.description")}</p>
                 <div className="mb-6">
                   <div className="flex items-center justify-center gap-2">
-                    <span className="text-4xl font-bold text-white">{t("pricing.enterprise.price")}</span>
-                    <span className="text-gray-400">{t("pricing.enterprise.period")}</span>
+                    <span className="text-4xl font-bold text-white">{t("pricing.premium.price")}</span>
+                    <span className="text-gray-400">{t("pricing.premium.period")}</span>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
                 <ul className="space-y-4">
-                  {[...Array(7)].map((_, i) => (
+                  {[...Array(8)].map((_, i) => (
                     <li key={i} className="flex items-start gap-3">
                       <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-300">{t(`pricing.enterprise.features.${i}`)}</span>
+                      <span className="text-gray-300">{t(`pricing.premium.features.${i}`)}</span>
                     </li>
                   ))}
                 </ul>
@@ -676,7 +675,7 @@ export function HomeContent() {
                   className="w-full border border-neutral-600 hover:border-white text-white hover:bg-neutral-900 bg-transparent py-3 font-medium rounded-lg"
                   variant="outline"
                 >
-                  {t("pricing.enterprise.cta")}
+                  {t("pricing.premium.cta")}
                 </Button>
               </CardContent>
             </Card>

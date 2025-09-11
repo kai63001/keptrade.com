@@ -156,23 +156,24 @@
     "monthlyBilling": "Monthly",
     "yearlyBilling": "Yearly",
     "yearlySavings": "Save 20%",
-    "starter": {
-      "name": "Starter",
+    "free": {
+      "name": "FREE",
       "price": "Free",
-      "yearlyPrice": "Free",
+      "yearlyPrice": "Free", 
       "period": "Forever",
       "description": "Perfect for getting started",
       "features": [
-        "Up to 50 trades/month",
+        "Up to 10 trades/month",
+        "1 portfolio only",
         "Basic analytics",
         "Manual trade entry",
-        "Basic reports",
-        "Email support"
+        "No image upload",
+        "No real-time data"
       ],
       "cta": "Get Started Free"
     },
     "pro": {
-      "name": "Pro",
+      "name": "PRO",
       "price": "$29",
       "yearlyPrice": "$23",
       "period": "/month",
@@ -181,31 +182,33 @@
       "description": "For serious traders",
       "features": [
         "Unlimited trades",
-        "AI-powered analytics", 
-        "Psychology tracking",
-        "Advanced reporting",
-        "Risk management tools",
-        "Priority support",
-        "API access"
+        "Up to 10 portfolios",
+        "500MB image upload",
+        "AI-powered analytics",
+        "Psychology tracking", 
+        "Real-time data",
+        "Chart data",
+        "Priority support"
       ],
       "cta": "Start Free Trial"
     },
-    "enterprise": {
-      "name": "Enterprise",
-      "price": "$99",
-      "yearlyPrice": "$79",
+    "premium": {
+      "name": "PREMIUM",
+      "price": "$79",
+      "yearlyPrice": "$63",
       "period": "/month",
-      "description": "For professional traders & teams",
+      "description": "For professional traders",
       "features": [
-        "Everything in Pro",
-        "Team collaboration",
-        "Custom integrations",
-        "White-label options",
-        "Dedicated account manager",
-        "1-on-1 coaching session",
-        "SLA guarantee"
+        "Unlimited trades",
+        "Unlimited portfolios",
+        "2GB image upload",
+        "Real-time data",
+        "Real-time chart data",
+        "Advanced analytics",
+        "Priority support",
+        "Advanced integrations"
       ],
-      "cta": "Contact Sales"
+      "cta": "Start Premium"
     },
     "guarantee": {
       "moneyBack": "30-day money-back guarantee",
