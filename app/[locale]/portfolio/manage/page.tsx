@@ -1,6 +1,7 @@
 'use client';
 
 import { usePortfolio } from '@/contexts/portfolio-context';
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -24,9 +25,10 @@ const accountTypeColors = {
 
 export default function ManagePortfoliosPage() {
   const { portfolios, currentPortfolio, setCurrentPortfolio, deletePortfolio } = usePortfolio();
+  const t = useTranslations('portfolio');
 
   const handleDelete = (id: string) => {
-    if (confirm('Are you sure you want to delete this portfolio? This action cannot be undone.')) {
+    if (confirm(t('manage.deleteConfirm'))) {
       deletePortfolio(id);
     }
   };
@@ -44,10 +46,10 @@ export default function ManagePortfoliosPage() {
             </Link>
             <div>
               <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">
-                Manage Portfolios
+                {t('manage.title')}
               </h1>
               <p className="text-neutral-600 dark:text-neutral-400 mt-1">
-                View and manage all your trading portfolios
+                {t('manage.subtitle')}
               </p>
             </div>
           </div>
@@ -55,7 +57,7 @@ export default function ManagePortfoliosPage() {
           <Link href="/portfolio/create">
             <Button className="gap-2">
               <Plus className="h-4 w-4" />
-              Create Portfolio
+              {t('manage.createPortfolio')}
             </Button>
           </Link>
         </div>
@@ -97,11 +99,11 @@ export default function ManagePortfoliosPage() {
                       onClick={() => setCurrentPortfolio(portfolio)}
                       disabled={currentPortfolio?.id === portfolio.id}
                     >
-                      Set as Current
+                      {t('manage.setCurrent')}
                     </DropdownMenuItem>
                     <DropdownMenuItem>
                       <Edit2 className="h-4 w-4 mr-2" />
-                      Edit
+                      {t('manage.edit')}
                     </DropdownMenuItem>
                     <DropdownMenuItem 
                       onClick={() => handleDelete(portfolio.id)}
@@ -109,7 +111,7 @@ export default function ManagePortfoliosPage() {
                       disabled={portfolios.length === 1}
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
+                      {t('manage.delete')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -119,16 +121,16 @@ export default function ManagePortfoliosPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-neutral-600 dark:text-neutral-400">
-                      Account Type
+                      {t('manage.accountType')}
                     </span>
                     <Badge variant="secondary">
-                      {portfolio.accountType}
+                      {t(`accountTypes.${portfolio.accountType}`)}
                     </Badge>
                   </div>
                   
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-neutral-600 dark:text-neutral-400">
-                      Balance
+                      {t('manage.balance')}
                     </span>
                     <span className="font-medium">
                       {portfolio.currency} {portfolio.balance.toLocaleString()}
@@ -137,7 +139,7 @@ export default function ManagePortfoliosPage() {
                   
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-neutral-600 dark:text-neutral-400">
-                      Created
+                      {t('manage.created')}
                     </span>
                     <span className="text-sm">
                       {portfolio.createdAt.toLocaleDateString()}
@@ -147,7 +149,7 @@ export default function ManagePortfoliosPage() {
                   {currentPortfolio?.id === portfolio.id && (
                     <div className="pt-2">
                       <Badge className="bg-blue-500 text-white">
-                        Current Portfolio
+                        {t('manage.currentPortfolio')}
                       </Badge>
                     </div>
                   )}
@@ -163,15 +165,15 @@ export default function ManagePortfoliosPage() {
               <Plus className="h-12 w-12 mx-auto" />
             </div>
             <h3 className="text-lg font-medium text-neutral-900 dark:text-white mb-2">
-              No portfolios yet
+              {t('manage.noPortfolios')}
             </h3>
             <p className="text-neutral-600 dark:text-neutral-400 mb-4">
-              Create your first portfolio to start tracking your trades
+              {t('manage.noPortfoliosDescription')}
             </p>
             <Link href="/portfolio/create">
               <Button>
                 <Plus className="h-4 w-4 mr-2" />
-                Create Your First Portfolio
+                {t('manage.createFirstPortfolio')}
               </Button>
             </Link>
           </div>

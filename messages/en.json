@@ -242,7 +242,7 @@
       "trades": "Trades",
       "journal": "Journal",
       "analytics": "Analytics",
-      "portfolio": "Portfolio",
+      "portfolio": "Portfolios",
       "calendar": "Calendar",
       "notifications": "Notifications",
       "settings": "Settings"
@@ -292,6 +292,63 @@
     "header": {
       "search": "Search trades, journal entries...",
       "notifications": "3"
+    }
+  },
+  "portfolio": {
+    "switcher": {
+      "switchPortfolio": "Switch Portfolio",
+      "createNew": "Create New Portfolio",
+      "manage": "Manage Portfolios"
+    },
+    "create": {
+      "title": "Create New Portfolio",
+      "subtitle": "Set up a new trading portfolio to track your performance",
+      "details": "Portfolio Details",
+      "name": "Portfolio Name",
+      "namePlaceholder": "e.g., Funding account, Live Trading",
+      "nameRequired": "Portfolio Name *",
+      "description": "Description",
+      "descriptionPlaceholder": "Optional description for this portfolio",
+      "accountType": "Account Type",
+      "accountTypeRequired": "Account Type *",
+      "accountTypePlaceholder": "Select account type",
+      "startingBalance": "Starting Balance",
+      "startingBalanceRequired": "Starting Balance *",
+      "currency": "Currency",
+      "currencyRequired": "Currency *",
+      "creating": "Creating...",
+      "createButton": "Create Portfolio",
+      "cancel": "Cancel"
+    },
+    "manage": {
+      "title": "Manage Portfolios",
+      "subtitle": "View and manage all your trading portfolios",
+      "createPortfolio": "Create Portfolio",
+      "accountType": "Account Type",
+      "balance": "Balance",
+      "created": "Created",
+      "currentPortfolio": "Current Portfolio",
+      "setCurrent": "Set as Current",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Are you sure you want to delete this portfolio? This action cannot be undone.",
+      "noPortfolios": "No portfolios yet",
+      "noPortfoliosDescription": "Create your first portfolio to start tracking your trades",
+      "createFirstPortfolio": "Create Your First Portfolio"
+    },
+    "accountTypes": {
+      "FTMO": "FTMO Challenge",
+      "FUNDED_ACCOUNT": "Funded Account",
+      "PERSONAL": "Personal Trading",
+      "PROP_FIRM": "Prop Firm",
+      "DEMO": "Demo Account",
+      "LIVE": "Live Account"
+    },
+    "currencies": {
+      "USD": "USD ($)",
+      "EUR": "EUR (€)",
+      "GBP": "GBP (£)",
+      "THB": "THB (฿)"
     }
   },
   "footer": {

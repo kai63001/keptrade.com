@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { ChevronDown, Plus, Briefcase, Check } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 const accountTypeColors = {
@@ -23,13 +24,14 @@ const accountTypeColors = {
 
 export function PortfolioSwitcher() {
   const { portfolios, currentPortfolio, setCurrentPortfolio } = usePortfolio();
+  const t = useTranslations('portfolio');
 
   if (!currentPortfolio) {
     return (
       <Link href="/portfolio/create">
         <Button variant="outline" size="sm" className="gap-2">
           <Plus className="h-4 w-4" />
-          Create Portfolio
+          {t('switcher.createNew')}
         </Button>
       </Link>
     );
@@ -58,7 +60,7 @@ export function PortfolioSwitcher() {
         className="w-64 bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700"
       >
         <div className="px-2 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          Switch Portfolio
+          {t('switcher.switchPortfolio')}
         </div>
         {portfolios.map((portfolio) => (
           <DropdownMenuItem
@@ -73,7 +75,7 @@ export function PortfolioSwitcher() {
               <div className="flex flex-col">
                 <span className="font-medium text-sm">{portfolio.name}</span>
                 <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {portfolio.accountType} • {portfolio.currency} {portfolio.balance.toLocaleString()}
+                  {t(`accountTypes.${portfolio.accountType}`)} • {portfolio.currency} {portfolio.balance.toLocaleString()}
                 </span>
               </div>
             </div>
@@ -88,14 +90,14 @@ export function PortfolioSwitcher() {
         <DropdownMenuItem asChild>
           <Link href="/portfolio/create" className="flex items-center gap-2 p-3 cursor-pointer">
             <Plus className="h-4 w-4" />
-            <span>Create New Portfolio</span>
+            <span>{t('switcher.createNew')}</span>
           </Link>
         </DropdownMenuItem>
         
         <DropdownMenuItem asChild>
           <Link href="/portfolio/manage" className="flex items-center gap-2 p-3 cursor-pointer">
             <Briefcase className="h-4 w-4" />
-            <span>Manage Portfolios</span>
+            <span>{t('switcher.manage')}</span>
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

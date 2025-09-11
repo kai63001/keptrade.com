@@ -294,6 +294,63 @@
       "notifications": "3"
     }
   },
+  "portfolio": {
+    "switcher": {
+      "switchPortfolio": "เปลี่ยนพอร์ตโฟลิโอ",
+      "createNew": "สร้างพอร์ตโฟลิโอใหม่",
+      "manage": "จัดการพอร์ตโฟลิโอ"
+    },
+    "create": {
+      "title": "สร้างพอร์ตโฟลิโอใหม่",
+      "subtitle": "ตั้งค่าพอร์ตโฟลิโอการเทรดใหม่เพื่อติดตามประสิทธิภาพของคุณ",
+      "details": "รายละเอียดพอร์ตโฟลิโอ",
+      "name": "ชื่อพอร์ตโฟลิโอ",
+      "namePlaceholder": "เช่น Funding Account, Personal Account, Prop Firm, Demo Account, Live Account",
+      "nameRequired": "ชื่อพอร์ตโฟลิโอ *",
+      "description": "คำอธิบาย",
+      "descriptionPlaceholder": "คำอธิบายเพิ่มเติม (ไม่บังคับ)",
+      "accountType": "ประเภทบัญชี",
+      "accountTypeRequired": "ประเภทบัญชี *",
+      "accountTypePlaceholder": "เลือกประเภทบัญชี",
+      "startingBalance": "ยอดเงินเริ่มต้น",
+      "startingBalanceRequired": "ยอดเงินเริ่มต้น *",
+      "currency": "สกุลเงิน",
+      "currencyRequired": "สกุลเงิน *",
+      "creating": "กำลังสร้าง...",
+      "createButton": "สร้างพอร์ตโฟลิโอ",
+      "cancel": "ยกเลิก"
+    },
+    "manage": {
+      "title": "จัดการพอร์ตโฟลิโอ",
+      "subtitle": "ดูและจัดการพอร์ตโฟลิโอการเทรดทั้งหมดของคุณ",
+      "createPortfolio": "สร้างพอร์ตโฟลิโอ",
+      "accountType": "ประเภทบัญชี",
+      "balance": "ยอดเงิน",
+      "created": "สร้างเมื่อ",
+      "currentPortfolio": "พอร์ตโฟลิโอปัจจุบัน",
+      "setCurrent": "ตั้งเป็นปัจจุบัน",
+      "edit": "แก้ไข",
+      "delete": "ลบ",
+      "deleteConfirm": "คุณแน่ใจหรือไม่ว่าต้องการลบพอร์ตโฟลิโอนี้? การดำเนินการนี้ไม่สามารถยกเลิกได้",
+      "noPortfolios": "ยังไม่มีพอร์ตโฟลิโอ",
+      "noPortfoliosDescription": "สร้างพอร์ตโฟลิโอแรกของคุณเพื่อเริ่มติดตามการเทรด",
+      "createFirstPortfolio": "สร้างพอร์ตโฟลิโอแรกของคุณ"
+    },
+    "accountTypes": {
+      "FTMO": "FTMO Challenge",
+      "FUNDED_ACCOUNT": "บัญชีที่ได้รับเงินทุน",
+      "PERSONAL": "การเทรดส่วนตัว",
+      "PROP_FIRM": "บริษัทเทรดแบบ Prop",
+      "DEMO": "บัญชีสาธิต",
+      "LIVE": "บัญชีจริง"
+    },
+    "currencies": {
+      "USD": "USD ($)",
+      "EUR": "EUR (€)",
+      "GBP": "GBP (£)",
+      "THB": "THB (฿)"
+    }
+  },
   "footer": {
     "tagline": "บันทึกการเทรดอันชาญฉลาดที่ช่วยให้คุณเทรดอย่างฉลาด ไม่ใช่หนักกว่า",
     "product": {
