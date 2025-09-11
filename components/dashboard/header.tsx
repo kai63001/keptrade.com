@@ -1,5 +1,6 @@
 'use client';
 
+import * as React from 'react';
 import { Search, Bell, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,12 @@ import { PortfolioSwitcher } from '@/components/portfolio/portfolio-switcher';
 export function Header() {
   const { theme, setTheme } = useTheme();
   const t = useTranslations('dashboard');
+  const [mounted, setMounted] = React.useState(false);
+
+  // Only show the theme toggle after mounting to avoid hydration mismatch
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <header className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 px-6 py-4">
@@ -42,10 +49,10 @@ export function Header() {
             size="icon"
             onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           >
-            {theme === 'dark' ? (
-              <Sun className="h-4 w-4" />
+            {mounted && theme === 'dark' ? (
+              <Sun className="h-4 w-4" key="sun" />
             ) : (
-              <Moon className="h-4 w-4" />
+              <Moon className="h-4 w-4" key="moon" />
             )}
           </Button>
 
