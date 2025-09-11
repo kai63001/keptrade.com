@@ -93,91 +93,9 @@
       ]
     }
   },
-  "testimonials": {
-    "title": "Join Thousands of",
-    "titleHighlight": "Profitable Traders",
-    "rating": "4.9/5 from 2,000+ reviews",
-    "sarah": {
-      "name": "Sarah M.",
-      "role": "Day Trader",
-      "quote": "Increased my win rate from 45% to 68% in just 3 months. The psychology tracking was a game-changer for controlling my emotions."
-    },
-    "mike": {
-      "name": "Mike R.",
-      "role": "Swing Trader",
-      "quote": "Finally profitable after 2 years of losses. The AI insights helped me identify my biggest mistakes and fix them quickly."
-    },
-    "alex": {
-      "name": "Alex T.",
-      "role": "Options Trader",
-      "quote": "Saves me 2+ hours daily on trade analysis. The automated reporting lets me focus on trading instead of spreadsheets."
-    }
-  },
-  "pricing": {
-    "title": "Choose Your",
-    "titleHighlight": "Success Plan",
-    "subtitle": "Start free, upgrade when you're ready to maximize your profits",
-    "starter": {
-      "name": "Starter",
-      "price": "Free",
-      "period": "Forever",
-      "features": [
-        "Up to 50 trades/month",
-        "Basic analytics",
-        "Manual trade entry",
-        "Basic reports"
-      ],
-      "cta": "Get Started Free"
-    },
-    "pro": {
-      "name": "Pro",
-      "price": "$29",
-      "period": "/month",
-      "badge": "Most Popular",
-      "trial": "14-day free trial",
-      "features": [
-        "Unlimited trades",
-        "AI-powered analytics", 
-        "Psychology tracking",
-        "Advanced reporting",
-        "Risk management tools",
-        "Email support"
-      ],
-      "cta": "Start Free Trial"
-    },
-    "enterprise": {
-      "name": "Enterprise",
-      "price": "$99",
-      "period": "/month",
-      "subtitle": "For serious traders",
-      "features": [
-        "Everything in Pro",
-        "API integrations",
-        "Custom strategies",
-        "Priority support",
-        "1-on-1 coaching session"
-      ],
-      "cta": "Contact Sales"
-    },
-    "guarantee": {
-      "moneyBack": "30-day money-back guarantee",
-      "cancelAnytime": "Cancel anytime",
-      "noHiddenFees": "No hidden fees"
-    },
-    "footer": "Join 10,000+ traders who've improved their performance with Keptrade"
-  },
-  "finalCta": {
-    "title": "Ready to Transform",
-    "titleHighlight": "Your Trading?",
-    "subtitle": "Join thousands of traders who've turned their losses into consistent profits with data-driven insights",
-    "startTrial": "Start Your Free Trial",
-    "scheduleDemo": "Schedule Demo",
-    "trust": {
-      "noCreditCard": "No credit card required",
-      "freeTrial": "14-day free trial", 
-      "quickSetup": "Setup in 2 minutes"
-    }
-  },
+
+
+
   "statistics": {
     "title": "Trusted by Traders Worldwide",
     "subtitle": "Join thousands of successful traders who've transformed their performance",
@@ -304,6 +222,7 @@
     "startTrial": "Start Your Free Trial",
     "scheduleDemo": "Schedule Demo",
     "watchDemo": "Watch Demo",
+    "learnMore": "Learn More",
     "trust": {
       "noCreditCard": "No credit card required",
       "freeTrial": "14-day free trial", 

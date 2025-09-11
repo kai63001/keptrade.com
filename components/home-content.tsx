@@ -19,10 +19,8 @@ import {
   Users,
   TrendingUp,
   Clock,
-  Play,
   Award,
   Sparkles,
-  Globe,
   MapPin,
 } from "lucide-react";
 
@@ -86,7 +84,7 @@ export function HomeContent() {
             <Button
               size="lg"
             >
-              {t("hero.learnMore")}
+              {t("finalCta.learnMore")}
             </Button>
           </div>
 
@@ -741,7 +739,7 @@ export function HomeContent() {
             <Button
               size="lg"
             >
-              {t("hero.learnMore")}
+              {t("finalCta.learnMore")}
             </Button>
           </div>
 
