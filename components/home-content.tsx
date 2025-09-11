@@ -630,7 +630,6 @@ export function HomeContent() {
                     <span className="text-4xl font-bold text-white">{t("pricing.pro.price")}</span>
                     <span className="text-gray-400">{t("pricing.pro.period")}</span>
                   </div>
-                  <p className="text-gray-400 mt-1">{t("pricing.pro.trial")}</p>
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -685,10 +684,10 @@ export function HomeContent() {
           <div className="text-center mt-16">
             <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 max-w-4xl mx-auto">
               <div className="flex flex-wrap justify-center items-center gap-8 text-gray-300 mb-4">
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-400" />
                   <span>{t("pricing.guarantee.moneyBack")}</span>
-                </div>
+                </div> */}
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-400" />
                   <span>{t("pricing.guarantee.cancelAnytime")}</span>

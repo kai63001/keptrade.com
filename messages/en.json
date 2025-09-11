@@ -4,12 +4,12 @@
     "titleHighlight": "Chaos Into Profit",
     "subtitle": "Stop losing money to emotional trades and missed patterns. Keptrade's intelligent trading journal transforms your trading data into actionable insights that boost your win rate by 40%.",
     "badge": "Trusted by 10,000+ Traders",
-    "startFreeTrial": "Start Free Trial",
+    "startFreeTrial": "Start Free",
     "watchDemo": "Watch Demo",
     "learnMore": "Learn More",
     "trust": {
       "noCreditCard": "No credit card required",
-      "freeTrial": "14-day free trial",
+      "freeTrial": "Free forever",
       "cancelAnytime": "Cancel anytime"
     }
   },
@@ -170,7 +170,7 @@
         "No image upload",
         "No real-time data"
       ],
-      "cta": "Get Started Free"
+      "cta": "Start Free"
     },
     "pro": {
       "name": "PRO",
@@ -178,7 +178,6 @@
       "yearlyPrice": "$23",
       "period": "/month",
       "badge": "Most Popular",
-      "trial": "14-day free trial",
       "description": "For serious traders",
       "features": [
         "Unlimited trades",
@@ -222,13 +221,13 @@
     "titleHighlight": "Your Trading?",
     "subtitle": "Join thousands of traders who've turned their losses into consistent profits with data-driven insights",
     "description": "Get started today and see why professional traders choose Keptrade to optimize their performance",
-    "startTrial": "Start Your Free Trial",
+    "startTrial": "Start Free",
     "scheduleDemo": "Schedule Demo",
     "watchDemo": "Watch Demo",
     "learnMore": "Learn More",
     "trust": {
       "noCreditCard": "No credit card required",
-      "freeTrial": "14-day free trial", 
+      "freeTrial": "Free forever", 
       "quickSetup": "Setup in 2 minutes"
     }
   },
