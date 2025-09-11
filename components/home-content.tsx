@@ -15,6 +15,15 @@ import {
   ArrowRight,
   Brain,
   LineChart,
+  Star,
+  Users,
+  TrendingUp,
+  Clock,
+  Play,
+  Award,
+  Sparkles,
+  Globe,
+  MapPin,
 } from "lucide-react";
 
 export function HomeContent() {
@@ -294,6 +303,473 @@ export function HomeContent() {
                 </p>
               </CardContent>
             </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Statistics Section */}
+      <section className="py-20 px-6 bg-gradient-to-b from-neutral-950 to-black relative z-10">
+        <div className="container mx-auto max-w-6xl text-center">
+          <div className="mb-16">
+            <h2 className="text-4xl md:text-5xl font-light text-white mb-6">
+              {t("statistics.title")}
+            </h2>
+            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+              {t("statistics.subtitle")}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 hover:border-neutral-700 transition-all duration-300">
+              <div className="flex items-center justify-center w-16 h-16 bg-white/10 rounded-full mx-auto mb-4">
+                <Users className="w-8 h-8 text-white" />
+              </div>
+              <div className="text-4xl font-bold text-white mb-2">
+                {t("statistics.activeUsers")}
+              </div>
+              <div className="text-gray-400">{t("statistics.activeUsersLabel")}</div>
+            </div>
+
+            <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 hover:border-neutral-700 transition-all duration-300">
+              <div className="flex items-center justify-center w-16 h-16 bg-green-500/10 rounded-full mx-auto mb-4">
+                <TrendingUp className="w-8 h-8 text-green-400" />
+              </div>
+              <div className="text-4xl font-bold text-white mb-2">
+                {t("statistics.winRateImprovement")}
+              </div>
+              <div className="text-gray-400">{t("statistics.winRateLabel")}</div>
+            </div>
+
+            <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 hover:border-neutral-700 transition-all duration-300">
+              <div className="flex items-center justify-center w-16 h-16 bg-blue-500/10 rounded-full mx-auto mb-4">
+                <BarChart3 className="w-8 h-8 text-blue-400" />
+              </div>
+              <div className="text-4xl font-bold text-white mb-2">
+                {t("statistics.tradesToday")}
+              </div>
+              <div className="text-gray-400">{t("statistics.tradesTodayLabel")}</div>
+            </div>
+
+            <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 hover:border-neutral-700 transition-all duration-300">
+              <div className="flex items-center justify-center w-16 h-16 bg-yellow-500/10 rounded-full mx-auto mb-4">
+                <Award className="w-8 h-8 text-yellow-400" />
+              </div>
+              <div className="text-4xl font-bold text-white mb-2">
+                {t("statistics.satisfaction")}
+              </div>
+              <div className="text-gray-400">{t("statistics.satisfactionLabel")}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced Testimonials Section */}
+      <section className="py-20 px-6 bg-black relative z-10">
+        <div className="container mx-auto max-w-7xl">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl md:text-5xl font-light text-white mb-6">
+              {t("testimonials.title")}
+              <span className="block font-normal">{t("testimonials.titleHighlight")}</span>
+            </h2>
+            <div className="w-16 h-0.5 bg-white mx-auto mb-8" />
+            <div className="flex justify-center items-center gap-3 mb-8">
+              <div className="flex gap-1">
+                {[...Array(5)].map((_, i) => (
+                  <Star key={i} className="w-5 h-5 fill-white text-white" />
+                ))}
+              </div>
+              <span className="text-lg text-gray-400">
+                {t("testimonials.rating")}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {/* Sarah's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-pink-400 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    S
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.sarah.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.sarah.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.sarah.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.sarah.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Mike's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-cyan-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    M
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.mike.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.mike.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.mike.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.mike.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Alex's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-emerald-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    A
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.alex.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.alex.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.alex.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.alex.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Emma's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-orange-400 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    E
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.emma.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.emma.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.emma.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.emma.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* James's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-indigo-400 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    J
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.james.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.james.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.james.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.james.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Maria's Testimonial */}
+            <Card className="bg-gradient-to-br from-neutral-900 to-neutral-950 border border-neutral-800 hover:border-neutral-700 transition-all duration-300 hover:shadow-2xl hover:shadow-white/5">
+              <CardContent className="pt-8 pb-8">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 bg-gradient-to-br from-teal-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                    M
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-white">{t("testimonials.maria.name")}</h4>
+                    <p className="text-sm text-gray-400">{t("testimonials.maria.role")}</p>
+                    <div className="flex items-center gap-1 text-xs text-gray-500">
+                      <MapPin className="w-3 h-3" />
+                      {t("testimonials.maria.location")}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-gray-300 mb-6 leading-relaxed">
+                  &quot;{t("testimonials.maria.quote")}&quot;
+                </p>
+                <div className="flex gap-1">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Enhanced Pricing Section */}
+      <section className="py-20 px-6 bg-gradient-to-b from-black to-neutral-950 relative z-10">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl md:text-5xl font-light text-white mb-6">
+              {t("pricing.title")}
+              <span className="block font-normal">{t("pricing.titleHighlight")}</span>
+            </h2>
+            <div className="w-16 h-0.5 bg-white mx-auto mb-8" />
+            <p className="text-xl text-gray-400 mb-8">
+              {t("pricing.subtitle")}
+            </p>
+
+            {/* Billing Toggle */}
+            <div className="flex items-center justify-center gap-4 mb-12">
+              <span className="text-gray-400">{t("pricing.monthlyBilling")}</span>
+              <div className="relative">
+                <input
+                  type="checkbox"
+                  id="billing-toggle"
+                  className="sr-only peer"
+                />
+                <label
+                  htmlFor="billing-toggle"
+                  className="block w-12 h-6 bg-neutral-700 peer-checked:bg-white rounded-full cursor-pointer transition-colors"
+                >
+                  <div className="w-5 h-5 bg-white peer-checked:bg-black rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-6 transition-transform"></div>
+                </label>
+              </div>
+              <span className="text-white">{t("pricing.yearlyBilling")}</span>
+              <Badge className="bg-green-500/20 border-green-500/50 text-green-400 px-2 py-1 text-xs">
+                {t("pricing.yearlySavings")}
+              </Badge>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {/* Starter Plan */}
+            <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
+              <CardHeader className="text-center pb-4">
+                <CardTitle className="text-2xl font-semibold text-white mb-2">
+                  {t("pricing.starter.name")}
+                </CardTitle>
+                <p className="text-gray-400 text-sm mb-4">{t("pricing.starter.description")}</p>
+                <div className="mb-6">
+                  <span className="text-4xl font-bold text-white">{t("pricing.starter.price")}</span>
+                  <p className="text-gray-500 mt-1">{t("pricing.starter.period")}</p>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <ul className="space-y-4">
+                  {[...Array(5)].map((_, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+                      <span className="text-gray-300">{t(`pricing.starter.features.${i}`)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button className="w-full bg-neutral-800 hover:bg-neutral-700 text-white border-0 py-3 font-medium rounded-lg">
+                  {t("pricing.starter.cta")}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Pro Plan - Most Popular */}
+            <Card className="bg-gradient-to-b from-white/5 to-neutral-950/50 backdrop-blur-sm border-2 border-white hover:border-gray-300 transition-all duration-300 relative rounded-xl shadow-2xl shadow-white/10">
+              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
+                <Badge className="bg-white text-black px-4 py-2 font-semibold rounded-full">
+                  {t("pricing.pro.badge")}
+                </Badge>
+              </div>
+              <CardHeader className="text-center pb-4 pt-8">
+                <CardTitle className="text-2xl font-semibold text-white mb-2">
+                  {t("pricing.pro.name")}
+                </CardTitle>
+                <p className="text-gray-300 text-sm mb-4">{t("pricing.pro.description")}</p>
+                <div className="mb-6">
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-4xl font-bold text-white">{t("pricing.pro.price")}</span>
+                    <span className="text-gray-400">{t("pricing.pro.period")}</span>
+                  </div>
+                  <p className="text-gray-400 mt-1">{t("pricing.pro.trial")}</p>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <ul className="space-y-4">
+                  {[...Array(7)].map((_, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+                      <span className="text-white">{t(`pricing.pro.features.${i}`)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button className="w-full bg-white text-black hover:bg-gray-200 border-0 py-3 font-semibold rounded-lg shadow-lg">
+                  {t("pricing.pro.cta")}
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Enterprise Plan */}
+            <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
+              <CardHeader className="text-center pb-4">
+                <CardTitle className="text-2xl font-semibold text-white mb-2">
+                  {t("pricing.enterprise.name")}
+                </CardTitle>
+                <p className="text-gray-400 text-sm mb-4">{t("pricing.enterprise.description")}</p>
+                <div className="mb-6">
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-4xl font-bold text-white">{t("pricing.enterprise.price")}</span>
+                    <span className="text-gray-400">{t("pricing.enterprise.period")}</span>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <ul className="space-y-4">
+                  {[...Array(7)].map((_, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
+                      <span className="text-gray-300">{t(`pricing.enterprise.features.${i}`)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  className="w-full border border-neutral-600 hover:border-white text-white hover:bg-neutral-900 bg-transparent py-3 font-medium rounded-lg"
+                  variant="outline"
+                >
+                  {t("pricing.enterprise.cta")}
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Pricing Footer */}
+          <div className="text-center mt-16">
+            <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 max-w-4xl mx-auto">
+              <div className="flex flex-wrap justify-center items-center gap-8 text-gray-300 mb-4">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <span>{t("pricing.guarantee.moneyBack")}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <span>{t("pricing.guarantee.cancelAnytime")}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <span>{t("pricing.guarantee.noHiddenFees")}</span>
+                </div>
+              </div>
+              <p className="text-gray-400">
+                {t("pricing.footer")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA Section */}
+      <section className="py-24 px-6 bg-gradient-to-r from-neutral-900 via-black to-neutral-900 relative z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1)_0%,transparent_70%)]" />
+        <div className="container mx-auto max-w-5xl text-center relative z-10">
+          <div className="mb-8">
+            <div className="flex items-center justify-center mb-6">
+              <div className="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-2xl">
+                <Sparkles className="w-10 h-10 text-black" />
+              </div>
+            </div>
+            <h2 className="text-5xl md:text-7xl font-light mb-6 leading-tight">
+              {t("finalCta.title")}
+              <span className="block font-normal bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                {t("finalCta.titleHighlight")}
+              </span>
+            </h2>
+          </div>
+
+          <p className="text-2xl text-gray-300 mb-6 max-w-4xl mx-auto leading-relaxed">
+            {t("finalCta.subtitle")}
+          </p>
+          
+          <p className="text-lg text-gray-400 mb-12 max-w-3xl mx-auto">
+            {t("finalCta.description")}
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-6 justify-center mb-12">
+            <Button
+              size="lg"
+              className="bg-white text-black hover:bg-gray-200 font-semibold text-xl px-10 py-4 rounded-xl shadow-2xl hover:shadow-white/20 transition-all duration-300"
+            >
+              {t("finalCta.startTrial")}
+              <ArrowRight className="ml-3 w-6 h-6" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="border-2 border-neutral-600 text-white hover:border-white hover:bg-white/5 text-xl px-10 py-4 rounded-xl backdrop-blur-sm transition-all duration-300"
+            >
+              <Play className="mr-3 w-5 h-5" />
+              {t("finalCta.watchDemo")}
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap justify-center items-center gap-8 text-gray-400">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                <CheckCircle className="w-5 h-5 text-green-400" />
+              </div>
+              {t("finalCta.trust.noCreditCard")}
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                <Clock className="w-5 h-5 text-blue-400" />
+              </div>
+              {t("finalCta.trust.freeTrial")}
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
+                <Zap className="w-5 h-5 text-purple-400" />
+              </div>
+              {t("finalCta.trust.quickSetup")}
+            </div>
           </div>
         </div>
       </section>

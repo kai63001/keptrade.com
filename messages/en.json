@@ -177,6 +177,138 @@
       "quickSetup": "Setup in 2 minutes"
     }
   },
+  "statistics": {
+    "title": "Trusted by Traders Worldwide",
+    "subtitle": "Join thousands of successful traders who've transformed their performance",
+    "activeUsers": "10,000+",
+    "activeUsersLabel": "Active Traders",
+    "winRateImprovement": "40%",
+    "winRateLabel": "Average Win Rate Increase",
+    "tradesToday": "50K+",
+    "tradesTodayLabel": "Trades Analyzed Daily",
+    "satisfaction": "98%",
+    "satisfactionLabel": "User Satisfaction"
+  },
+  "testimonials": {
+    "title": "Join Thousands of",
+    "titleHighlight": "Profitable Traders",
+    "rating": "4.9/5 from 2,000+ reviews",
+    "sarah": {
+      "name": "Sarah M.",
+      "role": "Day Trader",
+      "location": "New York, USA",
+      "quote": "Increased my win rate from 45% to 68% in just 3 months. The psychology tracking was a game-changer for controlling my emotions."
+    },
+    "mike": {
+      "name": "Mike R.",
+      "role": "Swing Trader", 
+      "location": "London, UK",
+      "quote": "Finally profitable after 2 years of losses. The AI insights helped me identify my biggest mistakes and fix them quickly."
+    },
+    "alex": {
+      "name": "Alex T.",
+      "role": "Options Trader",
+      "location": "Tokyo, Japan", 
+      "quote": "Saves me 2+ hours daily on trade analysis. The automated reporting lets me focus on trading instead of spreadsheets."
+    },
+    "emma": {
+      "name": "Emma L.",
+      "role": "Crypto Trader",
+      "location": "Berlin, Germany",
+      "quote": "The risk management tools prevented me from blowing up my account. Best investment I've made in my trading career."
+    },
+    "james": {
+      "name": "James K.",
+      "role": "Futures Trader",
+      "location": "Sydney, Australia",
+      "quote": "Clean interface, powerful analytics. Helped me identify my most profitable trading sessions and replicate them."
+    },
+    "maria": {
+      "name": "Maria S.",
+      "role": "Forex Trader",
+      "location": "Madrid, Spain",
+      "quote": "The psychological insights were eye-opening. I now understand why I was making emotional trades and how to stop them."
+    }
+  },
+  "pricing": {
+    "title": "Choose Your",
+    "titleHighlight": "Success Plan",
+    "subtitle": "Start free, upgrade when you're ready to maximize your profits",
+    "monthlyBilling": "Monthly",
+    "yearlyBilling": "Yearly",
+    "yearlySavings": "Save 20%",
+    "starter": {
+      "name": "Starter",
+      "price": "Free",
+      "yearlyPrice": "Free",
+      "period": "Forever",
+      "description": "Perfect for getting started",
+      "features": [
+        "Up to 50 trades/month",
+        "Basic analytics",
+        "Manual trade entry",
+        "Basic reports",
+        "Email support"
+      ],
+      "cta": "Get Started Free"
+    },
+    "pro": {
+      "name": "Pro",
+      "price": "$29",
+      "yearlyPrice": "$23",
+      "period": "/month",
+      "badge": "Most Popular",
+      "trial": "14-day free trial",
+      "description": "For serious traders",
+      "features": [
+        "Unlimited trades",
+        "AI-powered analytics", 
+        "Psychology tracking",
+        "Advanced reporting",
+        "Risk management tools",
+        "Priority support",
+        "API access"
+      ],
+      "cta": "Start Free Trial"
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "price": "$99",
+      "yearlyPrice": "$79",
+      "period": "/month",
+      "description": "For professional traders & teams",
+      "features": [
+        "Everything in Pro",
+        "Team collaboration",
+        "Custom integrations",
+        "White-label options",
+        "Dedicated account manager",
+        "1-on-1 coaching session",
+        "SLA guarantee"
+      ],
+      "cta": "Contact Sales"
+    },
+    "guarantee": {
+      "moneyBack": "30-day money-back guarantee",
+      "cancelAnytime": "Cancel anytime",
+      "noHiddenFees": "No hidden fees"
+    },
+    "footer": "Join 10,000+ traders who've improved their performance with Keptrade"
+  },
+  "finalCta": {
+    "title": "Ready to Transform",
+    "titleHighlight": "Your Trading?",
+    "subtitle": "Join thousands of traders who've turned their losses into consistent profits with data-driven insights",
+    "description": "Get started today and see why professional traders choose Keptrade to optimize their performance",
+    "startTrial": "Start Your Free Trial",
+    "scheduleDemo": "Schedule Demo",
+    "watchDemo": "Watch Demo",
+    "trust": {
+      "noCreditCard": "No credit card required",
+      "freeTrial": "14-day free trial", 
+      "quickSetup": "Setup in 2 minutes"
+    }
+  },
   "footer": {
     "tagline": "The intelligent trading journal that helps you trade smarter, not harder.",
     "product": {
