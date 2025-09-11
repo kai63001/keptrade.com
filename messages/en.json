@@ -234,6 +234,66 @@
     "message": "The page you are looking for doesn\u0027t exist or has been moved.",
     "goHome": "Return to Dashboard"
   },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back! Here's an overview of your trading activity.",
+    "sidebar": {
+      "dashboard": "Dashboard",
+      "trades": "Trades",
+      "journal": "Journal",
+      "analytics": "Analytics",
+      "portfolio": "Portfolio",
+      "calendar": "Calendar",
+      "notifications": "Notifications",
+      "settings": "Settings"
+    },
+    "stats": {
+      "totalPL": "Total P&L",
+      "winRate": "Win Rate",
+      "totalTrades": "Total Trades",
+      "averageTrade": "Average Trade",
+      "fromLastMonth": "from last month"
+    },
+    "widgets": {
+      "title": "Dashboard Widgets",
+      "customize": "Customize",
+      "done": "Done",
+      "availableWidgets": "Available Widgets (Click to add)",
+      "addWidgets": "Add Widgets",
+      "noWidgetsVisible": "No widgets visible",
+      "noWidgetsDescription": "Click \"Customize\" to add widgets to your dashboard",
+      "hideWidget": "Hide Widget",
+      "configure": "Configure",
+      "recentTrades": {
+        "title": "Recent Trades",
+        "buy": "BUY",
+        "sell": "SELL",
+        "completed": "completed",
+        "pending": "pending"
+      },
+      "performanceChart": {
+        "title": "Performance Chart",
+        "placeholder": "Chart visualization will be rendered here"
+      },
+      "tradingCalendar": {
+        "title": "Trading Calendar",
+        "placeholder": "Calendar widget will be rendered here"
+      },
+      "journalEntries": {
+        "title": "Recent Journal Entries",
+        "marketAnalysis": "Market Analysis for AAPL",
+        "strategyReview": "Trading Strategy Review",
+        "riskNotes": "Risk Management Notes",
+        "hoursAgo": "hours ago",
+        "dayAgo": "day ago",
+        "daysAgo": "days ago"
+      }
+    },
+    "header": {
+      "search": "Search trades, journal entries...",
+      "notifications": "3"
+    }
+  },
   "footer": {
     "tagline": "The intelligent trading journal that helps you trade smarter, not harder.",
     "product": {

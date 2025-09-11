@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import Link from "next/link";
 import {
   TrendingDown,
   BarChart3,
@@ -41,15 +42,19 @@ export function HomeContent() {
           </div>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
-            <Button
-              variant="ghost"
-              className="text-gray-400 hover:text-white hover:bg-neutral-800/50"
-            >
-              {t("nav.login")}
-            </Button>
-            <Button className="bg-white text-black hover:bg-gray-200 font-medium border-0">
-              {t("nav.getStarted")}
-            </Button>
+            <Link href="/sign-in">
+              <Button
+                variant="ghost"
+                className="text-gray-400 hover:text-white hover:bg-neutral-800/50"
+              >
+                {t("nav.login")}
+              </Button>
+            </Link>
+            <Link href="/sign-up">
+              <Button className="bg-white text-black hover:bg-gray-200 font-medium border-0">
+                {t("nav.getStarted")}
+              </Button>
+            </Link>
           </div>
         </div>
       </header>

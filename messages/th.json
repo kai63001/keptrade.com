@@ -234,6 +234,66 @@
     "message": "หน้าที่คุณกำลังค้นหาไม่มีอยู่หรือถูกย้ายไปแล้ว",
     "goHome": "กลับไปที่แดชบอร์ด"
   },
+  "dashboard": {
+    "title": "แดชบอร์ด",
+    "welcome": "ยินดีต้อนรับกลับมา! นี่คือภาพรวมของกิจกรรมการเทรดของคุณ",
+    "sidebar": {
+      "dashboard": "แดชบอร์ด",
+      "trades": "การเทรด",
+      "journal": "บันทึกการเทรด",
+      "analytics": "การวิเคราะห์",
+      "portfolio": "พอร์ตโฟลิโอ",
+      "calendar": "ปฏิทิน",
+      "notifications": "การแจ้งเตือน",
+      "settings": "การตั้งค่า"
+    },
+    "stats": {
+      "totalPL": "รวม P&L",
+      "winRate": "อัตราชนะ",
+      "totalTrades": "รวมการเทรด",
+      "averageTrade": "การเทรดเฉลี่ย",
+      "fromLastMonth": "จากเดือนที่แล้ว"
+    },
+    "widgets": {
+      "title": "วิดเจ็ตแดชบอร์ด",
+      "customize": "ปรับแต่ง",
+      "done": "เสร็จ",
+      "availableWidgets": "วิดเจ็ตที่มี (คลิกเพื่อเพิ่ม)",
+      "addWidgets": "เพิ่มวิดเจ็ต",
+      "noWidgetsVisible": "ไม่มีวิดเจ็ตที่มองเห็น",
+      "noWidgetsDescription": "คลิก \"ปรับแต่ง\" เพื่อเพิ่มวิดเจ็ตในแดชบอร์ดของคุณ",
+      "hideWidget": "ซ่อนวิดเจ็ต",
+      "configure": "กำหนดค่า",
+      "recentTrades": {
+        "title": "การเทรดล่าสุด",
+        "buy": "ซื้อ",
+        "sell": "ขาย",
+        "completed": "เสร็จสิ้น",
+        "pending": "รอดำเนินการ"
+      },
+      "performanceChart": {
+        "title": "กราฟประสิทธิภาพ",
+        "placeholder": "การแสดงผลกราฟจะแสดงที่นี่"
+      },
+      "tradingCalendar": {
+        "title": "ปฏิทินการเทรด",
+        "placeholder": "วิดเจ็ตปฏิทินจะแสดงที่นี่"
+      },
+      "journalEntries": {
+        "title": "รายการบันทึกล่าสุด",
+        "marketAnalysis": "การวิเคราะห์ตลาดสำหรับ AAPL",
+        "strategyReview": "การทบทวนกลยุทธ์การเทรด",
+        "riskNotes": "บันทึกการจัดการความเสี่ยง",
+        "hoursAgo": "ชั่วโมงที่แล้ว",
+        "dayAgo": "วันที่แล้ว",
+        "daysAgo": "วันที่แล้ว"
+      }
+    },
+    "header": {
+      "search": "ค้นหาการเทรด รายการบันทึก...",
+      "notifications": "3"
+    }
+  },
   "footer": {
     "tagline": "บันทึกการเทรดอันชาญฉลาดที่ช่วยให้คุณเทรดอย่างฉลาด ไม่ใช่หนักกว่า",
     "product": {

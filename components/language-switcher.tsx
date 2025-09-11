@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -27,10 +27,14 @@ const languages = [
 export function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
+  const pathname = usePathname();
   const currentLanguage = languages.find(lang => lang.code === locale);
 
   const switchLocale = (newLocale: string) => {
-    router.push(`/${newLocale}`);
+    // Remove current locale from pathname and add new locale
+    const pathWithoutLocale = pathname.replace(`/${locale}`, '') || '/';
+    const newPath = `/${newLocale}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`;
+    router.push(newPath);
   };
 
   return (

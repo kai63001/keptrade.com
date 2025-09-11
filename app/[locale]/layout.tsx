@@ -3,7 +3,6 @@ import { Inter, Noto_Sans_Thai } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { routing } from "@/i18n/routing";
 
 // Optimal fonts for English and Thai
 const inter = Inter({
