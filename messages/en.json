@@ -229,6 +229,11 @@
       "quickSetup": "Setup in 2 minutes"
     }
   },
+  "notFound": {
+    "title": "Page Not Found",
+    "message": "The page you are looking for doesn\u0027t exist or has been moved.",
+    "goHome": "Return to Dashboard"
+  },
   "footer": {
     "tagline": "The intelligent trading journal that helps you trade smarter, not harder.",
     "product": {

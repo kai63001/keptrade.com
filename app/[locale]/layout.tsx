@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Thai } from "next/font/google";
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
-import { notFound } from 'next/navigation';
-import { routing } from '@/i18n/routing';
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { routing } from "@/i18n/routing";
 
 // Optimal fonts for English and Thai
 const inter = Inter({
@@ -18,33 +18,34 @@ const notoSansThai = Noto_Sans_Thai({
 
 export const metadata: Metadata = {
   title: "Keptrade - Intelligent Trading Journal",
-  description: "Turn your trading chaos into profit with intelligent analytics and data-driven insights",
+  description:
+    "Turn your trading chaos into profit with intelligent analytics and data-driven insights",
 };
 
 export default async function LocaleLayout({
   children,
-  params
+  params,
 }: {
   children: React.ReactNode;
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  
+
   // Ensure that the incoming `locale` is valid
-  if (!routing.locales.includes(locale as 'en' | 'th')) {
+  if (!["en", "th"].includes(locale)) {
     notFound();
   }
- 
+
   // Providing all messages to the client side
   const messages = await getMessages({ locale });
-  
+
   // Debug: Layout properly loading messages for locale
- 
+
   return (
     <html lang={locale}>
       <body
         className={`${inter.variable} ${notoSansThai.variable} ${
-          locale === 'th' ? 'font-noto-thai' : 'font-inter'
+          locale === "th" ? "font-noto-thai" : "font-inter"
         } antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
