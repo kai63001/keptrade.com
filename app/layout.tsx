@@ -16,6 +16,7 @@ export default function RootLayout({
             defaultTheme="system"
             enableSystem
             disableTransitionOnChange
+            storageKey="keptrade-theme"
           >
             {children}
           </ThemeProvider>

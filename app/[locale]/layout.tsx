@@ -3,6 +3,7 @@ import { Inter, Noto_Sans_Thai } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { LocaleHtml } from "@/components/locale-html";
 
 // Optimal fonts for English and Thai
 const inter = Inter({
@@ -41,16 +42,13 @@ export default async function LocaleLayout({
   // Debug: Layout properly loading messages for locale
 
   return (
-    <html lang={locale}>
-      <body
-        className={`${inter.variable} ${notoSansThai.variable} ${
-          locale === "th" ? "font-noto-thai" : "font-inter"
-        } antialiased`}
-      >
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <div className={`${inter.variable} ${notoSansThai.variable} ${
+      locale === "th" ? "font-noto-thai" : "font-inter"
+    } antialiased`}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <LocaleHtml />
+        {children}
+      </NextIntlClientProvider>
+    </div>
   );
 }
