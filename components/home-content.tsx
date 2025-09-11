@@ -78,16 +78,13 @@ export function HomeContent() {
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Button
-              size="lg"
-              className="bg-white text-black hover:bg-gray-200 font-medium text-lg px-8 py-3 border-0"
+              className="bg-white text-black hover:bg-gray-200 font-medium px-8 py-3 border-0"
             >
               {t("hero.startFreeTrial")}
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
             <Button
               size="lg"
-              variant="outline"
-              className="border border-neutral-600 text-white hover:border-white hover:bg-neutral-900 text-lg px-8 py-3"
             >
               {t("hero.watchDemo")}
             </Button>
@@ -736,15 +733,13 @@ export function HomeContent() {
           <div className="flex flex-col sm:flex-row gap-6 justify-center mb-12">
             <Button
               size="lg"
-              className="bg-white text-black hover:bg-gray-200 font-semibold text-xl px-10 py-4 rounded-xl shadow-2xl hover:shadow-white/20 transition-all duration-300"
+              className="bg-white text-black hover:bg-gray-200 font-semibold px-10 py-4 rounded-xl shadow-2xl hover:shadow-white/20 transition-all duration-300"
             >
               {t("finalCta.startTrial")}
               <ArrowRight className="ml-3 w-6 h-6" />
             </Button>
             <Button
               size="lg"
-              variant="outline"
-              className="border-2 border-neutral-600 text-white hover:border-white hover:bg-white/5 text-xl px-10 py-4 rounded-xl backdrop-blur-sm transition-all duration-300"
             >
               <Play className="mr-3 w-5 h-5" />
               {t("finalCta.watchDemo")}
