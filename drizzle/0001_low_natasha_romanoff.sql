@@ -1,1 +1,0 @@
-ALTER TABLE "portfolios" ADD COLUMN "timezone" varchar(10) DEFAULT '+0' NOT NULL;
