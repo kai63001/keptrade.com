@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { PortfolioSwitcher } from '@/components/portfolio/portfolio-switcher';
 
 export function Header() {
   const { theme, setTheme } = useTheme();
@@ -14,14 +15,19 @@ export function Header() {
   return (
     <header className="bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 px-6 py-4">
       <div className="flex items-center justify-between">
-        {/* Search */}
-        <div className="flex-1 max-w-md">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
-            <Input
-              placeholder={t('header.search')}
-              className="pl-10 bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700"
-            />
+        {/* Portfolio Switcher */}
+        <div className="flex items-center gap-4">
+          <PortfolioSwitcher />
+          
+          {/* Search */}
+          <div className="flex-1 max-w-md">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
+              <Input
+                placeholder={t('header.search')}
+                className="pl-10 bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700"
+              />
+            </div>
           </div>
         </div>
 

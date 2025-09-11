@@ -44,7 +44,7 @@ const getMenuItems = () => [
   {
     titleKey: 'sidebar.portfolio',
     icon: Wallet,
-    href: '/dashboard/portfolio',
+    href: '/portfolio/manage',
   },
   {
     titleKey: 'sidebar.calendar',

@@ -3,6 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Activity } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { usePortfolio } from '@/contexts/portfolio-context';
 
 const getStats = () => [
   {
@@ -37,7 +38,31 @@ const getStats = () => [
 
 export function DashboardOverview() {
   const t = useTranslations('dashboard');
+  const { currentPortfolio } = usePortfolio();
   const stats = getStats();
+
+  if (!currentPortfolio) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="relative overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+              No Portfolio Selected
+            </CardTitle>
+            <DollarSign className="h-4 w-4 text-neutral-600 dark:text-neutral-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-neutral-900 dark:text-white">
+              $0.00
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Create a portfolio to start tracking
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
   
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

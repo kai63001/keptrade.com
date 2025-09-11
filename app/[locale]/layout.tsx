@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocaleHtml } from "@/components/locale-html";
+import { PortfolioProvider } from "@/contexts/portfolio-context";
 
 // Optimal fonts for English and Thai
 const inter = Inter({
@@ -46,8 +47,10 @@ export default async function LocaleLayout({
       locale === "th" ? "font-noto-thai" : "font-inter"
     } antialiased`}>
       <NextIntlClientProvider locale={locale} messages={messages}>
-        <LocaleHtml />
-        {children}
+        <PortfolioProvider>
+          <LocaleHtml />
+          {children}
+        </PortfolioProvider>
       </NextIntlClientProvider>
     </div>
   );
