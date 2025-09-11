@@ -86,7 +86,7 @@ export function HomeContent() {
             <Button
               size="lg"
             >
-              {t("hero.watchDemo")}
+              {t("hero.learnMore")}
             </Button>
           </div>
 
@@ -741,8 +741,7 @@ export function HomeContent() {
             <Button
               size="lg"
             >
-              <Play className="mr-3 w-5 h-5" />
-              {t("finalCta.watchDemo")}
+              {t("hero.learnMore")}
             </Button>
           </div>
 
