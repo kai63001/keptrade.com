@@ -73,36 +73,34 @@ export async function POST() {
       return Response.json({ error: 'Invalid email format' }, { status: 400 });
     }
 
-    await db.transaction(async (tx) => {
-      // Insert user with security defaults
-      await tx.insert(users).values({
-        id: clerkUser.id,
-        email: primaryEmail.emailAddress.toLowerCase().trim(),
-        firstName: clerkUser.firstName?.trim() || null,
-        lastName: clerkUser.lastName?.trim() || null,
-        imageUrl: clerkUser.imageUrl?.trim() || null,
-        plan: 'FREE',
-        storageUsed: 0,
-        storageLimit: 0, // No storage for free users
-        timezone: '-5',
-        dateFormat: 'MM/DD/YYYY',
-        timeFormat: '12h',
-        createdAt: new Date(clerkUser.createdAt),
-        updatedAt: new Date(),
-      });
+    // Insert user with security defaults
+    await db.insert(users).values({
+      id: clerkUser.id,
+      email: primaryEmail.emailAddress.toLowerCase().trim(),
+      firstName: clerkUser.firstName?.trim() || null,
+      lastName: clerkUser.lastName?.trim() || null,
+      imageUrl: clerkUser.imageUrl?.trim() || null,
+      plan: 'FREE',
+      storageUsed: 0,
+      storageLimit: 0, // No storage for free users
+      timezone: '-5',
+      dateFormat: 'MM/DD/YYYY',
+      timeFormat: '12h',
+      createdAt: new Date(clerkUser.createdAt),
+      updatedAt: new Date(),
+    });
 
-      // Create default portfolio
-      await tx.insert(portfolios).values({
-        userId: clerkUser.id,
-        name: 'My Trading Portfolio',
-        description: 'Default portfolio created automatically',
-        accountType: 'DEMO',
-        balance: '10000.00',
-        currency: 'USD',
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+    // Create default portfolio
+    await db.insert(portfolios).values({
+      userId: clerkUser.id,
+      name: 'My Trading Portfolio',
+      description: 'Default portfolio created automatically',
+      accountType: 'DEMO',
+      balance: '10000.00',
+      currency: 'USD',
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
 
     console.log('New user created on first access:', {
