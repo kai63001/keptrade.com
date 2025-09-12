@@ -19,6 +19,9 @@ export const users = pgTable('users', {
   plan: userPlanEnum('plan').notNull().default('FREE'),
   storageUsed: bigint('storage_used', { mode: 'number' }).notNull().default(0), // bytes
   storageLimit: bigint('storage_limit', { mode: 'number' }).notNull().default(0), // 0 bytes for FREE plan (no uploads)
+  timezone: text('timezone').notNull().default('-5'),
+  dateFormat: text('date_format').notNull().default('MM/DD/YYYY'), // User preferred date format
+  timeFormat: text('time_format').notNull().default('12h'), // '12h' or '24h'
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -53,26 +56,54 @@ export const portfolios = pgTable('portfolios', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-// Trades table
+// Main trades table - represents a complete trading position
 export const trades = pgTable('trades', {
   id: uuid('id').defaultRandom().primaryKey(),
   portfolioId: uuid('portfolio_id').notNull().references(() => portfolios.id, { onDelete: 'cascade' }),
-  symbol: text('symbol').notNull(), // e.g., AAPL, EURUSD
-  type: tradeTypeEnum('type').notNull(),
-  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
-  entryPrice: decimal('entry_price', { precision: 15, scale: 8 }).notNull(),
-  exitPrice: decimal('exit_price', { precision: 15, scale: 8 }),
+  symbol: text('symbol').notNull(), // e.g., AAPL, EURUSD, BTCUSDT
+  type: tradeTypeEnum('type').notNull(), // BUY or SELL
+  initialQuantity: decimal('initial_quantity', { precision: 15, scale: 8 }).notNull(), // Original position size
+  currentQuantity: decimal('current_quantity', { precision: 15, scale: 8 }).notNull(), // Remaining position size
+  averageEntryPrice: decimal('average_entry_price', { precision: 15, scale: 8 }), // Calculated from entries
+  averageExitPrice: decimal('average_exit_price', { precision: 15, scale: 8 }), // Calculated from exits
   stopLoss: decimal('stop_loss', { precision: 15, scale: 8 }),
-  takeProfit: decimal('take_profit', { precision: 15, scale: 8 }),
   status: tradeStatusEnum('status').notNull().default('PENDING'),
-  pnl: decimal('pnl', { precision: 15, scale: 2 }),
-  fees: decimal('fees', { precision: 15, scale: 2 }).default('0'),
+  realizedPnl: decimal('realized_pnl', { precision: 15, scale: 2 }).default('0'), // From closed portions
+  unrealizedPnl: decimal('unrealized_pnl', { precision: 15, scale: 2 }).default('0'), // From open portions
+  totalFees: decimal('total_fees', { precision: 15, scale: 2 }).default('0'), // Sum of all entry/exit fees
   notes: text('notes'),
   tags: text('tags'), // JSON array of tags
-  entryTime: timestamp('entry_time').notNull(),
-  exitTime: timestamp('exit_time'),
+  openTime: timestamp('open_time').notNull(), // When first entry was made
+  closeTime: timestamp('close_time'), // When last portion was closed
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Trade entries table - multiple entries for a single trade (scaling in/out)
+export const tradeEntries = pgTable('trade_entries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  type: text('type').notNull(), // 'ENTRY' or 'EXIT'
+  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
+  price: decimal('price', { precision: 15, scale: 8 }).notNull(),
+  fees: decimal('fees', { precision: 15, scale: 2 }).default('0'),
+  pnl: decimal('pnl', { precision: 15, scale: 2 }), // Only for EXIT entries
+  executionTime: timestamp('execution_time').notNull(),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Take profit levels table - multiple TP levels for advanced trading
+export const takeProfitLevels = pgTable('take_profit_levels', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  level: integer('level').notNull(), // TP1, TP2, TP3, etc.
+  price: decimal('price', { precision: 15, scale: 8 }).notNull(),
+  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(), // Portion to close at this level
+  isHit: boolean('is_hit').notNull().default(false),
+  hitTime: timestamp('hit_time'),
+  actualPrice: decimal('actual_price', { precision: 15, scale: 8 }), // Actual execution price if hit
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 // Trade psychology/emotion tracking
@@ -172,6 +203,22 @@ export const tradesRelations = relations(trades, ({ one, many }) => ({
   }),
   psychology: one(tradePsychology),
   files: many(files),
+  entries: many(tradeEntries),
+  takeProfitLevels: many(takeProfitLevels),
+}));
+
+export const tradeEntriesRelations = relations(tradeEntries, ({ one }) => ({
+  trade: one(trades, {
+    fields: [tradeEntries.tradeId],
+    references: [trades.id],
+  }),
+}));
+
+export const takeProfitLevelsRelations = relations(takeProfitLevels, ({ one }) => ({
+  trade: one(trades, {
+    fields: [takeProfitLevels.tradeId],
+    references: [trades.id],
+  }),
 }));
 
 export const tradePsychologyRelations = relations(tradePsychology, ({ one }) => ({
@@ -230,6 +277,10 @@ export type Portfolio = typeof portfolios.$inferSelect;
 export type NewPortfolio = typeof portfolios.$inferInsert;
 export type Trade = typeof trades.$inferSelect;
 export type NewTrade = typeof trades.$inferInsert;
+export type TradeEntry = typeof tradeEntries.$inferSelect;
+export type NewTradeEntry = typeof tradeEntries.$inferInsert;
+export type TakeProfitLevel = typeof takeProfitLevels.$inferSelect;
+export type NewTakeProfitLevel = typeof takeProfitLevels.$inferInsert;
 export type TradePsychology = typeof tradePsychology.$inferSelect;
 export type NewTradePsychology = typeof tradePsychology.$inferInsert;
 export type File = typeof files.$inferSelect;
