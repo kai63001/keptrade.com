@@ -376,5 +376,111 @@
       "terms": "เงื่อนไขการให้บริการ",
       "cookies": "นโยบายคุกกี้"
     }
+  },
+  "trades": {
+    "addTrade": "เพิ่มการเทรด",
+    "modal": {
+      "title": "เพิ่มการเทรดใหม่",
+      "tabs": {
+        "basic": "ข้อมูลพื้นฐาน",
+        "entries": "รายการเข้าสู่ตำแหน่ง",
+        "targets": "เป้าหมาย",
+        "psychology": "จิตวิทยา",
+        "journal": "บันทึก"
+      },
+      "basic": {
+        "symbol": "สัญลักษณ์",
+        "symbolPlaceholder": "ค้นหาสัญลักษณ์ (เช่น EURUSD, AAPL)",
+        "portfolio": "พอร์ตโฟลิโอ",
+        "portfolioPlaceholder": "เลือกพอร์ตโฟลิโอ",
+        "tradeType": "ประเภทการเทรด",
+        "long": "Long",
+        "short": "Short",
+        "fee": "ค่าธรรมเนียม (ไม่บังคับ)",
+        "feePlaceholder": "ป้อนจำนวนค่าธรรมเนียม",
+        "stopLoss": "Stop Loss",
+        "stopLossPrice": "ราคา Stop Loss",
+        "stopLossDateTime": "วันที่และเวลา Stop Loss"
+      },
+      "entries": {
+        "title": "รายการเข้าสู่ตำแหน่ง",
+        "addEntry": "เพิ่มรายการ",
+        "removeEntry": "ลบรายการ",
+        "price": "ราคาเข้า",
+        "amount": "จำนวน",
+        "dateTime": "วันที่และเวลา",
+        "status": "สถานะ",
+        "filled": "เติมเต็มแล้ว",
+        "pending": "รอดำเนินการ",
+        "cancelled": "ยกเลิกแล้ว"
+      },
+      "targets": {
+        "title": "เป้าหมาย Take Profit",
+        "addTarget": "เพิ่มเป้าหมาย",
+        "removeTarget": "ลบเป้าหมาย",
+        "price": "ราคาเป้าหมาย",
+        "amount": "จำนวน",
+        "dateTime": "วันที่และเวลา"
+      },
+      "manualClose": {
+        "title": "ปิดตำแหน่งด้วยตนเอง",
+        "price": "ราคาปิด",
+        "amount": "จำนวนปิด",
+        "dateTime": "วันที่และเวลาปิด",
+        "reason": "เหตุผลการปิด",
+        "reasonPlaceholder": "ทำไมคุณถึงปิดตำแหน่งนี้?"
+      },
+      "psychology": {
+        "title": "การติดตามอารมณ์",
+        "confidence": "ระดับความมั่นใจ",
+        "confidencePlaceholder": "คุณมั่นใจแค่ไหน? (1-10)",
+        "emotion": "อารมณ์หลัก",
+        "emotionPlaceholder": "เลือกอารมณ์",
+        "emotions": {
+          "confident": "มั่นใจ",
+          "fearful": "กลัว",
+          "greedy": "โลภ",
+          "patient": "อดทน",
+          "impulsive": "หุนหันพลันแล่น",
+          "calm": "สงบ",
+          "anxious": "วิตกกังวล",
+          "excited": "ตื่นเต้น"
+        },
+        "stress": "ระดับความเครียด",
+        "stressPlaceholder": "ระดับความเครียด (1-10)",
+        "market": "สภาวะตลาด",
+        "marketPlaceholder": "คุณรู้สึกว่าตลาดเป็นอย่างไร?",
+        "marketConditions": {
+          "bullish": "ขาขึ้น",
+          "bearish": "ขาลง",
+          "sideways": "ข้างเคียง",
+          "volatile": "ผันผวน",
+          "calm": "สงบ"
+        }
+      },
+      "journal": {
+        "title": "บันทึกการเทรดและหมายเหตุ",
+        "strategy": "กลยุทธ์ที่ใช้",
+        "strategyPlaceholder": "คุณใช้กลยุทธ์อะไร?",
+        "notes": "หมายเหตุการเทรด",
+        "notesPlaceholder": "หมายเหตุเพิ่มเติมเกี่ยวกับการเทรดนี้...",
+        "images": "อัปโลดรูปภาพ",
+        "uploadImages": "คลิกเพื่ออัปโลดหรือลากรูปภาพมาที่นี่",
+        "supportedFormats": "รองรับ JPG, PNG, GIF สูงสุด 10MB ต่อไฟล์"
+      },
+      "dateTime": {
+        "selectDateTime": "เลือกวันที่และเวลา",
+        "date": "วันที่",
+        "time": "เวลา",
+        "setPending": "ตั้งเป็นรอดำเนินการ",
+        "confirm": "ยืนยัน",
+        "cancel": "ยกเลิก"
+      },
+      "buttons": {
+        "cancel": "ยกเลิก",
+        "save": "บันทึกการเทรด",
+        "saving": "กำลังบันทึก..."
+      }
+    }
   }
 }

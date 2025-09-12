@@ -375,5 +375,111 @@
       "terms": "Terms of Service",
       "cookies": "Cookie Policy"
     }
+  },
+  "trades": {
+    "addTrade": "Add Trade",
+    "modal": {
+      "title": "Add New Trade",
+      "tabs": {
+        "basic": "Basic Info",
+        "entries": "Entries",
+        "targets": "Targets",
+        "psychology": "Psychology",
+        "journal": "Journal"
+      },
+      "basic": {
+        "symbol": "Symbol",
+        "symbolPlaceholder": "Search symbol (e.g., EURUSD, AAPL)",
+        "portfolio": "Portfolio",
+        "portfolioPlaceholder": "Select portfolio",
+        "tradeType": "Trade Type",
+        "long": "Long",
+        "short": "Short",
+        "fee": "Fee (Optional)",
+        "feePlaceholder": "Enter fee amount",
+        "stopLoss": "Stop Loss",
+        "stopLossPrice": "Stop Loss Price",
+        "stopLossDateTime": "Stop Loss Date & Time"
+      },
+      "entries": {
+        "title": "Order Entries",
+        "addEntry": "Add Entry",
+        "removeEntry": "Remove Entry",
+        "price": "Entry Price",
+        "amount": "Amount",
+        "dateTime": "Date & Time",
+        "status": "Status",
+        "filled": "Filled",
+        "pending": "Pending",
+        "cancelled": "Cancelled"
+      },
+      "targets": {
+        "title": "Take Profit Targets",
+        "addTarget": "Add Target",
+        "removeTarget": "Remove Target",
+        "price": "Target Price",
+        "amount": "Amount",
+        "dateTime": "Date & Time"
+      },
+      "manualClose": {
+        "title": "Manual Close",
+        "price": "Close Price",
+        "amount": "Close Amount",
+        "dateTime": "Close Date & Time",
+        "reason": "Close Reason",
+        "reasonPlaceholder": "Why did you close this position?"
+      },
+      "psychology": {
+        "title": "Emotional Tracking",
+        "confidence": "Confidence Level",
+        "confidencePlaceholder": "How confident were you? (1-10)",
+        "emotion": "Primary Emotion",
+        "emotionPlaceholder": "Select emotion",
+        "emotions": {
+          "confident": "Confident",
+          "fearful": "Fearful",
+          "greedy": "Greedy",
+          "patient": "Patient",
+          "impulsive": "Impulsive",
+          "calm": "Calm",
+          "anxious": "Anxious",
+          "excited": "Excited"
+        },
+        "stress": "Stress Level",
+        "stressPlaceholder": "Stress level (1-10)",
+        "market": "Market Conditions",
+        "marketPlaceholder": "How did you perceive the market?",
+        "marketConditions": {
+          "bullish": "Bullish",
+          "bearish": "Bearish",
+          "sideways": "Sideways",
+          "volatile": "Volatile",
+          "calm": "Calm"
+        }
+      },
+      "journal": {
+        "title": "Trade Journal & Notes",
+        "strategy": "Strategy Used",
+        "strategyPlaceholder": "What strategy did you use?",
+        "notes": "Trade Notes",
+        "notesPlaceholder": "Any additional notes about this trade...",
+        "images": "Upload Images",
+        "uploadImages": "Click to upload or drag images here",
+        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each"
+      },
+      "dateTime": {
+        "selectDateTime": "Select Date & Time",
+        "date": "Date",
+        "time": "Time",
+        "setPending": "Set as Pending",
+        "confirm": "Confirm",
+        "cancel": "Cancel"
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "save": "Save Trade",
+        "saving": "Saving..."
+      }
+    }
   }
 }
