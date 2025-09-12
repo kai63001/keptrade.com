@@ -44,13 +44,6 @@ interface AddTradeModalProps {
   onSuccess?: () => void;
 }
 
-interface Entry {
-  id: string;
-  price: string;
-  amount: string;
-  datetime: Date | null;
-  isPending: boolean;
-}
 
 interface Target {
   id: string;
@@ -97,14 +90,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   
   // Basic trade info
   const [symbol, setSymbol] = React.useState('');
-  const [portfolio, setPortfolio] = React.useState('');
   const [tradeType, setTradeType] = React.useState('');
-  const [fee, setFee] = React.useState('');
-
-  // Multi-entry system
-  const [entries, setEntries] = React.useState<Entry[]>([
-    { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
-  ]);
+  const [entryPrice, setEntryPrice] = React.useState('');
+  const [quantity, setQuantity] = React.useState('');
+  const [executionTime, setExecutionTime] = React.useState<Date>(new Date());
 
   // Stop loss
   const [stopLoss, setStopLoss] = React.useState<StopLoss>({
@@ -139,31 +128,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [symbolOpen, setSymbolOpen] = React.useState(false);
   const [activeSection, setActiveSection] = React.useState('basic');
 
-  // Add new entry
-  const addEntry = () => {
-    const newEntry: Entry = {
-      id: Date.now().toString(),
-      price: '',
-      amount: '',
-      datetime: new Date(),
-      isPending: false
-    };
-    setEntries([...entries, newEntry]);
-  };
-
-  // Remove entry
-  const removeEntry = (id: string) => {
-    if (entries.length > 1) {
-      setEntries(entries.filter(entry => entry.id !== id));
-    }
-  };
-
-  // Update entry
-  const updateEntry = (id: string, field: keyof Entry, value: unknown) => {
-    setEntries(entries.map(entry => 
-      entry.id === id ? { ...entry, [field]: value } : entry
-    ));
-  };
 
   // Add new target
   const addTarget = () => {
@@ -246,22 +210,26 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       return;
     }
 
-    if (entries.length === 0 || !entries[0].price || !entries[0].amount) {
-      toast.error('At least one entry with price and amount is required');
+    if (!entryPrice || !quantity) {
+      toast.error('Entry price and quantity are required');
       return;
     }
 
     setIsSubmitting(true);
 
     try {
-      // Calculate total quantity from entries
-      const totalQuantity = entries.reduce((sum, entry) => {
-        return sum + (parseFloat(entry.amount) || 0);
-      }, 0);
+      // Use the direct values from the form
+      const totalQuantity = parseFloat(quantity);
 
-      // Use the first entry as the main entry price (could be enhanced to calculate weighted average)
-      const entryPrice = entries[0].price;
-      const executionTime = entries[0].datetime || new Date();
+      if (isNaN(totalQuantity) || totalQuantity <= 0) {
+        toast.error('Invalid quantity');
+        return;
+      }
+
+      if (isNaN(parseFloat(entryPrice)) || parseFloat(entryPrice) <= 0) {
+        toast.error('Invalid entry price');
+        return;
+      }
 
       // Prepare take profit levels from targets
       const takeProfits = targets
@@ -318,10 +286,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       
       // Reset form
       setSymbol('');
-      setPortfolio('');
       setTradeType('');
-      setFee('');
-      setEntries([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
+      setEntryPrice('');
+      setQuantity('');
+      setExecutionTime(new Date());
       setStopLoss({ price: '', datetime: new Date(), isPending: false });
       setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
       setManualCloses([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
@@ -384,7 +352,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           <div className="flex space-x-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
             {[
               { id: 'basic', label: 'Basic Info' },
-              { id: 'entries', label: 'Entries' },
               { id: 'targets', label: 'Targets & SL' },
               { id: 'psychology', label: 'Psychology' },
             ].map((section) => (
@@ -444,23 +411,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </Popover>
                 </div>
 
-                {/* Portfolio */}
-                <div className="space-y-2">
-                  <Label>Portfolio</Label>
-                  <Select value={portfolio} onValueChange={setPortfolio}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select portfolio" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ftmo">FTMO Challenge</SelectItem>
-                      <SelectItem value="personal">Personal Trading</SelectItem>
-                      <SelectItem value="demo">Demo Account</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
                 {/* Trade Type */}
                 <div className="space-y-2">
                   <Label>Type</Label>
@@ -474,147 +424,66 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
 
-                {/* Fee */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Entry Price */}
                 <div className="space-y-2">
-                  <Label>Fee (Optional)</Label>
+                  <Label>Entry Price</Label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
                     <Input
                       type="number"
-                      step="0.01"
-                      placeholder="0.00"
-                      value={fee}
-                      onChange={(e) => setFee(e.target.value)}
+                      step="0.00001"
+                      placeholder="0.00000"
+                      value={entryPrice}
+                      onChange={(e) => setEntryPrice(e.target.value)}
                       className="pl-10"
                     />
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
 
-          {/* Entries Section */}
-          {activeSection === 'entries' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">Trade Entries</h3>
-                <Button onClick={addEntry} size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Entry
-                </Button>
-              </div>
-
-              {entries.map((entry, index) => (
-                <div key={entry.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium">Entry {index + 1}</h4>
-                    {entries.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeEntry(entry.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="space-y-2">
-                      <Label>{t('entries.price')}</Label>
-                      <Input
-                        type="number"
-                        step="0.00001"
-                        placeholder="1.2345"
-                        value={entry.price}
-                        onChange={(e) => updateEntry(entry.id, 'price', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('entries.amount')}</Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        placeholder="1000"
-                        value={entry.amount}
-                        onChange={(e) => updateEntry(entry.id, 'amount', e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('entries.dateTime')}</Label>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        {!entry.isPending && (
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={cn(
-                                  "flex-1 justify-start text-left font-normal",
-                                  !entry.datetime && "text-muted-foreground"
-                                )}
-                              >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {entry.datetime ? format(entry.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                              <div className="p-3">
-                                <CalendarComponent
-                                  mode="single"
-                                  selected={entry.datetime || undefined}
-                                  onSelect={(date) => {
-                                    if (date) {
-                                      const currentDateTime = entry.datetime || new Date();
-                                      const newDateTime = new Date(date);
-                                      newDateTime.setHours(currentDateTime.getHours());
-                                      newDateTime.setMinutes(currentDateTime.getMinutes());
-                                      updateEntry(entry.id, 'datetime', newDateTime);
-                                    }
-                                  }}
-                                  initialFocus
-                                />
-                                <div className="border-t pt-3 mt-3">
-                                  <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
-                                  <div className="flex gap-2 mt-2">
-                                    <Input
-                                      type="time"
-                                      value={entry.datetime ? format(entry.datetime, "HH:mm") : "09:00"}
-                                      onChange={(e) => {
-                                        const [hours, minutes] = e.target.value.split(':').map(Number);
-                                        const newDateTime = new Date(entry.datetime || new Date());
-                                        newDateTime.setHours(hours);
-                                        newDateTime.setMinutes(minutes);
-                                        updateEntry(entry.id, 'datetime', newDateTime);
-                                      }}
-                                      className="flex-1"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        )}
-                        <Button
-                          variant={entry.isPending ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => updateEntry(entry.id, 'isPending', !entry.isPending)}
-                          className="flex-shrink-0 whitespace-nowrap"
-                        >
-                          <Clock className="h-4 w-4 mr-2" />
-                          {entry.isPending ? t('entries.pending') : t('dateTime.setPending')}
-                        </Button>
-                      </div>
-                      {entry.isPending && (
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
-                      )}
-                    </div>
-                  </div>
+                {/* Quantity */}
+                <div className="space-y-2">
+                  <Label>Quantity</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    placeholder="1.00"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                  />
                 </div>
-              ))}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Execution Time</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !executionTime && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {executionTime ? format(executionTime, "PPP p") : <span>Pick a date and time</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <CalendarComponent
+                      mode="single"
+                      selected={executionTime}
+                      onSelect={(date) => date && setExecutionTime(date)}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
           )}
+
 
           {/* Targets & Stop Loss Section */}
           {activeSection === 'targets' && (
