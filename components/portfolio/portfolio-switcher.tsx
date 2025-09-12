@@ -83,9 +83,9 @@ export function PortfolioSwitcher() {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" className="gap-2 min-w-40 justify-between">
             <div className="text-left">
-              <div className="text-sm font-medium">{activePortfolio.name}</div>
+              <div className="text-sm font-medium">{activePortfolio?.name}</div>
               <div className="text-xs text-muted-foreground">
-                {formatBalance(activePortfolio.balance, activePortfolio.currency)} {activePortfolio.accountType}
+                {formatBalance(activePortfolio?.balance, activePortfolio?.currency)} {activePortfolio?.accountType}
               </div>
             </div>
             <ChevronDown className="h-4 w-4" />

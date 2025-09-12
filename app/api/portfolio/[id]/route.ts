@@ -73,7 +73,7 @@ export async function PUT(
       return Response.json({ error: 'Portfolio name cannot be empty' }, { status: 400 });
     }
 
-    if (accountType !== undefined && !['DEMO', 'LIVE'].includes(accountType)) {
+    if (accountType !== undefined && !['DEMO', 'LIVE', 'FUNDED_ACCOUNT'].includes(accountType)) {
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 

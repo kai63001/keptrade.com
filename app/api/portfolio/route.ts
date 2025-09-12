@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Portfolio name is required' }, { status: 400 });
     }
 
-    if (!accountType || !['DEMO', 'LIVE'].includes(accountType)) {
+    if (!accountType || !['DEMO', 'LIVE', 'FUNDED_ACCOUNT'].includes(accountType)) {
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 

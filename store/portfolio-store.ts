@@ -17,11 +17,11 @@ interface PortfolioState {
 
   // Async Actions
   fetchPortfolios: () => Promise<void>;
-  switchPortfolio: (portfolioId: number) => Promise<void>;
+  switchPortfolio: (portfolioId: string) => Promise<void>;
   createPortfolio: (portfolioData: {
     name: string;
     description?: string;
-    accountType: 'DEMO' | 'LIVE';
+    accountType: 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT';
     balance: string;
     currency: string;
   }) => Promise<Portfolio>;

@@ -38,7 +38,7 @@ export function PortfolioModal({
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    accountType: 'DEMO' as 'DEMO' | 'LIVE',
+    accountType: 'DEMO' as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT',
     balance: '10000.00',
     currency: 'USD'
   });
@@ -159,7 +159,7 @@ export function PortfolioModal({
             <Label className="text-sm font-medium">Account Type *</Label>
             <Select
               value={formData.accountType}
-              onValueChange={(value) => handleInputChange('accountType', value as 'DEMO' | 'LIVE')}
+              onValueChange={(value) => handleInputChange('accountType', value as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT')}
               disabled={isSubmitting}
             >
               <SelectTrigger>
@@ -181,6 +181,15 @@ export function PortfolioModal({
                     <div>
                       <div className="font-medium">Live Account</div>
                       <div className="text-xs text-muted-foreground">Trade with real money</div>
+                    </div>
+                  </div>
+                </SelectItem>
+                <SelectItem value="FUNDED_ACCOUNT">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-purple-500" />
+                    <div>
+                      <div className="font-medium">Funded Account</div>
+                      <div className="text-xs text-muted-foreground">Prop firm or institutional funding</div>
                     </div>
                   </div>
                 </SelectItem>
