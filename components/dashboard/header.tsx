@@ -1,18 +1,20 @@
 'use client';
 
 import * as React from 'react';
-import { Search, Bell, Moon, Sun } from 'lucide-react';
+import { Search, Bell, Moon, Sun, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { PortfolioSwitcher } from '@/components/portfolio/portfolio-switcher';
+import { AddTradeModal } from '@/components/trades/add-trade-modal';
 
 export function Header() {
   const { theme, setTheme } = useTheme();
   const t = useTranslations('dashboard');
   const [mounted, setMounted] = React.useState(false);
+  const [isAddTradeOpen, setIsAddTradeOpen] = React.useState(false);
 
   // Only show the theme toggle after mounting to avoid hydration mismatch
   React.useEffect(() => {
@@ -40,6 +42,15 @@ export function Header() {
 
         {/* Actions */}
         <div className="flex items-center space-x-4">
+          {/* Add Trade Button */}
+          <Button
+            onClick={() => setIsAddTradeOpen(true)}
+            className="bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-black"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Trade
+          </Button>
+
           {/* Language Switcher */}
           <LanguageSwitcher />
 
@@ -65,6 +76,12 @@ export function Header() {
           </Button>
         </div>
       </div>
+
+      {/* Add Trade Modal */}
+      <AddTradeModal 
+        open={isAddTradeOpen} 
+        onOpenChange={setIsAddTradeOpen}
+      />
     </header>
   );
 }

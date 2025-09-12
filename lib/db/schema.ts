@@ -106,17 +106,45 @@ export const takeProfitLevels = pgTable('take_profit_levels', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
-// Trade psychology/emotion tracking
+// Trade psychology/emotion tracking - Enhanced
 export const tradePsychology = pgTable('trade_psychology', {
   id: uuid('id').defaultRandom().primaryKey(),
   tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
-  emotionBefore: text('emotion_before'), // CONFIDENT, FEARFUL, GREEDY, etc.
+  emotionBefore: text('emotion_before'), // confident, anxious, excited, fearful, greedy, patient, etc.
   emotionAfter: text('emotion_after'),
   confidenceLevel: integer('confidence_level'), // 1-10 scale
   wasPlanned: boolean('was_planned').notNull().default(true),
   followedRules: boolean('followed_rules').notNull().default(true),
-  marketCondition: text('market_condition'), // TRENDING, RANGING, VOLATILE
+  marketCondition: text('market_condition'), // trending, ranging, volatile, calm
+  strategy: text('strategy'), // breakout, scalping, swing_trading, etc.
   sessionNotes: text('session_notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// Trading journal entries - Enhanced for comprehensive journaling
+export const tradeJournal = pgTable('trade_journal', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  journalEntry: text('journal_entry'), // Detailed analysis
+  quickNotes: text('quick_notes'), // Brief notes
+  lessonsLearned: text('lessons_learned'), // What was learned from this trade
+  whatWentWell: text('what_went_well'), // Positive aspects
+  whatToImprove: text('what_to_improve'), // Areas for improvement
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Manual close records - for partial manual exits
+export const manualCloses = pgTable('manual_closes', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  price: decimal('price', { precision: 15, scale: 8 }).notNull(),
+  quantity: decimal('quantity', { precision: 15, scale: 8 }).notNull(),
+  pnl: decimal('pnl', { precision: 15, scale: 2 }),
+  fees: decimal('fees', { precision: 15, scale: 2 }).default('0'),
+  executionTime: timestamp('execution_time').notNull(),
+  reason: text('reason'), // Why was it manually closed
+  notes: text('notes'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -202,9 +230,11 @@ export const tradesRelations = relations(trades, ({ one, many }) => ({
     references: [portfolios.id],
   }),
   psychology: one(tradePsychology),
+  journal: one(tradeJournal),
   files: many(files),
   entries: many(tradeEntries),
   takeProfitLevels: many(takeProfitLevels),
+  manualCloses: many(manualCloses),
 }));
 
 export const tradeEntriesRelations = relations(tradeEntries, ({ one }) => ({
@@ -224,6 +254,20 @@ export const takeProfitLevelsRelations = relations(takeProfitLevels, ({ one }) =
 export const tradePsychologyRelations = relations(tradePsychology, ({ one }) => ({
   trade: one(trades, {
     fields: [tradePsychology.tradeId],
+    references: [trades.id],
+  }),
+}));
+
+export const tradeJournalRelations = relations(tradeJournal, ({ one }) => ({
+  trade: one(trades, {
+    fields: [tradeJournal.tradeId],
+    references: [trades.id],
+  }),
+}));
+
+export const manualClosesRelations = relations(manualCloses, ({ one }) => ({
+  trade: one(trades, {
+    fields: [manualCloses.tradeId],
     references: [trades.id],
   }),
 }));
@@ -283,6 +327,10 @@ export type TakeProfitLevel = typeof takeProfitLevels.$inferSelect;
 export type NewTakeProfitLevel = typeof takeProfitLevels.$inferInsert;
 export type TradePsychology = typeof tradePsychology.$inferSelect;
 export type NewTradePsychology = typeof tradePsychology.$inferInsert;
+export type TradeJournal = typeof tradeJournal.$inferSelect;
+export type NewTradeJournal = typeof tradeJournal.$inferInsert;
+export type ManualClose = typeof manualCloses.$inferSelect;
+export type NewManualClose = typeof manualCloses.$inferInsert;
 export type File = typeof files.$inferSelect;
 export type NewFile = typeof files.$inferInsert;
 export type JournalEntry = typeof journalEntries.$inferSelect;

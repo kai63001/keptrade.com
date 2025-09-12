@@ -1,0 +1,793 @@
+'use client';
+
+import * as React from 'react';
+import { format } from 'date-fns';
+import { Calendar, CalendarIcon, Plus, Trash2, Upload, Clock, DollarSign } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from '@/components/ui/command';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+
+interface AddTradeModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+interface Entry {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: Date | null;
+  isPending: boolean;
+}
+
+interface Target {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: Date | null;
+}
+
+interface StopLoss {
+  price: string;
+  datetime: Date | null;
+}
+
+interface ManualClose {
+  price: string;
+  amount: string;
+  datetime: Date | null;
+}
+
+// Popular trading symbols
+const POPULAR_SYMBOLS = [
+  'EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD',
+  'AAPL', 'GOOGL', 'MSFT', 'AMZN', 'TSLA', 'NVDA', 'META',
+  'BTCUSDT', 'ETHUSDT', 'ADAUSDT', 'DOTUSDT', 'LINKUSDT', 'XRPUSDT'
+];
+
+// Emotional states for tracking
+const EMOTIONAL_STATES = [
+  'Confident', 'Anxious', 'Excited', 'Fearful', 'Greedy', 'Patient', 'Impulsive', 'Calm', 'Stressed', 'Focused'
+];
+
+export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
+  // Basic trade info
+  const [symbol, setSymbol] = React.useState('');
+  const [portfolio, setPortfolio] = React.useState('');
+  const [tradeType, setTradeType] = React.useState('');
+  const [fee, setFee] = React.useState('');
+
+  // Multi-entry system
+  const [entries, setEntries] = React.useState<Entry[]>([
+    { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
+  ]);
+
+  // Stop loss
+  const [stopLoss, setStopLoss] = React.useState<StopLoss>({
+    price: '',
+    datetime: new Date()
+  });
+
+  // Multi-target system
+  const [targets, setTargets] = React.useState<Target[]>([
+    { id: '1', price: '', amount: '', datetime: new Date() }
+  ]);
+
+  // Manual close
+  const [manualClose, setManualClose] = React.useState<ManualClose>({
+    price: '',
+    amount: '',
+    datetime: new Date()
+  });
+
+  // Journal and emotional tracking
+  const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
+  const [journal, setJournal] = React.useState('');
+  const [notes, setNotes] = React.useState('');
+  const [strategy, setStrategy] = React.useState('');
+  const [emotionBefore, setEmotionBefore] = React.useState('');
+  const [emotionAfter, setEmotionAfter] = React.useState('');
+  const [confidenceLevel, setConfidenceLevel] = React.useState('5');
+  const [wasPlanned, setWasPlanned] = React.useState('true');
+  const [followedRules, setFollowedRules] = React.useState('true');
+  const [marketCondition, setMarketCondition] = React.useState('');
+
+  // UI states
+  const [symbolOpen, setSymbolOpen] = React.useState(false);
+  const [activeSection, setActiveSection] = React.useState('basic');
+
+  // Add new entry
+  const addEntry = () => {
+    const newEntry: Entry = {
+      id: Date.now().toString(),
+      price: '',
+      amount: '',
+      datetime: new Date(),
+      isPending: false
+    };
+    setEntries([...entries, newEntry]);
+  };
+
+  // Remove entry
+  const removeEntry = (id: string) => {
+    if (entries.length > 1) {
+      setEntries(entries.filter(entry => entry.id !== id));
+    }
+  };
+
+  // Update entry
+  const updateEntry = (id: string, field: keyof Entry, value: unknown) => {
+    setEntries(entries.map(entry => 
+      entry.id === id ? { ...entry, [field]: value } : entry
+    ));
+  };
+
+  // Add new target
+  const addTarget = () => {
+    const newTarget: Target = {
+      id: Date.now().toString(),
+      price: '',
+      amount: '',
+      datetime: new Date()
+    };
+    setTargets([...targets, newTarget]);
+  };
+
+  // Remove target
+  const removeTarget = (id: string) => {
+    if (targets.length > 1) {
+      setTargets(targets.filter(target => target.id !== id));
+    }
+  };
+
+  // Update target
+  const updateTarget = (id: string, field: keyof Target, value: unknown) => {
+    setTargets(targets.map(target => 
+      target.id === id ? { ...target, [field]: value } : target
+    ));
+  };
+
+  // Handle image upload
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setUploadedImages([...uploadedImages, ...files]);
+  };
+
+  // Remove uploaded image
+  const removeImage = (index: number) => {
+    setUploadedImages(uploadedImages.filter((_, i) => i !== index));
+  };
+
+  // Handle form submission
+  const handleSubmit = () => {
+    // TODO: Implement trade creation logic
+    console.log('Creating trade with data:', {
+      symbol,
+      portfolio,
+      tradeType,
+      fee,
+      entries,
+      stopLoss,
+      targets,
+      manualClose,
+      journal,
+      notes,
+      strategy,
+      emotionBefore,
+      emotionAfter,
+      confidenceLevel,
+      wasPlanned,
+      followedRules,
+      marketCondition,
+      uploadedImages
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl max-h-[90vh] w-full overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Add New Trade</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Section Navigation */}
+          <div className="flex space-x-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
+            {[
+              { id: 'basic', label: 'Basic Info' },
+              { id: 'entries', label: 'Entries' },
+              { id: 'targets', label: 'Targets & SL' },
+              { id: 'psychology', label: 'Psychology' },
+            ].map((section) => (
+              <button
+                key={section.id}
+                onClick={() => setActiveSection(section.id)}
+                className={cn(
+                  'flex-1 py-2 px-3 text-sm font-medium rounded-md transition-all',
+                  activeSection === section.id
+                    ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                )}
+              >
+                {section.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Basic Info Section */}
+          {activeSection === 'basic' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                {/* Symbol Search */}
+                <div className="space-y-2">
+                  <Label>Symbol</Label>
+                  <Popover open={symbolOpen} onOpenChange={setSymbolOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={symbolOpen}
+                        className="w-full justify-between"
+                      >
+                        {symbol || "Search symbol..."}
+                        <CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command>
+                        <CommandInput placeholder="Search symbols..." />
+                        <CommandEmpty>No symbols found.</CommandEmpty>
+                        <CommandGroup>
+                          {POPULAR_SYMBOLS.map((sym) => (
+                            <CommandItem
+                              key={sym}
+                              onSelect={() => {
+                                setSymbol(sym);
+                                setSymbolOpen(false);
+                              }}
+                            >
+                              {sym}
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* Portfolio */}
+                <div className="space-y-2">
+                  <Label>Portfolio</Label>
+                  <Select value={portfolio} onValueChange={setPortfolio}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select portfolio" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ftmo">FTMO Challenge</SelectItem>
+                      <SelectItem value="personal">Personal Trading</SelectItem>
+                      <SelectItem value="demo">Demo Account</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                {/* Trade Type */}
+                <div className="space-y-2">
+                  <Label>Type</Label>
+                  <Select value={tradeType} onValueChange={setTradeType}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="BUY">Long (Buy)</SelectItem>
+                      <SelectItem value="SELL">Short (Sell)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Fee */}
+                <div className="space-y-2">
+                  <Label>Fee (Optional)</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={fee}
+                      onChange={(e) => setFee(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Entries Section */}
+          {activeSection === 'entries' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold">Trade Entries</h3>
+                <Button onClick={addEntry} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Entry
+                </Button>
+              </div>
+
+              {entries.map((entry, index) => (
+                <div key={entry.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium">Entry {index + 1}</h4>
+                    {entries.length > 1 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeEntry(entry.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-2">
+                      <Label>Price</Label>
+                      <Input
+                        type="number"
+                        step="0.00001"
+                        placeholder="1.2345"
+                        value={entry.price}
+                        onChange={(e) => updateEntry(entry.id, 'price', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Amount</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="1000"
+                        value={entry.amount}
+                        onChange={(e) => updateEntry(entry.id, 'amount', e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date & Time</Label>
+                      <div className="flex space-x-2">
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn(
+                                "flex-1 justify-start text-left font-normal",
+                                !entry.datetime && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {entry.datetime ? format(entry.datetime, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <CalendarComponent
+                              mode="single"
+                              selected={entry.datetime || undefined}
+                              onSelect={(date) => updateEntry(entry.id, 'datetime', date)}
+                              initialFocus
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <Button
+                          variant={entry.isPending ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => updateEntry(entry.id, 'isPending', !entry.isPending)}
+                        >
+                          <Clock className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      {entry.isPending && (
+                        <p className="text-xs text-neutral-500">Pending order</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Targets & Stop Loss Section */}
+          {activeSection === 'targets' && (
+            <div className="space-y-6">
+              {/* Stop Loss */}
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Stop Loss</h3>
+                <div className="p-4 border border-red-200 dark:border-red-800 rounded-lg">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>Price</Label>
+                      <Input
+                        type="number"
+                        step="0.00001"
+                        placeholder="1.2000"
+                        value={stopLoss.price}
+                        onChange={(e) => setStopLoss({...stopLoss, price: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date & Time</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal",
+                              !stopLoss.datetime && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {stopLoss.datetime ? format(stopLoss.datetime, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <CalendarComponent
+                            mode="single"
+                            selected={stopLoss.datetime || undefined}
+                            onSelect={(date) => setStopLoss({...stopLoss, datetime: date || null})}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Take Profit Targets */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Take Profit Targets</h3>
+                  <Button onClick={addTarget} size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Target
+                  </Button>
+                </div>
+
+                {targets.map((target, index) => (
+                  <div key={target.id} className="p-4 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-medium">TP {index + 1}</h4>
+                      {targets.length > 1 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeTarget(target.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-2">
+                        <Label>Price</Label>
+                        <Input
+                          type="number"
+                          step="0.00001"
+                          placeholder="1.2700"
+                          value={target.price}
+                          onChange={(e) => updateTarget(target.id, 'price', e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Amount</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="500"
+                          value={target.amount}
+                          onChange={(e) => updateTarget(target.id, 'amount', e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Date & Time</Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !target.datetime && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {target.datetime ? format(target.datetime, "PPP") : <span>Pick a date</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <CalendarComponent
+                              mode="single"
+                              selected={target.datetime || undefined}
+                              onSelect={(date) => updateTarget(target.id, 'datetime', date || null)}
+                              initialFocus
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Manual Close */}
+              <div className="space-y-3">
+                <h3 className="text-lg font-semibold">Manual Close</h3>
+                <div className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-2">
+                      <Label>Price</Label>
+                      <Input
+                        type="number"
+                        step="0.00001"
+                        placeholder="1.2500"
+                        value={manualClose.price}
+                        onChange={(e) => setManualClose({...manualClose, price: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Amount</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        placeholder="1000"
+                        value={manualClose.amount}
+                        onChange={(e) => setManualClose({...manualClose, amount: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Date & Time</Label>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full justify-start text-left font-normal",
+                              !manualClose.datetime && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {manualClose.datetime ? format(manualClose.datetime, "PPP") : <span>Pick a date</span>}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <CalendarComponent
+                            mode="single"
+                            selected={manualClose.datetime || undefined}
+                            onSelect={(date) => setManualClose({...manualClose, datetime: date || null})}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Psychology Section */}
+          {activeSection === 'psychology' && (
+            <div className="space-y-6">
+              {/* Image Upload */}
+              <div className="space-y-3">
+                <Label>Upload Images</Label>
+                <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6">
+                  <div className="text-center">
+                    <Upload className="mx-auto h-12 w-12 text-neutral-400" />
+                    <div className="mt-4">
+                      <label htmlFor="file-upload" className="cursor-pointer">
+                        <span className="mt-2 block text-sm font-medium text-neutral-900 dark:text-white">
+                          Click to upload screenshots
+                        </span>
+                        <input
+                          id="file-upload"
+                          name="file-upload"
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={handleImageUpload}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                {uploadedImages.length > 0 && (
+                  <div className="grid grid-cols-3 gap-3">
+                    {uploadedImages.map((file, index) => (
+                      <div key={index} className="relative">
+                        <img
+                          src={URL.createObjectURL(file)}
+                          alt={`Upload ${index + 1}`}
+                          className="w-full h-24 object-cover rounded-lg"
+                        />
+                        <button
+                          onClick={() => removeImage(index)}
+                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Journal & Notes */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Journal</Label>
+                  <Textarea
+                    placeholder="Detailed trade analysis..."
+                    value={journal}
+                    onChange={(e) => setJournal(e.target.value)}
+                    rows={4}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Notes</Label>
+                  <Textarea
+                    placeholder="Quick notes..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={4}
+                  />
+                </div>
+              </div>
+
+              {/* Strategy */}
+              <div className="space-y-2">
+                <Label>Strategy</Label>
+                <Input
+                  placeholder="e.g., Breakout, Scalping, Swing Trading"
+                  value={strategy}
+                  onChange={(e) => setStrategy(e.target.value)}
+                />
+              </div>
+
+              {/* Emotional Tracking */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold">Emotional Tracking</h3>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Emotion Before Trade</Label>
+                    <Select value={emotionBefore} onValueChange={setEmotionBefore}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select emotion" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EMOTIONAL_STATES.map((emotion) => (
+                          <SelectItem key={emotion} value={emotion.toLowerCase()}>
+                            {emotion}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Emotion After Trade</Label>
+                    <Select value={emotionAfter} onValueChange={setEmotionAfter}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select emotion" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EMOTIONAL_STATES.map((emotion) => (
+                          <SelectItem key={emotion} value={emotion.toLowerCase()}>
+                            {emotion}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Confidence Level (1-10)</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="10"
+                    value={confidenceLevel}
+                    onChange={(e) => setConfidenceLevel(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Was Planned?</Label>
+                    <Select value={wasPlanned} onValueChange={setWasPlanned}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="true">Yes</SelectItem>
+                        <SelectItem value="false">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Followed Rules?</Label>
+                    <Select value={followedRules} onValueChange={setFollowedRules}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="true">Yes</SelectItem>
+                        <SelectItem value="false">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Market Condition</Label>
+                  <Select value={marketCondition} onValueChange={setMarketCondition}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select condition" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="trending">Trending</SelectItem>
+                      <SelectItem value="ranging">Ranging</SelectItem>
+                      <SelectItem value="volatile">Volatile</SelectItem>
+                      <SelectItem value="calm">Calm</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex items-center justify-end space-x-3 pt-6 border-t border-neutral-200 dark:border-neutral-700">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit}>
+              Create Trade
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

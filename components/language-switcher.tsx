@@ -31,9 +31,13 @@ export function LanguageSwitcher() {
   const currentLanguage = languages.find(lang => lang.code === locale);
 
   const switchLocale = (newLocale: string) => {
-    // Remove current locale from pathname and add new locale
+    // Remove current locale from pathname
     const pathWithoutLocale = pathname.replace(`/${locale}`, '') || '/';
+    
+    // Create new path with new locale
     const newPath = `/${newLocale}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`;
+    
+    console.log('Switching from', pathname, 'to', newPath);
     router.push(newPath);
   };
 

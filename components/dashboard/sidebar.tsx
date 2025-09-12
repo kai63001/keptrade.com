@@ -71,7 +71,7 @@ export function Sidebar() {
 
   return (
     <div className={cn(
-      'flex flex-col bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300',
+      'flex flex-col h-full bg-white dark:bg-neutral-900 border-r border-neutral-200 dark:border-neutral-800 transition-all duration-300',
       collapsed ? 'w-16' : 'w-64'
     )}>
       {/* Header */}
