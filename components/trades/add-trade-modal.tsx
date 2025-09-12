@@ -35,10 +35,13 @@ import {
 } from '@/components/ui/command';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { useActivePortfolio } from '@/store/portfolio-store';
+import { toast } from 'sonner';
 
 interface AddTradeModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 interface Entry {
@@ -83,8 +86,15 @@ const EMOTIONAL_STATES = [
   'Confident', 'Anxious', 'Excited', 'Fearful', 'Greedy', 'Patient', 'Impulsive', 'Calm', 'Stressed', 'Focused'
 ];
 
-export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
+export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
+  
+  // Portfolio integration
+  const activePortfolio = useActivePortfolio();
+  
+  // Loading state
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  
   // Basic trade info
   const [symbol, setSymbol] = React.useState('');
   const [portfolio, setPortfolio] = React.useState('');
@@ -219,29 +229,122 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
   };
 
   // Handle form submission
-  const handleSubmit = () => {
-    // TODO: Implement trade creation logic
-    console.log('Creating trade with data:', {
-      symbol,
-      portfolio,
-      tradeType,
-      fee,
-      entries,
-      stopLoss,
-      targets,
-      manualCloses,
-      journal,
-      notes,
-      strategy,
-      emotionBefore,
-      emotionAfter,
-      confidenceLevel,
-      wasPlanned,
-      followedRules,
-      marketCondition,
-      uploadedImages
-    });
-    onOpenChange(false);
+  const handleSubmit = async () => {
+    if (!activePortfolio) {
+      toast.error('No active portfolio selected');
+      return;
+    }
+
+    // Validation
+    if (!symbol.trim()) {
+      toast.error('Symbol is required');
+      return;
+    }
+
+    if (!tradeType) {
+      toast.error('Trade type is required');
+      return;
+    }
+
+    if (entries.length === 0 || !entries[0].price || !entries[0].amount) {
+      toast.error('At least one entry with price and amount is required');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Calculate total quantity from entries
+      const totalQuantity = entries.reduce((sum, entry) => {
+        return sum + (parseFloat(entry.amount) || 0);
+      }, 0);
+
+      // Use the first entry as the main entry price (could be enhanced to calculate weighted average)
+      const entryPrice = entries[0].price;
+      const executionTime = entries[0].datetime || new Date();
+
+      // Prepare take profit levels from targets
+      const takeProfits = targets
+        .filter(target => target.price && target.amount)
+        .map(target => ({
+          price: target.price,
+          quantity: target.amount
+        }));
+
+      // Prepare manual closes data
+      const manualClosesData = manualCloses
+        .filter(close => close.price && close.amount)
+        .map(close => ({
+          price: close.price,
+          quantity: close.amount,
+          fees: '0', // Could be enhanced to allow fee input
+          executionTime: close.datetime || new Date(),
+          reason: 'Manual close',
+          notes: null
+        }));
+
+      // Prepare tags (could be enhanced to allow custom tags)
+      const tags = strategy ? [strategy] : [];
+
+      const tradeData = {
+        portfolioId: activePortfolio.id,
+        symbol: symbol.trim().toUpperCase(),
+        type: tradeType,
+        quantity: totalQuantity.toString(),
+        entryPrice: entryPrice,
+        stopLoss: stopLoss.price || null,
+        takeProfits: takeProfits,
+        manualCloses: manualClosesData,
+        executionTime: executionTime.toISOString(),
+        notes: notes.trim() || null,
+        tags: tags
+      };
+
+      const response = await fetch('/api/trades', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(tradeData),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to create trade');
+      }
+
+      toast.success('Trade created successfully!');
+      
+      // Reset form
+      setSymbol('');
+      setPortfolio('');
+      setTradeType('');
+      setFee('');
+      setEntries([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
+      setStopLoss({ price: '', datetime: new Date(), isPending: false });
+      setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
+      setManualCloses([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
+      setJournal('');
+      setNotes('');
+      setStrategy('');
+      setEmotionBefore('');
+      setEmotionAfter('');
+      setConfidenceLevel('5');
+      setWasPlanned('true');
+      setFollowedRules('true');
+      setMarketCondition('');
+      setUploadedImages([]);
+
+      onSuccess?.();
+      onOpenChange(false);
+      
+    } catch (error) {
+      console.error('Error creating trade:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to create trade');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -250,6 +353,31 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
+
+        {/* Active Portfolio Display */}
+        {activePortfolio ? (
+          <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+                  Adding trade to: {activePortfolio.name}
+                </p>
+                <p className="text-xs text-blue-600 dark:text-blue-300">
+                  ${parseFloat(activePortfolio.balance).toLocaleString()} • {activePortfolio.accountType}
+                </p>
+              </div>
+              <div className="text-blue-600 dark:text-blue-400">
+                <DollarSign className="h-4 w-4" />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
+            <p className="text-sm font-medium text-red-900 dark:text-red-100">
+              No active portfolio selected. Please select a portfolio first.
+            </p>
+          </div>
+        )}
 
         <div className="space-y-6">
           {/* Section Navigation */}
@@ -997,11 +1125,18 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
 
           {/* Action Buttons */}
           <div className="flex items-center justify-end space-x-3 pt-6 border-t border-neutral-200 dark:border-neutral-700">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button 
+              variant="outline" 
+              onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
+            >
               Cancel
             </Button>
-            <Button onClick={handleSubmit}>
-              Create Trade
+            <Button 
+              onClick={handleSubmit}
+              disabled={isSubmitting || !activePortfolio}
+            >
+              {isSubmitting ? 'Creating...' : 'Create Trade'}
             </Button>
           </div>
         </div>

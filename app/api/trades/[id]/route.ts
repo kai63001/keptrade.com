@@ -1,0 +1,197 @@
+import { currentUser } from '@clerk/nextjs/server';
+import { db } from '@/lib/db';
+import { trades } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
+
+// GET - Get specific trade with all related data
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const clerkUser = await currentUser();
+
+    if (!clerkUser) {
+      return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    // Get trade with portfolio ownership verification
+    const trade = await db.query.trades.findFirst({
+      where: eq(trades.id, id),
+      with: {
+        portfolio: true,
+        entries: true,
+        takeProfitLevels: true,
+        manualCloses: true,
+        psychology: true,
+        journal: true
+      }
+    });
+
+    if (!trade) {
+      return Response.json({ error: 'Trade not found' }, { status: 404 });
+    }
+
+    // Verify user owns the portfolio
+    if (trade.portfolio.userId !== clerkUser.id) {
+      return Response.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    return Response.json({
+      success: true,
+      trade
+    });
+
+  } catch (error) {
+    console.error('Error fetching trade:', error);
+    return Response.json({ 
+      error: 'Failed to fetch trade' 
+    }, { status: 500 });
+  }
+}
+
+// PUT - Update trade
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const clerkUser = await currentUser();
+
+    if (!clerkUser) {
+      return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const {
+      symbol,
+      stopLoss,
+      notes,
+      tags,
+      status
+    } = body;
+
+    // Get trade with portfolio ownership verification
+    const existingTrade = await db.query.trades.findFirst({
+      where: eq(trades.id, id),
+      with: {
+        portfolio: true
+      }
+    });
+
+    if (!existingTrade) {
+      return Response.json({ error: 'Trade not found' }, { status: 404 });
+    }
+
+    // Verify user owns the portfolio
+    if (existingTrade.portfolio.userId !== clerkUser.id) {
+      return Response.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    // Build update data
+    const updateData: {
+      symbol?: string;
+      stopLoss?: string | null;
+      notes?: string | null;
+      tags?: string | null;
+      status?: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+      updatedAt: Date;
+    } = {
+      updatedAt: new Date(),
+    };
+
+    if (symbol !== undefined) updateData.symbol = symbol.toUpperCase().trim();
+    if (stopLoss !== undefined) {
+      if (stopLoss === null || stopLoss === '') {
+        updateData.stopLoss = null;
+      } else {
+        const parsedStopLoss = parseFloat(stopLoss);
+        if (isNaN(parsedStopLoss) || parsedStopLoss <= 0) {
+          return Response.json({ error: 'Invalid stop loss' }, { status: 400 });
+        }
+        updateData.stopLoss = parsedStopLoss.toString();
+      }
+    }
+    if (notes !== undefined) updateData.notes = notes?.trim() || null;
+    if (tags !== undefined) updateData.tags = tags ? JSON.stringify(tags) : null;
+    if (status !== undefined) {
+      if (!['PENDING', 'COMPLETED', 'CANCELLED'].includes(status)) {
+        return Response.json({ error: 'Invalid status' }, { status: 400 });
+      }
+      updateData.status = status;
+    }
+
+    // Update trade
+    const [updatedTrade] = await db
+      .update(trades)
+      .set(updateData)
+      .where(eq(trades.id, id))
+      .returning();
+
+    return Response.json({
+      success: true,
+      message: 'Trade updated successfully',
+      trade: updatedTrade
+    });
+
+  } catch (error) {
+    console.error('Error updating trade:', error);
+    return Response.json({ 
+      error: 'Failed to update trade' 
+    }, { status: 500 });
+  }
+}
+
+// DELETE - Delete trade
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const clerkUser = await currentUser();
+
+    if (!clerkUser) {
+      return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    // Get trade with portfolio ownership verification
+    const existingTrade = await db.query.trades.findFirst({
+      where: eq(trades.id, id),
+      with: {
+        portfolio: true
+      }
+    });
+
+    if (!existingTrade) {
+      return Response.json({ error: 'Trade not found' }, { status: 404 });
+    }
+
+    // Verify user owns the portfolio
+    if (existingTrade.portfolio.userId !== clerkUser.id) {
+      return Response.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    // Delete the trade (cascade will handle related records)
+    await db.delete(trades).where(eq(trades.id, id));
+
+    console.log('Trade deleted:', {
+      userId: clerkUser.id,
+      tradeId: id,
+      symbol: existingTrade.symbol
+    });
+
+    return Response.json({
+      success: true,
+      message: 'Trade deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Error deleting trade:', error);
+    return Response.json({ 
+      error: 'Failed to delete trade' 
+    }, { status: 500 });
+  }
+}
