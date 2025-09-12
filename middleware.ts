@@ -16,10 +16,19 @@ const isPublicRoute = createRouteMatcher([
   '/en/sign-in(.*)',
   '/th/sign-in(.*)',
   '/en/sign-up(.*)',
-  '/th/sign-up(.*)'
+  '/th/sign-up(.*)',
+  '/api/user/sync(.*)'
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
+  // Skip i18n middleware for API routes
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    if (!isPublicRoute(req)) {
+      await auth.protect();
+    }
+    return;
+  }
+
   if (!isPublicRoute(req)) {
     await auth.protect();
   }
