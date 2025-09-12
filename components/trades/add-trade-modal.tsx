@@ -64,6 +64,7 @@ interface StopLoss {
 }
 
 interface ManualClose {
+  id: string;
   price: string;
   amount: string;
   datetime: Date | null;
@@ -107,13 +108,10 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
     { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
   ]);
 
-  // Manual close
-  const [manualClose, setManualClose] = React.useState<ManualClose>({
-    price: '',
-    amount: '',
-    datetime: new Date(),
-    isPending: false
-  });
+  // Multi-manual close system
+  const [manualCloses, setManualCloses] = React.useState<ManualClose[]>([
+    { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
+  ]);
 
   // Journal and emotional tracking
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
@@ -183,6 +181,32 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
     ));
   };
 
+  // Add new manual close
+  const addManualClose = () => {
+    const newManualClose: ManualClose = {
+      id: Date.now().toString(),
+      price: '',
+      amount: '',
+      datetime: new Date(),
+      isPending: false
+    };
+    setManualCloses([...manualCloses, newManualClose]);
+  };
+
+  // Remove manual close
+  const removeManualClose = (id: string) => {
+    if (manualCloses.length > 1) {
+      setManualCloses(manualCloses.filter(manualClose => manualClose.id !== id));
+    }
+  };
+
+  // Update manual close
+  const updateManualClose = (id: string, field: keyof ManualClose, value: unknown) => {
+    setManualCloses(manualCloses.map(manualClose => 
+      manualClose.id === id ? { ...manualClose, [field]: value } : manualClose
+    ));
+  };
+
   // Handle image upload
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -205,7 +229,7 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
       entries,
       stopLoss,
       targets,
-      manualClose,
+      manualCloses,
       journal,
       notes,
       strategy,
@@ -222,7 +246,7 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] w-full overflow-y-auto">
+      <DialogContent className="max-w-6xl max-h-[95vh] w-full overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
@@ -676,101 +700,123 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
               </div>
 
               {/* Manual Close */}
-              <div className="space-y-3">
-                <h3 className="text-lg font-semibold">{t('manualClose.title')}</h3>
-                <div className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="space-y-2">
-                      <Label>{t('entries.price')}</Label>
-                      <Input
-                        type="number"
-                        step="0.00001"
-                        placeholder="1.2500"
-                        value={manualClose.price}
-                        onChange={(e) => setManualClose({...manualClose, price: e.target.value})}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('entries.amount')}</Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        placeholder="1000"
-                        value={manualClose.amount}
-                        onChange={(e) => setManualClose({...manualClose, amount: e.target.value})}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('manualClose.dateTime')}</Label>
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        {!manualClose.isPending && (
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className={cn(
-                                  "flex-1 justify-start text-left font-normal",
-                                  !manualClose.datetime && "text-muted-foreground"
-                                )}
-                              >
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {manualClose.datetime ? format(manualClose.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                              <div className="p-3">
-                                <CalendarComponent
-                                  mode="single"
-                                  selected={manualClose.datetime || undefined}
-                                  onSelect={(date) => {
-                                    if (date) {
-                                      const currentDateTime = manualClose.datetime || new Date();
-                                      const newDateTime = new Date(date);
-                                      newDateTime.setHours(currentDateTime.getHours());
-                                      newDateTime.setMinutes(currentDateTime.getMinutes());
-                                      setManualClose({ ...manualClose, datetime: newDateTime });
-                                    }
-                                  }}
-                                  initialFocus
-                                />
-                                <div className="border-t pt-3 mt-3">
-                                  <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
-                                  <div className="flex gap-2 mt-2">
-                                    <Input
-                                      type="time"
-                                      value={manualClose.datetime ? format(manualClose.datetime, "HH:mm") : "09:00"}
-                                      onChange={(e) => {
-                                        const [hours, minutes] = e.target.value.split(':').map(Number);
-                                        const newDateTime = new Date(manualClose.datetime || new Date());
-                                        newDateTime.setHours(hours);
-                                        newDateTime.setMinutes(minutes);
-                                        setManualClose({ ...manualClose, datetime: newDateTime });
-                                      }}
-                                      className="flex-1"
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </PopoverContent>
-                          </Popover>
-                        )}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">{t('manualClose.title')}</h3>
+                  <Button onClick={addManualClose} size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Manual Close
+                  </Button>
+                </div>
+
+                {manualCloses.map((manualClose, index) => (
+                  <div key={manualClose.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-medium">Manual Close {index + 1}</h4>
+                      {manualCloses.length > 1 && (
                         <Button
-                          variant={manualClose.isPending ? "default" : "outline"}
+                          variant="ghost"
                           size="sm"
-                          onClick={() => setManualClose({ ...manualClose, isPending: !manualClose.isPending })}
-                          className="flex-shrink-0 whitespace-nowrap"
+                          onClick={() => removeManualClose(manualClose.id)}
                         >
-                          <Clock className="h-4 w-4 mr-2" />
-                          {manualClose.isPending ? t('entries.pending') : t('dateTime.setPending')}
+                          <Trash2 className="h-4 w-4" />
                         </Button>
-                      </div>
-                      {manualClose.isPending && (
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
                       )}
                     </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="space-y-2">
+                        <Label>{t('entries.price')}</Label>
+                        <Input
+                          type="number"
+                          step="0.00001"
+                          placeholder="1.2500"
+                          value={manualClose.price}
+                          onChange={(e) => updateManualClose(manualClose.id, 'price', e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>{t('entries.amount')}</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="1000"
+                          value={manualClose.amount}
+                          onChange={(e) => updateManualClose(manualClose.id, 'amount', e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>{t('manualClose.dateTime')}</Label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          {!manualClose.isPending && (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className={cn(
+                                    "flex-1 justify-start text-left font-normal",
+                                    !manualClose.datetime && "text-muted-foreground"
+                                  )}
+                                >
+                                  <CalendarIcon className="mr-2 h-4 w-4" />
+                                  {manualClose.datetime ? format(manualClose.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0">
+                                <div className="p-3">
+                                  <CalendarComponent
+                                    mode="single"
+                                    selected={manualClose.datetime || undefined}
+                                    onSelect={(date) => {
+                                      if (date) {
+                                        const currentDateTime = manualClose.datetime || new Date();
+                                        const newDateTime = new Date(date);
+                                        newDateTime.setHours(currentDateTime.getHours());
+                                        newDateTime.setMinutes(currentDateTime.getMinutes());
+                                        updateManualClose(manualClose.id, 'datetime', newDateTime);
+                                      }
+                                    }}
+                                    initialFocus
+                                  />
+                                  <div className="border-t pt-3 mt-3">
+                                    <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
+                                    <div className="flex gap-2 mt-2">
+                                      <Input
+                                        type="time"
+                                        value={manualClose.datetime ? format(manualClose.datetime, "HH:mm") : "09:00"}
+                                        onChange={(e) => {
+                                          const [hours, minutes] = e.target.value.split(':').map(Number);
+                                          const newDateTime = new Date(manualClose.datetime || new Date());
+                                          newDateTime.setHours(hours);
+                                          newDateTime.setMinutes(minutes);
+                                          updateManualClose(manualClose.id, 'datetime', newDateTime);
+                                        }}
+                                        className="flex-1"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          )}
+                          <Button
+                            variant={manualClose.isPending ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => updateManualClose(manualClose.id, 'isPending', !manualClose.isPending)}
+                            className="flex-shrink-0 whitespace-nowrap"
+                          >
+                            <Clock className="h-4 w-4 mr-2" />
+                            {manualClose.isPending ? t('entries.pending') : t('dateTime.setPending')}
+                          </Button>
+                        </div>
+                        {manualClose.isPending && (
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
             </div>
           )}
