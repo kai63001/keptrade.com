@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Activity } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { usePortfolio } from '@/contexts/portfolio-context';
+import { useActivePortfolio } from '@/store/portfolio-store';
 
 const getStats = () => [
   {
@@ -38,10 +38,10 @@ const getStats = () => [
 
 export function DashboardOverview() {
   const t = useTranslations('dashboard');
-  const { currentPortfolio } = usePortfolio();
+  const activePortfolio = useActivePortfolio();
   const stats = getStats();
 
-  if (!currentPortfolio) {
+  if (!activePortfolio) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="relative overflow-hidden">

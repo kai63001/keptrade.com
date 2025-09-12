@@ -1,7 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { portfolios } from '@/lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 // GET - List all user portfolios
 export async function GET() {
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Portfolio name is required' }, { status: 400 });
     }
 
-    if (!accountType || !['DEMO', 'LIVE', 'FUNDED_ACCOUNT'].includes(accountType)) {
+    if (!accountType || !['DEMO', 'LIVE', 'FUNDED_ACCOUNT', 'PERSONAL'].includes(accountType)) {
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 

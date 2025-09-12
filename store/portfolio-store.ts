@@ -21,19 +21,19 @@ interface PortfolioState {
   createPortfolio: (portfolioData: {
     name: string;
     description?: string;
-    accountType: 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT';
+    accountType: 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL';
     balance: string;
     currency: string;
   }) => Promise<Portfolio>;
-  updatePortfolio: (portfolioId: number, updates: Partial<Portfolio>) => Promise<Portfolio>;
-  deletePortfolio: (portfolioId: number) => Promise<void>;
+  updatePortfolio: (portfolioId: string, updates: Partial<Portfolio>) => Promise<Portfolio>;
+  deletePortfolio: (portfolioId: string) => Promise<void>;
   refreshPortfolios: () => Promise<void>;
 
   // Utility Actions  
   reset: () => void;
-  getPortfolioById: (id: number) => Portfolio | undefined;
+  getPortfolioById: (id: string) => Portfolio | undefined;
   getTotalBalance: () => number;
-  getPortfoliosByType: (type: 'DEMO' | 'LIVE') => Portfolio[];
+  getPortfoliosByType: (type: 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL') => Portfolio[];
 }
 
 const initialState = {

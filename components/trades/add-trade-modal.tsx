@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { format } from 'date-fns';
-import { Calendar, CalendarIcon, Plus, Trash2, Upload, Clock, DollarSign } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2, Upload, Clock, DollarSign } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -852,6 +852,7 @@ export function AddTradeModal({ open, onOpenChange }: AddTradeModalProps) {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {uploadedImages.map((file, index) => (
                       <div key={index} className="relative">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={URL.createObjectURL(file)}
                           alt={`Upload ${index + 1}`}

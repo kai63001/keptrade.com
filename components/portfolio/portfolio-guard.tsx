@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { usePortfolioStore } from '@/store/portfolio-store';
 
@@ -11,7 +11,6 @@ interface PortfolioGuardProps {
 
 export default function PortfolioGuard({ children }: PortfolioGuardProps) {
   const { isLoaded, user } = useUser();
-  const router = useRouter();
   const pathname = usePathname();
   const [isReady, setIsReady] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
@@ -89,7 +88,7 @@ export default function PortfolioGuard({ children }: PortfolioGuardProps) {
     return () => {
       isMounted = false;
     };
-  }, [isLoaded, user, isPublicPage]); // Removed dynamic dependencies
+  }, [isLoaded, user, isPublicPage, fetchPortfolios]); // Added fetchPortfolios to dependencies
 
   // Show loading while checking authentication and setting up user
   if (!isLoaded || isChecking) {

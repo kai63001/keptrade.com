@@ -25,7 +25,7 @@ export function PortfolioProvider({ children }: PortfolioProviderProps) {
       // Reset store when user logs out
       reset();
     }
-  }, [isLoaded, user?.id]); // Use user.id to prevent function reference changes
+  }, [isLoaded, user, fetchPortfolios, reset]); // Added missing dependencies
 
   return <>{children}</>;
 }

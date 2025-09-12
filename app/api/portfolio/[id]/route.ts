@@ -18,7 +18,7 @@ export async function GET(
 
     const portfolio = await db.query.portfolios.findFirst({
       where: and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       )
     });
@@ -59,7 +59,7 @@ export async function PUT(
     // Verify portfolio belongs to user
     const existingPortfolio = await db.query.portfolios.findFirst({
       where: and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       )
     });
@@ -73,7 +73,7 @@ export async function PUT(
       return Response.json({ error: 'Portfolio name cannot be empty' }, { status: 400 });
     }
 
-    if (accountType !== undefined && !['DEMO', 'LIVE', 'FUNDED_ACCOUNT'].includes(accountType)) {
+    if (accountType !== undefined && !['DEMO', 'LIVE', 'FUNDED_ACCOUNT', 'PERSONAL'].includes(accountType)) {
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 
@@ -82,15 +82,23 @@ export async function PUT(
     }
 
     // Build update data
-    const updateData: any = {
+    const updateData: {
+      name?: string;
+      description?: string | null;
+      accountType?: 'FUNDED_ACCOUNT' | 'PERSONAL' | 'DEMO' | 'LIVE';
+      balance?: string;
+      currency?: 'USD' | 'EUR' | 'GBP' | 'THB';
+      isActive?: boolean;
+      updatedAt: Date;
+    } = {
       updatedAt: new Date(),
     };
 
     if (name !== undefined) updateData.name = name.trim();
     if (description !== undefined) updateData.description = description?.trim() || null;
-    if (accountType !== undefined) updateData.accountType = accountType;
+    if (accountType !== undefined) updateData.accountType = accountType as 'FUNDED_ACCOUNT' | 'PERSONAL' | 'DEMO' | 'LIVE';
     if (balance !== undefined) updateData.balance = parseFloat(balance).toFixed(2);
-    if (currency !== undefined) updateData.currency = currency.toUpperCase();
+    if (currency !== undefined) updateData.currency = currency.toUpperCase() as 'USD' | 'EUR' | 'GBP' | 'THB';
     if (isActive !== undefined) updateData.isActive = isActive;
 
     // Update portfolio
@@ -98,7 +106,7 @@ export async function PUT(
       .update(portfolios)
       .set(updateData)
       .where(and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       ))
       .returning();
@@ -140,7 +148,7 @@ export async function DELETE(
     // Check if portfolio exists and belongs to user
     const existingPortfolio = await db.query.portfolios.findFirst({
       where: and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       )
     });
@@ -165,7 +173,7 @@ export async function DELETE(
     await db
       .delete(portfolios)
       .where(and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       ));
 

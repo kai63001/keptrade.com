@@ -281,7 +281,7 @@ export const tradeHelpers = {
   },
 
   // Convert user local time to UTC for storage
-  convertToUTC(localTime: Date, timezone: string): Date {
+  convertToUTC(localTime: Date): Date {
     // This is a simplified conversion - in production you'd use a library like date-fns-tz
     return new Date(localTime.toLocaleString('en-US', { timeZone: 'UTC' }));
   },

@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
-import { users, portfolios, subscriptions } from '@/lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { users, portfolios } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 import type { User, NewUser, NewPortfolio } from '@/lib/db/schema';
 
 /**
@@ -173,9 +173,7 @@ export class UserService {
       const user = await db.query.users.findFirst({
         where: eq(users.id, userId),
         with: {
-          subscription: {
-            where: eq(subscriptions.status, 'active'),
-          },
+          subscription: true,
         },
       });
 
@@ -196,9 +194,9 @@ export class UserService {
 
     try {
       // Delete user (cascade will handle related records via schema)
-      const result = await db.delete(users).where(eq(users.id, userId));
+      await db.delete(users).where(eq(users.id, userId));
       
-      return result.count > 0;
+      return true;
     } catch (error) {
       console.error('Error deleting user:', error);
       throw new Error('Failed to delete user');

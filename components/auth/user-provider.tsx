@@ -1,7 +1,7 @@
 'use client';
 
 import { useUser } from '@clerk/nextjs';
-import { useEffect, useState, createContext, useContext } from 'react';
+import { useEffect, useState, createContext, useContext, useCallback } from 'react';
 
 interface UserProviderProps {
   children: React.ReactNode;
@@ -31,7 +31,7 @@ export function UserProvider({ children }: UserProviderProps) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
-  const syncUser = async () => {
+  const syncUser = useCallback(async () => {
     if (!isLoaded || !user) return;
 
     try {
@@ -61,7 +61,7 @@ export function UserProvider({ children }: UserProviderProps) {
     } finally {
       setIsRetrying(false);
     }
-  };
+  }, [isLoaded, user]);
 
   const retrySync = () => {
     setIsUserSynced(false);
@@ -74,7 +74,7 @@ export function UserProvider({ children }: UserProviderProps) {
     // Small delay to prevent multiple rapid calls
     const timer = setTimeout(syncUser, 100);
     return () => clearTimeout(timer);
-  }, [user, isLoaded, isUserSynced]);
+  }, [user, isLoaded, isUserSynced, syncUser]);
 
   // Show error state with retry option
   if (syncError && !isRetrying) {
@@ -90,7 +90,7 @@ export function UserProvider({ children }: UserProviderProps) {
           </div>
           <h2 className="text-lg font-semibold text-neutral-900 mb-2">Account Setup Error</h2>
           <p className="text-sm text-neutral-600 mb-4">
-            We couldn't set up your account automatically. Please try again.
+            We couldn&apos;t set up your account automatically. Please try again.
           </p>
           <button
             onClick={retrySync}

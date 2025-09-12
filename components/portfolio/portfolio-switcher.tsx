@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown, Plus, Check, Loader2 } from 'lucide-react';
+import { ChevronDown, Plus, Check } from 'lucide-react';
 import { Portfolio } from '@/lib/db/schema';
 import { PortfolioModal } from './portfolio-modal';
 
@@ -33,7 +33,7 @@ export function PortfolioSwitcher() {
     if (portfolios.length === 0 && !isLoading) {
       refreshPortfolios();
     }
-  }, []);
+  }, [portfolios.length, isLoading, refreshPortfolios]);
 
   const handleSwitchPortfolio = (portfolio: Portfolio) => {
     console.log('🔄 Switching to portfolio:', portfolio.name, 'ID:', portfolio.id);
@@ -45,7 +45,7 @@ export function PortfolioSwitcher() {
     console.log('📊 Dashboard should fetch data for portfolio ID:', portfolio.id);
   };
 
-  const formatBalance = (amount: string, currency: string) => {
+  const formatBalance = (amount: string) => {
     return `$${parseFloat(amount).toLocaleString()}`;
   };
 
@@ -85,7 +85,7 @@ export function PortfolioSwitcher() {
             <div className="text-left">
               <div className="text-sm font-medium">{activePortfolio?.name}</div>
               <div className="text-xs text-muted-foreground">
-                {formatBalance(activePortfolio?.balance, activePortfolio?.currency)} {activePortfolio?.accountType}
+                {formatBalance(activePortfolio?.balance || '0')} {activePortfolio?.accountType}
               </div>
             </div>
             <ChevronDown className="h-4 w-4" />
@@ -102,7 +102,7 @@ export function PortfolioSwitcher() {
               <div className="text-left">
                 <div className="text-sm">{portfolio.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {formatBalance(portfolio.balance, portfolio.currency)} {portfolio.accountType}
+                  {formatBalance(portfolio.balance)} {portfolio.accountType}
                 </div>
               </div>
               {activePortfolio && portfolio.id === activePortfolio.id && <Check className="w-4 h-4" />}

@@ -19,7 +19,7 @@ export async function POST(
     // Verify portfolio exists and belongs to user
     const targetPortfolio = await db.query.portfolios.findFirst({
       where: and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       )
     });
@@ -45,7 +45,7 @@ export async function POST(
         updatedAt: new Date()
       })
       .where(and(
-        eq(portfolios.id, parseInt(id)),
+        eq(portfolios.id, id),
         eq(portfolios.userId, clerkUser.id)
       ))
       .returning();

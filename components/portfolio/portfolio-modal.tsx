@@ -38,9 +38,9 @@ export function PortfolioModal({
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    accountType: 'DEMO' as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT',
+    accountType: 'DEMO' as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL',
     balance: '10000.00',
-    currency: 'USD'
+    currency: 'USD' as 'USD' | 'EUR' | 'GBP' | 'THB'
   });
 
   // Reset form when modal opens/closes or portfolio changes
@@ -74,7 +74,13 @@ export function PortfolioModal({
       if (mode === 'create') {
         await createPortfolio(formData);
       } else if (mode === 'edit' && portfolio) {
-        await updatePortfolio(portfolio.id, formData);
+        await updatePortfolio(portfolio.id, {
+          name: formData.name,
+          description: formData.description,
+          accountType: formData.accountType,
+          balance: formData.balance,
+          currency: formData.currency
+        });
       }
 
       onSuccess?.();
@@ -159,7 +165,7 @@ export function PortfolioModal({
             <Label className="text-sm font-medium">Account Type *</Label>
             <Select
               value={formData.accountType}
-              onValueChange={(value) => handleInputChange('accountType', value as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT')}
+              onValueChange={(value) => handleInputChange('accountType', value as 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL')}
               disabled={isSubmitting}
             >
               <SelectTrigger>
@@ -190,6 +196,15 @@ export function PortfolioModal({
                     <div>
                       <div className="font-medium">Funded Account</div>
                       <div className="text-xs text-muted-foreground">Prop firm or institutional funding</div>
+                    </div>
+                  </div>
+                </SelectItem>
+                <SelectItem value="PERSONAL">
+                  <div className="flex items-center gap-2">
+                    <Wallet className="w-4 h-4 text-orange-500" />
+                    <div>
+                      <div className="font-medium">Personal Account</div>
+                      <div className="text-xs text-muted-foreground">Personal trading account</div>
                     </div>
                   </div>
                 </SelectItem>

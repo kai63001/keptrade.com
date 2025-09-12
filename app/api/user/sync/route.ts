@@ -182,7 +182,7 @@ export async function GET() {
       userId: clerkUser.id,
       user: existingUser 
     });
-  } catch (error) {
+  } catch {
     return Response.json({ error: 'Failed to check user status' }, { status: 500 });
   }
 }
