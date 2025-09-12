@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { LocaleHtml } from "@/components/locale-html";
-import { PortfolioProvider } from "@/contexts/portfolio-context";
+import { PortfolioProvider } from "@/components/portfolio/portfolio-provider";
 import { UserProvider } from "@/components/auth/user-provider";
 
 // Optimal fonts for English and Thai

@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { users, portfolios } from '@/lib/db/schema';
+import { users, portfolios, User } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
 export async function POST() {
@@ -23,7 +23,7 @@ export async function POST() {
       );
 
       if (primaryEmail) {
-        const updateData: any = {
+        const updateData: Partial<User> = {
           updatedAt: new Date(),
         };
 
@@ -50,11 +50,38 @@ export async function POST() {
         }
       }
 
+      // Check if user has any portfolios, if not create one
+      const hasPortfolio = await db.query.portfolios.findFirst({
+        where: eq(portfolios.userId, clerkUser.id),
+        columns: { id: true }
+      });
+
+      if (!hasPortfolio) {
+        // Create default portfolio for existing user
+        await db.insert(portfolios).values({
+          userId: clerkUser.id,
+          name: 'My Trading Portfolio',
+          description: 'Default portfolio created automatically',
+          accountType: 'DEMO',
+          balance: '10000.00',
+          currency: 'USD',
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+
+        console.log('Default portfolio created for existing user:', {
+          id: clerkUser.id,
+          email: existingUser.email,
+        });
+      }
+
       return Response.json({ 
         success: true,
         message: 'User synced',
         userId: clerkUser.id,
-        isNew: false 
+        isNew: false,
+        portfolioCreated: !hasPortfolio
       });
     }
 

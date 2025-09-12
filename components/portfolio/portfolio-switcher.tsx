@@ -1,6 +1,13 @@
 'use client';
 
-import { usePortfolio } from '@/contexts/portfolio-context';
+import { useState, useEffect } from 'react';
+import { 
+  useActivePortfolio, 
+  usePortfolios, 
+  usePortfolioLoading,
+  useSwitchPortfolio,
+  useRefreshPortfolios
+} from '@/store/portfolio-store';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,98 +16,121 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { ChevronDown, Plus, Briefcase, Check } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import Link from 'next/link';
-
-const accountTypeColors = {
-  FTMO: 'bg-blue-500',
-  FUNDED_ACCOUNT: 'bg-green-500',
-  PERSONAL: 'bg-purple-500',
-  PROP_FIRM: 'bg-orange-500',
-  DEMO: 'bg-gray-500',
-  LIVE: 'bg-red-500',
-};
+import { ChevronDown, Plus, Check, Loader2 } from 'lucide-react';
+import { Portfolio } from '@/lib/db/schema';
+import { PortfolioModal } from './portfolio-modal';
 
 export function PortfolioSwitcher() {
-  const { portfolios, currentPortfolio, setCurrentPortfolio } = usePortfolio();
-  const t = useTranslations('portfolio');
+  const activePortfolio = useActivePortfolio();
+  const portfolios = usePortfolios();
+  const isLoading = usePortfolioLoading();
+  const switchPortfolio = useSwitchPortfolio();
+  const refreshPortfolios = useRefreshPortfolios();
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  if (!currentPortfolio) {
+  useEffect(() => {
+    if (portfolios.length === 0 && !isLoading) {
+      refreshPortfolios();
+    }
+  }, []);
+
+  const handleSwitchPortfolio = (portfolio: Portfolio) => {
+    console.log('🔄 Switching to portfolio:', portfolio.name, 'ID:', portfolio.id);
+    
+    // Switch to any portfolio - no restrictions
+    switchPortfolio(portfolio.id);
+    
+    // Console log for dashboard hook to pick up
+    console.log('📊 Dashboard should fetch data for portfolio ID:', portfolio.id);
+  };
+
+  const formatBalance = (amount: string, currency: string) => {
+    return `$${parseFloat(amount).toLocaleString()}`;
+  };
+
+  // Loading
+  if (isLoading) {
     return (
-      <Link href="/portfolio/create">
-        <Button variant="outline" size="sm" className="gap-2">
-          <Plus className="h-4 w-4" />
-          {t('switcher.createNew')}
-        </Button>
-      </Link>
+      <div className="px-3 py-2 border rounded text-sm text-muted-foreground">
+        Loading...
+      </div>
+    );
+  }
+
+  // No portfolios
+  if (!activePortfolio && portfolios.length === 0) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>
+        <Plus className="h-4 w-4 mr-1" />
+        Create
+      </Button>
+    );
+  }
+
+  // No active but has portfolios
+  if (!activePortfolio && portfolios.length > 0) {
+    return (
+      <Button variant="outline" size="sm" onClick={() => handleSwitchPortfolio(portfolios[0])}>
+        Select Portfolio
+      </Button>
     );
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          className="gap-2 min-w-48 justify-between bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700"
-        >
-          <div className="flex items-center gap-2">
-            <div 
-              className={`w-3 h-3 ${accountTypeColors[currentPortfolio.accountType]}`}
-            />
-            <span className="font-medium truncate">
-              {currentPortfolio.name}
-            </span>
-          </div>
-          <ChevronDown className="h-4 w-4 opacity-50" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent 
-        align="start" 
-        className="w-64 bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700"
-      >
-        <div className="px-2 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          {t('switcher.switchPortfolio')}
-        </div>
-        {portfolios.map((portfolio) => (
-          <DropdownMenuItem
-            key={portfolio.id}
-            onClick={() => setCurrentPortfolio(portfolio)}
-            className="flex items-center justify-between p-3 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800"
-          >
-            <div className="flex items-center gap-3">
-              <div 
-                className={`w-3 h-3 ${accountTypeColors[portfolio.accountType]}`}
-              />
-              <div className="flex flex-col">
-                <span className="font-medium text-sm">{portfolio.name}</span>
-                <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {t(`accountTypes.${portfolio.accountType}`)} • {portfolio.currency} {portfolio.balance.toLocaleString()}
-                </span>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className="gap-2 min-w-40 justify-between">
+            <div className="text-left">
+              <div className="text-sm font-medium">{activePortfolio.name}</div>
+              <div className="text-xs text-muted-foreground">
+                {formatBalance(activePortfolio.balance, activePortfolio.currency)} {activePortfolio.accountType}
               </div>
             </div>
-            {currentPortfolio.id === portfolio.id && (
-              <Check className="h-4 w-4 text-blue-600" />
-            )}
+            <ChevronDown className="h-4 w-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        
+        <DropdownMenuContent align="start" className="w-56">
+          {portfolios.map((portfolio) => (
+            <DropdownMenuItem
+              key={portfolio.id}
+              className="flex items-center justify-between p-2 cursor-pointer"
+              onClick={() => handleSwitchPortfolio(portfolio)}
+            >
+              <div className="text-left">
+                <div className="text-sm">{portfolio.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {formatBalance(portfolio.balance, portfolio.currency)} {portfolio.accountType}
+                </div>
+              </div>
+              {activePortfolio && portfolio.id === activePortfolio.id && <Check className="w-4 h-4" />}
+            </DropdownMenuItem>
+          ))}
+
+          <DropdownMenuSeparator />
+          
+          <DropdownMenuItem
+            className="flex items-center gap-2 p-2"
+            onClick={() => setIsModalOpen(true)}
+          >
+            <Plus className="w-4 h-4" />
+            New Portfolio
           </DropdownMenuItem>
-        ))}
-        
-        <DropdownMenuSeparator />
-        
-        <DropdownMenuItem asChild>
-          <Link href="/portfolio/create" className="flex items-center gap-2 p-3 cursor-pointer">
-            <Plus className="h-4 w-4" />
-            <span>{t('switcher.createNew')}</span>
-          </Link>
-        </DropdownMenuItem>
-        
-        <DropdownMenuItem asChild>
-          <Link href="/portfolio/manage" className="flex items-center gap-2 p-3 cursor-pointer">
-            <Briefcase className="h-4 w-4" />
-            <span>{t('switcher.manage')}</span>
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <PortfolioModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        mode="create"
+        portfolio={null}
+        onSuccess={() => {
+          refreshPortfolios();
+          setIsModalOpen(false);
+        }}
+      />
+    </>
   );
 }
