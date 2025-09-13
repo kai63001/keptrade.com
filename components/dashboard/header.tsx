@@ -1,9 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import { Search, Bell, Moon, Sun, Plus } from 'lucide-react';
+import { Bell, Moon, Sun, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/language-switcher';
@@ -29,7 +28,7 @@ export function Header() {
           <PortfolioSwitcher />
           
           {/* Search */}
-          <div className="flex-1 max-w-md">
+          {/* <div className="flex-1 max-w-md">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
               <Input
@@ -37,7 +36,7 @@ export function Header() {
                 className="pl-10 bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700"
               />
             </div>
-          </div>
+          </div> */}
         </div>
 
         {/* Actions */}
