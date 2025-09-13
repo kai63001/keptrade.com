@@ -36,14 +36,14 @@ export interface RecentTrade {
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   status: 'PENDING' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED';
-  openTime: Date;
-  closeTime: Date | null;
+  openTime: string; // ISO string from API
+  closeTime: string | null; // ISO string from API
   portfolioName: string;
   fees: string | null;
 }
 
 export interface TradingActivity {
-  date: Date;
+  date: string; // ISO string from API
   trades: number;
   pnl: number;
 }
@@ -112,16 +112,8 @@ export function useDashboardData(): UseDashboardDataReturn {
         params.append('portfolioId', activePortfolio.id);
       }
 
-      // TEMPORARY: Test with calendar API to see if hook works
-      console.log('Dashboard Hook: Making API request to /api/calendar');
-      const testParams = new URLSearchParams({
-        startDate: '2025-09-01',
-        endDate: '2025-09-30',
-      });
-      if (activePortfolio?.id) {
-        testParams.append('portfolioId', activePortfolio.id);
-      }
-      const response = await fetch(`/api/calendar?${testParams.toString()}`);
+      console.log('Dashboard Hook: Making API request to /api/dashboard');
+      const response = await fetch(`/api/dashboard?${params.toString()}`);
       console.log('Dashboard Hook: Response status:', response.status);
 
       if (!response.ok) {
@@ -129,38 +121,13 @@ export function useDashboardData(): UseDashboardDataReturn {
       }
 
       const result = await response.json();
-      console.log('Dashboard Hook: Calendar response data:', result);
+      console.log('Dashboard Hook: API response data:', result);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to fetch dashboard data');
       }
 
-      // TEMPORARY: Create mock dashboard data from calendar response
-      const calendarData = result.data || [];
-      const totalPnL = calendarData.reduce((sum: number, day: any) => sum + (day.netPnL || 0), 0);
-      const totalTrades = calendarData.reduce((sum: number, day: any) => sum + (day.tradesCount || 0), 0);
-
-      const dashboardData: DashboardData = {
-        stats: {
-          totalPL: { value: totalPnL, change: 0, trend: totalPnL > 0 ? 'up' : 'down' },
-          winRate: { value: 75.5, change: 5.2, trend: 'up' },
-          totalTrades: { value: totalTrades, change: 2, trend: 'up' },
-          averageTrade: { value: totalTrades > 0 ? totalPnL / totalTrades : 0, change: 0, trend: 'neutral' }
-        },
-        recentTrades: [],
-        recentActivity: [],
-        summary: {
-          totalTrades,
-          completedTrades: Math.floor(totalTrades * 0.8),
-          pendingTrades: Math.floor(totalTrades * 0.2),
-          partialTrades: 0,
-          thisMonthTrades: totalTrades,
-          thisMonthPnL: totalPnL,
-          lastMonthPnL: 0
-        }
-      };
-
-      console.log('Dashboard Hook: Created mock dashboard data:', dashboardData);
+      const dashboardData = result.data;
 
       // Cache the data
       dashboardCache.set(cacheKey, {

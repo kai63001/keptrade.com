@@ -21,6 +21,12 @@ interface ManualCloseRequest {
   notes?: string;
 }
 
+interface StopLossRequest {
+  price: string;
+  isHit?: boolean;
+  hitTime?: string;
+}
+
 // GET - List all trades for user's active portfolio
 export async function GET(request: Request) {
   try {
@@ -127,7 +133,23 @@ export async function POST(request: Request) {
     // Validate quantities and prices
     const parsedQuantity = parseFloat(quantity);
     const parsedEntryPrice = parseFloat(entryPrice);
-    const parsedStopLoss = stopLoss ? parseFloat(stopLoss) : null;
+
+    // Handle stop loss data structure
+    let parsedStopLoss: number | null = null;
+    let stopLossIsHit = false;
+    let stopLossHitTime: Date | null = null;
+
+    if (stopLoss) {
+      if (typeof stopLoss === 'string') {
+        // Legacy format - just a price string
+        parsedStopLoss = parseFloat(stopLoss);
+      } else if (typeof stopLoss === 'object' && stopLoss.price) {
+        // New format - object with price, isHit, hitTime
+        parsedStopLoss = parseFloat((stopLoss as StopLossRequest).price);
+        stopLossIsHit = (stopLoss as StopLossRequest).isHit || false;
+        stopLossHitTime = (stopLoss as StopLossRequest).hitTime ? new Date((stopLoss as StopLossRequest).hitTime!) : null;
+      }
+    }
 
     if (isNaN(parsedQuantity) || parsedQuantity <= 0) {
       return Response.json({ error: 'Invalid quantity' }, { status: 400 });
@@ -143,22 +165,97 @@ export async function POST(request: Request) {
 
     const tradeExecutionTime = executionTime ? new Date(executionTime) : new Date();
 
+    // Calculate trade status and PnL based on conditions
+    let tradeStatus: 'PENDING' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED' = 'PENDING';
+    let realizedPnl = 0;
+    const unrealizedPnl = 0;
+    let currentQuantity = parsedQuantity;
+    let closeTime: Date | null = null;
+    let averageExitPrice: number | null = null;
+
+    // Calculate total closed quantity from TP and manual closes
+    let totalClosedQuantity = 0;
+    let totalClosedValue = 0;
+    let latestCloseTime: Date | null = null;
+
+    // Check if any TP levels are hit (have datetime)
+    const hitTakeProfits = takeProfits.filter((tp: TakeProfitRequest) => tp.isHit && tp.hitTime);
+    for (const tp of hitTakeProfits) {
+      const tpQuantity = parseFloat(tp.quantity);
+      const tpPrice = parseFloat(tp.actualPrice || tp.price);
+      totalClosedQuantity += tpQuantity;
+      totalClosedValue += tpQuantity * tpPrice;
+
+      const tpTime = new Date(tp.hitTime!);
+      if (!latestCloseTime || tpTime > latestCloseTime) {
+        latestCloseTime = tpTime;
+      }
+    }
+
+    // Check if any manual closes have datetime
+    const executedManualCloses = manualCloses.filter((mc: ManualCloseRequest) => mc.executionTime);
+    for (const mc of executedManualCloses) {
+      const mcQuantity = parseFloat(mc.quantity);
+      const mcPrice = parseFloat(mc.price);
+      totalClosedQuantity += mcQuantity;
+      totalClosedValue += mcQuantity * mcPrice;
+
+      const mcTime = new Date(mc.executionTime!);
+      if (!latestCloseTime || mcTime > latestCloseTime) {
+        latestCloseTime = mcTime;
+      }
+    }
+
+    // Check if stop loss is hit
+    const isStopLossHit = stopLossIsHit && stopLossHitTime;
+
+    // Calculate status and PnL
+    if (isStopLossHit) {
+      // Stop loss hit - trade is cancelled (loss)
+      tradeStatus = 'CANCELLED';
+      closeTime = stopLossHitTime;
+      currentQuantity = 0;
+      realizedPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+      averageExitPrice = parsedStopLoss!;
+    } else if (totalClosedQuantity > 0) {
+      currentQuantity = parsedQuantity - totalClosedQuantity;
+
+      if (totalClosedQuantity > 0) {
+        averageExitPrice = totalClosedValue / totalClosedQuantity;
+      }
+
+      if (currentQuantity === 0) {
+        // Fully closed through TP/manual closes
+        tradeStatus = 'COMPLETED';
+        closeTime = latestCloseTime;
+        realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+      } else if (currentQuantity > 0) {
+        // Partially closed
+        tradeStatus = 'PARTIAL';
+        realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+        // For remaining quantity, we can't calculate unrealized PnL without current market price
+        // unrealizedPnl would need current market price vs entry price for remaining quantity
+      }
+    }
+
     // Create the trade
     const [newTrade] = await db.insert(trades).values({
       portfolioId,
       symbol: symbol.toUpperCase().trim(),
       type,
       initialQuantity: parsedQuantity.toString(),
-      currentQuantity: parsedQuantity.toString(),
+      currentQuantity: currentQuantity.toString(),
       averageEntryPrice: parsedEntryPrice.toString(),
+      averageExitPrice: averageExitPrice?.toString() || null,
       stopLoss: parsedStopLoss?.toString() || null,
-      status: 'PENDING',
-      realizedPnl: '0',
-      unrealizedPnl: '0',
+      status: tradeStatus,
+      realizedPnl: realizedPnl.toString(),
+      unrealizedPnl: unrealizedPnl.toString(),
       totalFees: '0',
       notes: notes?.trim() || null,
       tags: tags ? JSON.stringify(tags) : null,
       openTime: tradeExecutionTime,
+      closeTime: closeTime,
       createdAt: new Date(),
       updatedAt: new Date(),
     }).returning();
@@ -190,6 +287,29 @@ export async function POST(request: Request) {
       await db.insert(takeProfitLevels).values(tpLevels);
     }
 
+    // Create exit entries for hit TPs
+    if (hitTakeProfits.length > 0) {
+      const tpExitEntries = hitTakeProfits.map((tp: TakeProfitRequest) => {
+        const tpQuantity = parseFloat(tp.quantity);
+        const tpPrice = parseFloat(tp.actualPrice || tp.price);
+        const exitPnl = (tpPrice - parsedEntryPrice) * tpQuantity * (type === 'BUY' ? 1 : -1);
+
+        return {
+          tradeId: newTrade.id,
+          type: 'EXIT' as const,
+          quantity: tpQuantity.toString(),
+          price: tpPrice.toString(),
+          fees: '0',
+          pnl: exitPnl.toString(),
+          executionTime: new Date(tp.hitTime!),
+          notes: `Take profit hit`,
+          createdAt: new Date(),
+        };
+      });
+
+      await db.insert(tradeEntries).values(tpExitEntries);
+    }
+
     // Create manual closes if provided
     if (manualCloses && manualCloses.length > 0) {
       const manualClosesData = manualCloses.map((close: ManualCloseRequest) => ({
@@ -204,6 +324,46 @@ export async function POST(request: Request) {
       }));
 
       await db.insert(manualCloses).values(manualClosesData);
+
+      // Create exit entries for executed manual closes
+      if (executedManualCloses.length > 0) {
+        const mcExitEntries = executedManualCloses.map((mc: ManualCloseRequest) => {
+          const mcQuantity = parseFloat(mc.quantity);
+          const mcPrice = parseFloat(mc.price);
+          const exitPnl = (mcPrice - parsedEntryPrice) * mcQuantity * (type === 'BUY' ? 1 : -1);
+
+          return {
+            tradeId: newTrade.id,
+            type: 'EXIT' as const,
+            quantity: mcQuantity.toString(),
+            price: mcPrice.toString(),
+            fees: mc.fees ? parseFloat(mc.fees).toString() : '0',
+            pnl: exitPnl.toString(),
+            executionTime: new Date(mc.executionTime!),
+            notes: mc.reason || 'Manual close',
+            createdAt: new Date(),
+          };
+        });
+
+        await db.insert(tradeEntries).values(mcExitEntries);
+      }
+    }
+
+    // Create exit entry for stop loss if hit
+    if (isStopLossHit) {
+      const slExitPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+
+      await db.insert(tradeEntries).values({
+        tradeId: newTrade.id,
+        type: 'EXIT',
+        quantity: parsedQuantity.toString(),
+        price: parsedStopLoss!.toString(),
+        fees: '0',
+        pnl: slExitPnl.toString(),
+        executionTime: stopLossHitTime!,
+        notes: 'Stop loss hit',
+        createdAt: new Date(),
+      });
     }
 
     console.log('New trade created:', {

@@ -325,13 +325,20 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       // Prepare tags (could be enhanced to allow custom tags)
       const tags = strategy ? [strategy] : [];
 
+      // Prepare stop loss data with datetime information
+      const stopLossData = stopLoss.price ? {
+        price: stopLoss.price,
+        isHit: !stopLoss.isPending && !!stopLoss.datetime,
+        hitTime: !stopLoss.isPending && stopLoss.datetime ? stopLoss.datetime.toISOString() : null
+      } : null;
+
       const tradeData = {
         portfolioId: activePortfolio!.id,
         symbol: symbol.trim().toUpperCase(),
         type: tradeType,
         quantity: totalQuantity.toString(),
         entryPrice: entryPrice,
-        stopLoss: stopLoss.price || null,
+        stopLoss: stopLossData,
         takeProfits: takeProfits,
         manualCloses: manualClosesData,
         executionTime: executionTime.toISOString(),

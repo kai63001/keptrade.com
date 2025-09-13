@@ -151,8 +151,8 @@ export async function GET(request: NextRequest) {
       realizedPnl: trade.realizedPnl,
       unrealizedPnl: trade.unrealizedPnl,
       status: trade.status, // Use database status for now
-      openTime: new Date(trade.openTime),
-      closeTime: trade.closeTime ? new Date(trade.closeTime) : null,
+      openTime: trade.openTime.toISOString(), // Convert to ISO string for JSON serialization
+      closeTime: trade.closeTime ? trade.closeTime.toISOString() : null,
       portfolioName: portfolio.name,
       fees: trade.totalFees,
     }));

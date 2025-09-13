@@ -288,7 +288,7 @@ export function RealDashboardWidgets() {
                           {netPnL !== 0 ? `${netPnL > 0 ? '+' : ''}${formatCurrency(netPnL)}` : '--'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {trade.openTime.toLocaleDateString()}
+                          {new Date(trade.openTime).toLocaleDateString()}
                         </p>
                       </div>
                     </div>
@@ -367,12 +367,12 @@ export function RealDashboardWidgets() {
           </CardContent>
         </Card>
 
-        {/* Trading Activity Chart */}
+        {/* Recent Trading Activity */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <span className="text-foreground">Trading Activity (30 days)</span>
+              <span className="text-foreground">Recent Activity (30 days)</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -416,7 +416,7 @@ export function RealDashboardWidgets() {
             ) : (
               <div className="text-center text-muted-foreground py-8">
                 <BarChart3 className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p>No trading activity found</p>
+                <p>No recent activity found</p>
               </div>
             )}
           </CardContent>
