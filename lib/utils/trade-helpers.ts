@@ -2,6 +2,7 @@ import { db } from '@/lib/db';
 import * as schema from '@/lib/db/schema';
 import { Trade } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { PnLCalculator } from './pnl-calculator';
 
 export const tradeHelpers = {
   async createTrade({
@@ -157,9 +158,24 @@ export const tradeHelpers = {
       throw new Error('Cannot exit more quantity than available');
     }
 
-    // Calculate P&L for this exit
-    const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
-    const exitPnl = (price - avgEntryPrice) * quantity * pnlMultiplier - fees;
+    // Calculate P&L for this exit using proper forex calculation
+    let exitPnl: number;
+    try {
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: quantity,
+        entryPrice: avgEntryPrice,
+        exitPrice: price,
+        fees
+      });
+      exitPnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      exitPnl = (price - avgEntryPrice) * quantity * pnlMultiplier - fees;
+    }
     const newQuantity = currentQuantity - quantity;
     const newRealizedPnl = currentRealizedPnl + exitPnl;
 

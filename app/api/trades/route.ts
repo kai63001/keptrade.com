@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { trades, portfolios, tradeEntries, takeProfitLevels } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
+import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -215,7 +216,21 @@ export async function POST(request: Request) {
       tradeStatus = 'CANCELLED';
       closeTime = stopLossHitTime;
       currentQuantity = 0;
-      realizedPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+      // Calculate PnL using proper forex calculation
+      try {
+        const pnlResult = PnLCalculator.calculatePnL({
+          symbol: symbol.toUpperCase().trim(),
+          tradeType: type,
+          lotSize: parsedQuantity,
+          entryPrice: parsedEntryPrice,
+          exitPrice: parsedStopLoss!,
+          fees: 0
+        });
+        realizedPnl = pnlResult.pnl;
+      } catch (error) {
+        console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+        realizedPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+      }
       averageExitPrice = parsedStopLoss!;
     } else if (totalClosedQuantity > 0) {
       currentQuantity = parsedQuantity - totalClosedQuantity;
@@ -228,11 +243,43 @@ export async function POST(request: Request) {
         // Fully closed through TP/manual closes
         tradeStatus = 'COMPLETED';
         closeTime = latestCloseTime;
-        realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+        // Calculate PnL using proper forex calculation
+        if (averageExitPrice !== null) {
+          try {
+            const pnlResult = PnLCalculator.calculatePnL({
+              symbol: symbol.toUpperCase().trim(),
+              tradeType: type,
+              lotSize: totalClosedQuantity,
+              entryPrice: parsedEntryPrice,
+              exitPrice: averageExitPrice,
+              fees: 0
+            });
+            realizedPnl = pnlResult.pnl;
+          } catch (error) {
+            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+            realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+          }
+        }
       } else if (currentQuantity > 0) {
         // Partially closed
         tradeStatus = 'PARTIAL';
-        realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+        // Calculate PnL using proper forex calculation
+        if (averageExitPrice !== null) {
+          try {
+            const pnlResult = PnLCalculator.calculatePnL({
+              symbol: symbol.toUpperCase().trim(),
+              tradeType: type,
+              lotSize: totalClosedQuantity,
+              entryPrice: parsedEntryPrice,
+              exitPrice: averageExitPrice,
+              fees: 0
+            });
+            realizedPnl = pnlResult.pnl;
+          } catch (error) {
+            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+            realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+          }
+        }
         // For remaining quantity, we can't calculate unrealized PnL without current market price
         // unrealizedPnl would need current market price vs entry price for remaining quantity
       }
@@ -292,7 +339,22 @@ export async function POST(request: Request) {
       const tpExitEntries = hitTakeProfits.map((tp: TakeProfitRequest) => {
         const tpQuantity = parseFloat(tp.quantity);
         const tpPrice = parseFloat(tp.actualPrice || tp.price);
-        const exitPnl = (tpPrice - parsedEntryPrice) * tpQuantity * (type === 'BUY' ? 1 : -1);
+        // Calculate PnL using proper forex calculation
+        let exitPnl: number;
+        try {
+          const pnlResult = PnLCalculator.calculatePnL({
+            symbol: symbol.toUpperCase().trim(),
+            tradeType: type,
+            lotSize: tpQuantity,
+            entryPrice: parsedEntryPrice,
+            exitPrice: tpPrice,
+            fees: 0
+          });
+          exitPnl = pnlResult.pnl;
+        } catch (error) {
+          console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+          exitPnl = (tpPrice - parsedEntryPrice) * tpQuantity * (type === 'BUY' ? 1 : -1);
+        }
 
         return {
           tradeId: newTrade.id,
@@ -330,7 +392,22 @@ export async function POST(request: Request) {
         const mcExitEntries = executedManualCloses.map((mc: ManualCloseRequest) => {
           const mcQuantity = parseFloat(mc.quantity);
           const mcPrice = parseFloat(mc.price);
-          const exitPnl = (mcPrice - parsedEntryPrice) * mcQuantity * (type === 'BUY' ? 1 : -1);
+          // Calculate PnL using proper forex calculation
+          let exitPnl: number;
+          try {
+            const pnlResult = PnLCalculator.calculatePnL({
+              symbol: symbol.toUpperCase().trim(),
+              tradeType: type,
+              lotSize: mcQuantity,
+              entryPrice: parsedEntryPrice,
+              exitPrice: mcPrice,
+              fees: mc.fees ? parseFloat(mc.fees) : 0
+            });
+            exitPnl = pnlResult.pnl;
+          } catch (error) {
+            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+            exitPnl = (mcPrice - parsedEntryPrice) * mcQuantity * (type === 'BUY' ? 1 : -1);
+          }
 
           return {
             tradeId: newTrade.id,
@@ -351,7 +428,22 @@ export async function POST(request: Request) {
 
     // Create exit entry for stop loss if hit
     if (isStopLossHit) {
-      const slExitPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+      // Calculate PnL using proper forex calculation
+      let slExitPnl: number;
+      try {
+        const pnlResult = PnLCalculator.calculatePnL({
+          symbol: symbol.toUpperCase().trim(),
+          tradeType: type,
+          lotSize: parsedQuantity,
+          entryPrice: parsedEntryPrice,
+          exitPrice: parsedStopLoss!,
+          fees: 0
+        });
+        slExitPnl = pnlResult.pnl;
+      } catch (error) {
+        console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+        slExitPnl = (parsedStopLoss! - parsedEntryPrice) * parsedQuantity * (type === 'BUY' ? 1 : -1);
+      }
 
       await db.insert(tradeEntries).values({
         tradeId: newTrade.id,
