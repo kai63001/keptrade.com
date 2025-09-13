@@ -84,26 +84,21 @@ export function useDashboardData(): UseDashboardDataReturn {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  console.log('Dashboard Hook: Initializing');
   const activePortfolio = useActivePortfolio();
-  console.log('Dashboard Hook: Active portfolio:', activePortfolio);
 
   // Generate cache key
   const cacheKey = `dashboard-${activePortfolio?.id || 'all'}`;
 
   const fetchDashboardData = useCallback(async () => {
-    console.log('Dashboard Hook: fetchDashboardData called');
     // Check cache first
     const cached = dashboardCache.get(cacheKey);
     if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
-      console.log('Dashboard Hook: Using cached data');
       setData(cached.data);
       setLoading(false);
       return;
     }
 
     try {
-      console.log('Dashboard Hook: Fetching fresh data');
       setLoading(true);
       setError(null);
 
@@ -112,16 +107,13 @@ export function useDashboardData(): UseDashboardDataReturn {
         params.append('portfolioId', activePortfolio.id);
       }
 
-      console.log('Dashboard Hook: Making API request to /api/dashboard');
       const response = await fetch(`/api/dashboard?${params.toString()}`);
-      console.log('Dashboard Hook: Response status:', response.status);
 
       if (!response.ok) {
         throw new Error(`Failed to fetch dashboard data: ${response.status}`);
       }
 
       const result = await response.json();
-      console.log('Dashboard Hook: API response data:', result);
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to fetch dashboard data');
@@ -164,7 +156,6 @@ export function useDashboardData(): UseDashboardDataReturn {
   }, [cacheKey, fetchDashboardData]);
 
   useEffect(() => {
-    console.log('Dashboard Hook: useEffect triggered, calling fetchDashboardData');
     fetchDashboardData();
   }, [activePortfolio?.id]); // Changed dependency to avoid stale closures
 

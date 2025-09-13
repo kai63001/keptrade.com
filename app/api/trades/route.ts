@@ -366,12 +366,6 @@ export async function POST(request: Request) {
       });
     }
 
-    console.log('New trade created:', {
-      userId: clerkUser.id,
-      tradeId: newTrade.id,
-      symbol: newTrade.symbol,
-      portfolioId
-    });
 
     // Return the created trade with all related data
     const createdTrade = await db.query.trades.findFirst({

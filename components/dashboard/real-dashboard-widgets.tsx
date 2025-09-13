@@ -1,7 +1,5 @@
 'use client';
 
-console.log('Dashboard Widget File: Loading real-dashboard-widgets.tsx');
-
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,13 +14,6 @@ export function RealDashboardWidgets() {
   const t = useTranslations('dashboard');
   const [selectedDate, setSelectedDate] = React.useState<Date>();
   const { data, loading, error, refetch } = useDashboardData();
-
-  // Debug logging
-  React.useEffect(() => {
-    console.log('Dashboard Widget: data =', data);
-    console.log('Dashboard Widget: loading =', loading);
-    console.log('Dashboard Widget: error =', error);
-  }, [data, loading, error]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
