@@ -4,40 +4,11 @@ import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, BarChart3, Calendar } from 'lucide-react';
-import { CleanEarningsCalendar } from '@/components/calendar/clean-earnings-calendar';
-import { addDays } from 'date-fns';
-
-// Generate sample trading data for the calendar
-const generateTradingData = () => {
-  const data = [];
-  const today = new Date();
-
-  for (let i = -60; i <= 30; i++) {
-    const date = addDays(today, i);
-    const shouldHaveData = Math.random() > 0.4; // 60% chance of having trades
-
-    if (shouldHaveData) {
-      const tradesCount = Math.floor(Math.random() * 12) + 1;
-      const baseProfit = (Math.random() - 0.35) * 3000; // Slight bias towards profit
-      const netPnL = Math.round(baseProfit * 100) / 100;
-
-      data.push({
-        date,
-        profit: Math.max(0, netPnL),
-        loss: Math.min(0, netPnL),
-        netPnL,
-        tradesCount
-      });
-    }
-  }
-
-  return data;
-};
+import { RealEarningsCalendar } from '@/components/calendar/real-earnings-calendar';
 
 export function DashboardWidgets() {
   const t = useTranslations('dashboard');
   const [selectedDate, setSelectedDate] = React.useState<Date>();
-  const [tradingData] = React.useState(generateTradingData);
 
   return (
     <div className="space-y-6">
@@ -62,11 +33,11 @@ export function DashboardWidgets() {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <CleanEarningsCalendar
-            data={tradingData}
+          <RealEarningsCalendar
             selectedDate={selectedDate}
             onDateSelect={setSelectedDate}
             showWeeklySummary={true}
+            showStats={true}
           />
         </CardContent>
       </Card>

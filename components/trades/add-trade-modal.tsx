@@ -31,6 +31,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { toast } from 'sonner';
+import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
 import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
 import { type SymbolData } from '@/lib/data/symbols';
@@ -70,9 +71,12 @@ const EMOTIONAL_STATES = [
 
 export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
-  
+
   // Portfolio integration
   const activePortfolio = useActivePortfolio();
+
+  // Real-time updates
+  const { triggerRefresh } = useTriggerDashboardUpdate();
   
   // Loading state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -347,7 +351,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       }
 
       toast.success('Trade created successfully!');
-      
+
+      // Trigger real-time dashboard update
+      triggerRefresh();
+
       // Reset form
       setSymbol('');
       setTradeType('BUY');
