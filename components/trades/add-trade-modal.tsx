@@ -26,17 +26,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from '@/components/ui/command';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { toast } from 'sonner';
+import { SymbolSelector } from './symbol-selector';
+import { TradeTypeSelector } from './trade-type-selector';
+import { type SymbolData } from '@/lib/data/symbols';
 
 interface AddTradeModalProps {
   open: boolean;
@@ -67,12 +63,6 @@ interface ManualClose {
   isPending: boolean;
 }
 
-// Popular trading symbols
-const POPULAR_SYMBOLS = [
-  'EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'NZDUSD',
-  'AAPL', 'GOOGL', 'MSFT', 'AMZN', 'TSLA', 'NVDA', 'META',
-  'BTCUSDT', 'ETHUSDT', 'ADAUSDT', 'DOTUSDT', 'LINKUSDT', 'XRPUSDT'
-];
 
 // Emotional states for tracking
 const EMOTIONAL_STATES = [
@@ -90,7 +80,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   
   // Basic trade info
   const [symbol, setSymbol] = React.useState('');
-  const [tradeType, setTradeType] = React.useState('');
+  const [symbolData, setSymbolData] = React.useState<SymbolData | null>(null);
+  const [tradeType, setTradeType] = React.useState<'BUY' | 'SELL'>('BUY');
   const [entryPrice, setEntryPrice] = React.useState('');
   const [quantity, setQuantity] = React.useState('');
   const [executionTime, setExecutionTime] = React.useState<Date>(new Date());
@@ -99,17 +90,17 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [stopLoss, setStopLoss] = React.useState<StopLoss>({
     price: '',
     datetime: new Date(),
-    isPending: false
+    isPending: true
   });
 
   // Multi-target system
   const [targets, setTargets] = React.useState<Target[]>([
-    { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
+    { id: '1', price: '', amount: '', datetime: new Date(), isPending: true }
   ]);
 
   // Multi-manual close system
   const [manualCloses, setManualCloses] = React.useState<ManualClose[]>([
-    { id: '1', price: '', amount: '', datetime: new Date(), isPending: false }
+    { id: '1', price: '', amount: '', datetime: new Date(), isPending: true }
   ]);
 
   // Journal and emotional tracking
@@ -125,7 +116,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [marketCondition, setMarketCondition] = React.useState('');
 
   // UI states
-  const [symbolOpen, setSymbolOpen] = React.useState(false);
   const [activeSection, setActiveSection] = React.useState('basic');
 
 
@@ -136,7 +126,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       price: '',
       amount: '',
       datetime: new Date(),
-      isPending: false
+      isPending: true
     };
     setTargets([...targets, newTarget]);
   };
@@ -162,7 +152,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       price: '',
       amount: '',
       datetime: new Date(),
-      isPending: false
+      isPending: true
     };
     setManualCloses([...manualCloses, newManualClose]);
   };
@@ -286,13 +276,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       
       // Reset form
       setSymbol('');
-      setTradeType('');
+      setTradeType('BUY');
       setEntryPrice('');
       setQuantity('');
       setExecutionTime(new Date());
-      setStopLoss({ price: '', datetime: new Date(), isPending: false });
-      setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
-      setManualCloses([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: false }]);
+      setStopLoss({ price: '', datetime: new Date(), isPending: true });
+      setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
+      setManualCloses([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
       setJournal('');
       setNotes('');
       setStrategy('');
@@ -373,58 +363,40 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           {/* Basic Info Section */}
           {activeSection === 'basic' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                {/* Symbol Search */}
-                <div className="space-y-2">
-                  <Label>Symbol</Label>
-                  <Popover open={symbolOpen} onOpenChange={setSymbolOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={symbolOpen}
-                        className="w-full justify-between"
-                      >
-                        {symbol || "Search symbol..."}
-                        <CalendarIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
-                      <Command>
-                        <CommandInput placeholder="Search symbols..." />
-                        <CommandEmpty>No symbols found.</CommandEmpty>
-                        <CommandGroup>
-                          {POPULAR_SYMBOLS.map((sym) => (
-                            <CommandItem
-                              key={sym}
-                              onSelect={() => {
-                                setSymbol(sym);
-                                setSymbolOpen(false);
-                              }}
-                            >
-                              {sym}
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                </div>
+              {/* Symbol Selector */}
+              <SymbolSelector
+                value={symbol}
+                onChange={(newSymbol, newSymbolData) => {
+                  setSymbol(newSymbol);
+                  setSymbolData(newSymbolData);
+                }}
+              />
 
-                {/* Trade Type */}
-                <div className="space-y-2">
-                  <Label>Type</Label>
-                  <Select value={tradeType} onValueChange={setTradeType}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="BUY">Long (Buy)</SelectItem>
-                      <SelectItem value="SELL">Short (Sell)</SelectItem>
-                    </SelectContent>
-                  </Select>
+              {/* Trade Type Selector */}
+              <TradeTypeSelector
+                value={tradeType}
+                onChange={setTradeType}
+              />
+
+              {/* Contract Size Display */}
+              {symbolData && (
+                <div className="bg-neutral-50 dark:bg-neutral-800 p-3 rounded-lg">
+                  <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div>
+                      <span className="text-neutral-600 dark:text-neutral-400">Contract Size:</span>
+                      <p className="font-medium">{symbolData.contractSize.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <span className="text-neutral-600 dark:text-neutral-400">Lot Range:</span>
+                      <p className="font-medium">{symbolData.minLot} - {symbolData.maxLot}</p>
+                    </div>
+                    <div>
+                      <span className="text-neutral-600 dark:text-neutral-400">Pip Size:</span>
+                      <p className="font-medium">{symbolData.pipSize}</p>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 {/* Entry Price */}
