@@ -105,20 +105,25 @@ export async function GET(request: NextRequest) {
       return sum + realizedPnL + unrealizedPnL - fees;
     }, 0);
 
-    // Simplified calculation using database status for now (avoiding complex async calculations)
-    const completedTrades = allTrades.filter(({ trade }) => trade.status === 'COMPLETED');
-    const winningTrades = completedTrades.filter(({ trade }) => {
+    // Calculate win rate based on trades with realized P&L (completed or cancelled/stopped)
+    const tradesWithPnL = allTrades.filter(({ trade }) => {
+      const realizedPnl = parseFloat(trade.realizedPnl || '0');
+      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
+    });
+    
+    const winningTrades = tradesWithPnL.filter(({ trade }) => {
       const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
       return pnl > 0;
     });
-    const winRate = completedTrades.length > 0 ? (winningTrades.length / completedTrades.length) * 100 : 0;
+    
+    const winRate = tradesWithPnL.length > 0 ? (winningTrades.length / tradesWithPnL.length) * 100 : 0;
 
-    // Calculate average trade
-    const averageTrade = completedTrades.length > 0 ?
-      completedTrades.reduce((sum, { trade }) => {
+    // Calculate average trade using trades with realized P&L
+    const averageTrade = tradesWithPnL.length > 0 ?
+      tradesWithPnL.reduce((sum, { trade }) => {
         const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
         return sum + pnl;
-      }, 0) / completedTrades.length : 0;
+      }, 0) / tradesWithPnL.length : 0;
 
     // Get recent trades (last 10) with simplified status
     const recentTrades = allTrades.slice(0, 10).map(({ trade, portfolio }) => ({
@@ -167,31 +172,37 @@ export async function GET(request: NextRequest) {
     // Calculate percentage change
     const pnlChange = lastMonthPnL !== 0 ? ((thisMonthPnL - lastMonthPnL) / Math.abs(lastMonthPnL)) * 100 : 0;
 
-    // Simplified month comparison (using database status)
-    const lastMonthCompleted = lastMonthTrades.filter(({ trade }) => trade.status === 'COMPLETED');
-    const lastMonthWinning = lastMonthCompleted.filter(({ trade }) => {
+    // Monthly comparison using trades with realized P&L
+    const lastMonthWithPnL = lastMonthTrades.filter(({ trade }) => {
+      const realizedPnl = parseFloat(trade.realizedPnl || '0');
+      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
+    });
+    const lastMonthWinning = lastMonthWithPnL.filter(({ trade }) => {
       const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
       return pnl > 0;
     });
-    const lastMonthWinRate = lastMonthCompleted.length > 0 ?
-      (lastMonthWinning.length / lastMonthCompleted.length) * 100 : 0;
+    const lastMonthWinRate = lastMonthWithPnL.length > 0 ?
+      (lastMonthWinning.length / lastMonthWithPnL.length) * 100 : 0;
 
-    const thisMonthCompleted = thisMonthTrades.filter(({ trade }) => trade.status === 'COMPLETED');
-    const thisMonthWinning = thisMonthCompleted.filter(({ trade }) => {
+    const thisMonthWithPnL = thisMonthTrades.filter(({ trade }) => {
+      const realizedPnl = parseFloat(trade.realizedPnl || '0');
+      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
+    });
+    const thisMonthWinning = thisMonthWithPnL.filter(({ trade }) => {
       const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
       return pnl > 0;
     });
-    const thisMonthWinRate = thisMonthCompleted.length > 0 ?
-      (thisMonthWinning.length / thisMonthCompleted.length) * 100 : 0;
+    const thisMonthWinRate = thisMonthWithPnL.length > 0 ?
+      (thisMonthWinning.length / thisMonthWithPnL.length) * 100 : 0;
 
     const winRateChange = thisMonthWinRate - lastMonthWinRate;
 
     // Calculate trades count change
     const tradesChange = thisMonthTrades.length - lastMonthTrades.length;
 
-    // Calculate average trade change
-    const thisMonthAverage = thisMonthCompleted.length > 0 ? thisMonthPnL / thisMonthCompleted.length : 0;
-    const lastMonthAverage = lastMonthCompleted.length > 0 ? lastMonthPnL / lastMonthCompleted.length : 0;
+    // Calculate average trade change using trades with P&L
+    const thisMonthAverage = thisMonthWithPnL.length > 0 ? thisMonthPnL / thisMonthWithPnL.length : 0;
+    const lastMonthAverage = lastMonthWithPnL.length > 0 ? lastMonthPnL / lastMonthWithPnL.length : 0;
     const avgTradeChange = thisMonthAverage - lastMonthAverage;
 
     // Get trading activity for the last 30 days
@@ -241,9 +252,9 @@ export async function GET(request: NextRequest) {
         recentActivity,
         summary: {
           totalTrades: allTrades.length,
-          completedTrades: completedTrades.length,
+          completedTrades: tradesWithPnL.length, // Trades with realized P&L
           pendingTrades: allTrades.filter(({ trade }) => trade.status === 'PENDING').length,
-          partialTrades: 0, // Simplified for now
+          partialTrades: allTrades.filter(({ trade }) => trade.status === 'PARTIAL').length,
           thisMonthTrades: thisMonthTrades.length,
           thisMonthPnL,
           lastMonthPnL

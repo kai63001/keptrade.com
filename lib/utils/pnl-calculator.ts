@@ -143,7 +143,6 @@ export class PnLCalculator {
    * Calculate pip value for indices and commodities
    */
   private static calculateIndicesCommoditiesPipValue(symbolData: SymbolData, contractValue: number): number {
-    // For indices and commodities: pip value = contract value × pip size
     return contractValue * symbolData.pipSize;
   }
 
