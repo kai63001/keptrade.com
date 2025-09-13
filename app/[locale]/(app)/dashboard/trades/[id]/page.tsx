@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { 
   ArrowLeft,
@@ -19,6 +20,9 @@ import {
   X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -80,6 +84,12 @@ export default function TradeDetailPage() {
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editForm, setEditForm] = useState({
+    stopLoss: '',
+    notes: '',
+    tags: ''
+  });
 
   useEffect(() => {
     if (tradeId) {
@@ -105,11 +115,67 @@ export default function TradeDetailPage() {
       }
 
       setTrade(result.trade);
+      
+      // Update edit form with current trade data
+      setEditForm({
+        stopLoss: result.trade.stopLoss || '',
+        notes: result.trade.notes || '',
+        tags: result.trade.tags ? formatTags(result.trade.tags).join(', ') : ''
+      });
     } catch (err) {
       console.error('Error fetching trade details:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch trade details');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleEditToggle = () => {
+    if (isEditing) {
+      // Reset form when canceling
+      if (trade) {
+        setEditForm({
+          stopLoss: trade.stopLoss || '',
+          notes: trade.notes || '',
+          tags: trade.tags ? formatTags(trade.tags).join(', ') : ''
+        });
+      }
+    }
+    setIsEditing(!isEditing);
+  };
+
+  const handleSaveChanges = async () => {
+    if (!trade) return;
+
+    try {
+      const response = await fetch(`/api/trades/${tradeId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          stopLoss: editForm.stopLoss || null,
+          notes: editForm.notes || null,
+          tags: editForm.tags ? editForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : null
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update trade');
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        toast.success('Trade updated successfully!');
+        fetchTradeDetail(); // Refresh trade data
+        setIsEditing(false);
+      } else {
+        throw new Error(result.error || 'Failed to update trade');
+      }
+    } catch (err) {
+      console.error('Error updating trade:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update trade');
     }
   };
 
@@ -239,15 +305,28 @@ export default function TradeDetailPage() {
         </div>
         
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <Edit className="w-4 h-4 mr-2" />
-            Edit Trade
-          </Button>
-          {trade.status === 'PENDING' && (
-            <Button variant="outline">
-              <X className="w-4 h-4 mr-2" />
-              Close Trade
-            </Button>
+          {isEditing ? (
+            <>
+              <Button onClick={handleSaveChanges}>
+                Save Changes
+              </Button>
+              <Button variant="outline" onClick={handleEditToggle}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={handleEditToggle}>
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Trade
+              </Button>
+              {trade.status === 'PENDING' && (
+                <Button variant="outline">
+                  <X className="w-4 h-4 mr-2" />
+                  Close Trade
+                </Button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -291,15 +370,26 @@ export default function TradeDetailPage() {
               </div>
             </div>
 
-            {trade.stopLoss && (
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">Stop Loss</p>
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-1">Stop Loss</p>
+              {isEditing ? (
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="Enter stop loss price"
+                  value={editForm.stopLoss}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, stopLoss: e.target.value }))}
+                  className="w-32"
+                />
+              ) : trade.stopLoss ? (
                 <Badge variant="destructive" className="flex items-center gap-1 w-fit">
                   <Shield className="w-3 h-3" />
                   ${parseFloat(trade.stopLoss).toFixed(2)}
                 </Badge>
-              </div>
-            )}
+              ) : (
+                <span className="text-muted-foreground text-sm">Not set</span>
+              )}
+            </div>
           </CardContent>
         </Card>
 
@@ -346,18 +436,37 @@ export default function TradeDetailPage() {
               Notes & Tags
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            {trade.notes && (
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">Notes</p>
-                <p className="text-sm">{trade.notes}</p>
-              </div>
-            )}
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="notes" className="text-sm font-medium text-muted-foreground mb-2">Notes</Label>
+              {isEditing ? (
+                <Textarea
+                  id="notes"
+                  placeholder="Enter trade notes..."
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
+                  className="mt-1"
+                  rows={3}
+                />
+              ) : trade.notes ? (
+                <p className="text-sm mt-1">{trade.notes}</p>
+              ) : (
+                <p className="text-sm text-muted-foreground mt-1">No notes</p>
+              )}
+            </div>
             
-            {trade.tags && (
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-2">Tags</p>
-                <div className="flex flex-wrap gap-1">
+            <div>
+              <Label htmlFor="tags" className="text-sm font-medium text-muted-foreground mb-2">Tags</Label>
+              {isEditing ? (
+                <Input
+                  id="tags"
+                  placeholder="Enter tags separated by commas..."
+                  value={editForm.tags}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, tags: e.target.value }))}
+                  className="mt-1"
+                />
+              ) : trade.tags && formatTags(trade.tags).length > 0 ? (
+                <div className="flex flex-wrap gap-1 mt-2">
                   {formatTags(trade.tags).map((tag, index) => (
                     <Badge key={index} variant="outline" className="text-xs">
                       <Tag className="w-3 h-3 mr-1" />
@@ -365,8 +474,10 @@ export default function TradeDetailPage() {
                     </Badge>
                   ))}
                 </div>
-              </div>
-            )}
+              ) : (
+                <p className="text-sm text-muted-foreground mt-1">No tags</p>
+              )}
+            </div>
           </CardContent>
         </Card>
       </div>

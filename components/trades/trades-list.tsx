@@ -4,13 +4,12 @@ import * as React from 'react';
 import { useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { format } from 'date-fns';
-import { 
+import {
   Filter, 
   Search, 
   ChevronLeft, 
   ChevronRight, 
   Eye, 
-  Edit, 
   X,
   TrendingUp,
   TrendingDown,
@@ -36,7 +35,6 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useActivePortfolio } from '@/store/portfolio-store';
-import { EditTradeModal } from './edit-trade-modal';
 import { CloseTradeModal } from './close-trade-modal';
 
 interface Trade {
@@ -90,7 +88,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   
   // Modals
   const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
-  const [editModalOpen, setEditModalOpen] = useState(false);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
 
   const activePortfolio = useActivePortfolio();
@@ -248,10 +245,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
     router.push(`/${locale}/dashboard/trades/${tradeId}`);
   };
 
-  const handleEditTrade = (tradeId: string) => {
-    setSelectedTradeId(tradeId);
-    setEditModalOpen(true);
-  };
 
   const handleCloseTrade = (tradeId: string) => {
     setSelectedTradeId(tradeId);
@@ -260,7 +253,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
 
   const handleModalClose = () => {
     setSelectedTradeId(null);
-    setEditModalOpen(false);
     setCloseModalOpen(false);
     fetchTrades(); // Refresh trades after any changes
     onTradeUpdate?.(); // Notify parent component
@@ -423,17 +415,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                             <Eye className="w-4 h-4" />
                           </Button>
                           
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditTrade(trade.id);
-                            }}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          
                           {trade.status === 'PENDING' && (
                             <Button
                               variant="ghost"
@@ -504,21 +485,12 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
 
       {/* Modals */}
       {selectedTradeId && (
-        <>
-          <EditTradeModal
-            tradeId={selectedTradeId}
-            open={editModalOpen}
-            onOpenChange={setEditModalOpen}
-            onClose={handleModalClose}
-          />
-          
-          <CloseTradeModal
-            tradeId={selectedTradeId}
-            open={closeModalOpen}
-            onOpenChange={setCloseModalOpen}
-            onClose={handleModalClose}
-          />
-        </>
+        <CloseTradeModal
+          tradeId={selectedTradeId}
+          open={closeModalOpen}
+          onOpenChange={setCloseModalOpen}
+          onClose={handleModalClose}
+        />
       )}
     </>
   );

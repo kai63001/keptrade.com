@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { Plus, BarChart3, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TradesList } from '@/components/trades/trades-list';
 import { AddTradeModal } from '@/components/trades/add-trade-modal';
 import { useActivePortfolio } from '@/store/portfolio-store';
@@ -22,7 +21,6 @@ interface TradeStats {
 export default function TradesPage() {
   // const t = useTranslations('trades'); // Unused for now
   const [addTradeModalOpen, setAddTradeModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('all');
   const [stats, setStats] = useState<TradeStats>({
     totalTrades: 0,
     activeTrades: 0,
@@ -170,58 +168,8 @@ export default function TradesPage() {
         </Card>
       </div>
 
-      {/* Trades Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="all">All Trades</TabsTrigger>
-          <TabsTrigger value="active">Active</TabsTrigger>
-          <TabsTrigger value="completed">Completed</TabsTrigger>
-          <TabsTrigger value="closed">Closed</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="all" className="space-y-4">
-          <TradesList onTradeUpdate={fetchStats} />
-        </TabsContent>
-
-        <TabsContent value="active" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Active Trades</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">Active trades view coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="completed" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Completed Trades</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">Completed trades view coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="closed" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Closed Trades</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">Closed trades view coming soon</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      {/* Trades List */}
+      <TradesList onTradeUpdate={fetchStats} />
 
       {/* Add Trade Modal */}
       <AddTradeModal

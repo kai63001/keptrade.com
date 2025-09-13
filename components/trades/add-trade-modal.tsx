@@ -305,9 +305,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         .map(target => ({
           price: parseFloat(target.price).toString(),
           quantity: parseFloat(target.amount).toString(),
-          isHit: !!target.datetime, // If datetime is set, TP was hit
-          hitTime: target.datetime ? target.datetime.toISOString() : undefined,
-          actualPrice: target.datetime ? parseFloat(target.price).toString() : undefined // Use same price as actual if hit
+          isHit: !target.isPending && !!target.datetime, // TP is hit only if user explicitly set it as not pending AND has datetime
+          hitTime: (!target.isPending && target.datetime) ? target.datetime.toISOString() : undefined,
+          actualPrice: (!target.isPending && target.datetime) ? parseFloat(target.price).toString() : undefined
         }));
 
       // Prepare manual closes data (only include entries that were actually executed - have datetime set)
