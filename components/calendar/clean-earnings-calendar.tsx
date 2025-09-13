@@ -105,25 +105,25 @@ export function CleanEarningsCalendar({
   return (
     <div className={cn("bg-card border", className)}>
       {/* Calendar Header */}
-      <div className="flex items-center justify-between p-4 border-b">
+      <div className="flex items-center justify-between p-6 border-b bg-muted/10">
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={() => navigateMonth('prev')}
-          className="h-8 w-8 p-0"
+          className="h-8 w-8 p-0 hover:bg-muted/50"
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
 
-        <h2 className="text-lg font-semibold text-foreground">
-          {format(currentMonth, 'MMMM yyyy')}
+        <h2 className="text-base font-mono font-medium text-foreground tracking-wider">
+          {format(currentMonth, 'MMM yyyy').toUpperCase()}
         </h2>
 
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={() => navigateMonth('next')}
-          className="h-8 w-8 p-0"
+          className="h-8 w-8 p-0 hover:bg-muted/50"
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
@@ -131,18 +131,18 @@ export function CleanEarningsCalendar({
 
       {/* Days of Week Header */}
       <div className={cn(
-        "grid border-b bg-muted/20",
+        "grid border-b bg-muted/10",
         showWeeklySummary ? "grid-cols-8" : "grid-cols-7"
       )}>
         {showWeeklySummary && (
-          <div className="p-3 text-center border-r">
-            <span className="text-xs font-medium text-muted-foreground">Week</span>
+          <div className="p-4 text-center border-r">
+            <span className="text-xs font-mono font-medium text-muted-foreground tracking-wide">WEEK</span>
           </div>
         )}
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
-          <div key={day} className="p-3 text-center">
-            <span className="text-xs font-medium text-muted-foreground">
-              {day}
+          <div key={day} className="p-4 text-center">
+            <span className="text-xs font-mono font-medium text-muted-foreground tracking-wide">
+              {day.toUpperCase()}
             </span>
           </div>
         ))}
@@ -163,25 +163,35 @@ export function CleanEarningsCalendar({
             >
               {/* Weekly Summary */}
               {showWeeklySummary && (
-                <div className="border-r bg-muted/10 p-3 min-h-[100px] flex flex-col justify-center">
-                  <div className="text-center space-y-2">
-                    <div className="text-xs font-medium text-muted-foreground">
+                <div className={cn(
+                  "border-r bg-muted/20 p-3 min-h-[120px] flex flex-col justify-center",
+                  // Subtle left border for week performance
+                  weekSummary.totalPnL > 0 && "border-l-2 border-l-emerald-500/50",
+                  weekSummary.totalPnL < 0 && "border-l-2 border-l-red-500/50"
+                )}>
+                  <div className="space-y-3">
+                    <div className="text-xs font-mono font-medium text-muted-foreground text-center">
                       W{weekSummary.weekNumber}
                     </div>
                     {weekSummary.totalPnL !== 0 && (
-                      <>
+                      <div className="text-center space-y-2">
                         <div className={cn(
-                          "text-xs px-2 py-1 font-medium border-0 bg-background",
-                          weekSummary.totalPnL > 0
-                            ? "text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950"
-                            : "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950"
+                          "text-xs font-mono font-medium",
+                          weekSummary.totalPnL > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
                         )}>
                           {weekSummary.totalPnL > 0 ? '+' : ''}{formatCurrency(weekSummary.totalPnL, true)}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {weekSummary.days}d
+                        <div className="flex items-center justify-center gap-1">
+                          {weekSummary.totalPnL > 0 ? (
+                            <TrendingUp className="h-2.5 w-2.5 text-emerald-500" />
+                          ) : (
+                            <TrendingDown className="h-2.5 w-2.5 text-red-500" />
+                          )}
+                          <span className="text-xs text-muted-foreground font-mono">
+                            {weekSummary.totalTrades}T • {weekSummary.days}D
+                          </span>
                         </div>
-                      </>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -199,53 +209,60 @@ export function CleanEarningsCalendar({
                   <div
                     key={date.toISOString()}
                     className={cn(
-                      "border-r last:border-r-0 p-3 cursor-pointer transition-all hover:bg-muted/50 min-h-[100px]",
-                      isSelected && "bg-primary/10 ring-1 ring-primary/20",
-                      isTodayDate && "ring-1 ring-primary/50",
-                      !isCurrentMonth && "opacity-40 bg-muted/5"
+                      "border-r last:border-r-0 cursor-pointer transition-all duration-300 min-h-[120px] group relative",
+                      "bg-card hover:bg-muted/30",
+                      // Subtle left border for win/loss indication (Web3 style)
+                      hasData && dayData.netPnL > 0 && "border-l-2 border-l-emerald-500",
+                      hasData && dayData.netPnL < 0 && "border-l-2 border-l-red-500",
+                      // Selection and today states
+                      isSelected && "ring-1 ring-primary/20 bg-primary/5 shadow-sm",
+                      isTodayDate && "bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border-l-2 border-l-primary",
+                      !isCurrentMonth && "opacity-50",
+                      // Clean hover effect
+                      "hover:shadow-sm"
                     )}
                     onClick={() => isCurrentMonth && onDateSelect?.(date)}
                   >
-                    {/* Date number */}
-                    <div className="flex items-center justify-between mb-2">
-                      <span className={cn(
-                        "text-sm font-medium",
-                        isTodayDate ? "text-primary font-semibold" :
-                        isCurrentMonth ? "text-foreground" :
-                        "text-muted-foreground"
-                      )}>
-                        {format(date, 'd')}
-                      </span>
-                      {hasData && (
-                        <span className="text-xs px-1.5 py-0.5 bg-secondary text-secondary-foreground font-medium">
-                          {dayData.tradesCount}
+                    {/* Content */}
+                    <div className="p-3 h-full flex flex-col justify-between">
+                      {/* Top section - Date and trades */}
+                      <div className="flex items-center justify-between">
+                        <span className={cn(
+                          "text-sm font-medium",
+                          isTodayDate ? "text-primary font-semibold" :
+                          "text-foreground"
+                        )}>
+                          {format(date, 'd')}
                         </span>
+                        {hasData && (
+                          <span className="text-xs px-1.5 py-0.5 bg-muted border text-muted-foreground font-medium">
+                            {dayData.tradesCount}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Bottom section - P&L info (minimal) */}
+                      {hasData && dayData.netPnL !== 0 && (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between">
+                            <span className={cn(
+                              "text-xs font-mono font-medium",
+                              dayData.netPnL > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"
+                            )}>
+                              {dayData.netPnL > 0 ? '+' : ''}{formatCurrency(dayData.netPnL, true)}
+                            </span>
+                            {dayData.netPnL > 0 ? (
+                              <TrendingUp className="h-3 w-3 text-emerald-500" />
+                            ) : (
+                              <TrendingDown className="h-3 w-3 text-red-500" />
+                            )}
+                          </div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {dayData.netPnL > 0 ? '+' : ''}{((dayData.netPnL / 10000) * 100).toFixed(1)}%
+                          </div>
+                        </div>
                       )}
                     </div>
-
-                    {/* Earnings display */}
-                    {hasData && dayData.netPnL !== 0 && (
-                      <div className="space-y-1.5">
-                        <div className={cn(
-                          "text-xs px-2 py-1 font-medium flex items-center gap-1.5 border-0",
-                          dayData.netPnL > 0
-                            ? "text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950"
-                            : "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950"
-                        )}>
-                          {dayData.netPnL > 0 ? (
-                            <TrendingUp className="h-3 w-3" />
-                          ) : (
-                            <TrendingDown className="h-3 w-3" />
-                          )}
-                          <span>
-                            {dayData.netPnL > 0 ? '+' : ''}{formatCurrency(dayData.netPnL, true)}
-                          </span>
-                        </div>
-                        <div className="text-xs text-muted-foreground text-center">
-                          {dayData.netPnL > 0 ? '+' : ''}{((dayData.netPnL / 10000) * 100).toFixed(1)}%
-                        </div>
-                      </div>
-                    )}
                   </div>
                 );
               })}
