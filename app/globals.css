@@ -134,4 +134,36 @@
   .font-inter {
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   }
+
+  /* Toast improvements */
+  [data-sonner-toaster] {
+    z-index: 99999 !important;
+  }
+
+  [data-sonner-toast] {
+    z-index: 99999 !important;
+  }
+
+  /* Dark mode toast styling */
+  .dark [data-sonner-toast] {
+    background: #1f2937 !important;
+    color: #f9fafb !important;
+    border: 1px solid #374151 !important;
+  }
+
+  .dark [data-sonner-toast][data-type="error"] {
+    background: #7f1d1d !important;
+    color: #fef2f2 !important;
+    border: 1px solid #b91c1c !important;
+  }
+
+  .dark [data-sonner-toast][data-type="success"] {
+    background: #14532d !important;
+    color: #f0fdf4 !important;
+    border: 1px solid #16a34a !important;
+  }
+
+  .dark [data-sonner-toast] [data-description] {
+    color: #d1d5db !important;
+  }
 }
