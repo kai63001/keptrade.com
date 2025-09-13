@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, manualCloses } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 
 // Interfaces for request data

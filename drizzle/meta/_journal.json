@@ -8,6 +8,20 @@
       "when": 1757688183285,
       "tag": "0000_chilly_jackpot",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1757739463641,
+      "tag": "0001_smart_lilandra",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1757739807671,
+      "tag": "0002_loving_miracleman",
+      "breakpoints": true
     }
   ]
 }

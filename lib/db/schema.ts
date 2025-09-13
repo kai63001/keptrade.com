@@ -19,7 +19,7 @@ export const users = pgTable('users', {
   plan: userPlanEnum('plan').notNull().default('FREE'),
   storageUsed: bigint('storage_used', { mode: 'number' }).notNull().default(0), // bytes
   storageLimit: bigint('storage_limit', { mode: 'number' }).notNull().default(0), // 0 bytes for FREE plan (no uploads)
-  timezone: text('timezone').notNull().default('-5'),
+  timezone: text('timezone').notNull().default('UTC'),
   dateFormat: text('date_format').notNull().default('MM/DD/YYYY'), // User preferred date format
   timeFormat: text('time_format').notNull().default('12h'), // '12h' or '24h'
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -199,12 +199,27 @@ export const storageUsage = pgTable('storage_usage', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+// User preferences
+export const userPreferences = pgTable('user_preferences', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
+  theme: text('theme').notNull().default('system'), // 'light', 'dark', 'system'
+  emailNotifications: boolean('email_notifications').notNull().default(true),
+  pushNotifications: boolean('push_notifications').notNull().default(true),
+  tradeReminders: boolean('trade_reminders').notNull().default(true),
+  weekendMode: boolean('weekend_mode').notNull().default(false),
+  autoBackup: boolean('auto_backup').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many, one }) => ({
   portfolios: many(portfolios),
   files: many(files),
   subscription: one(subscriptions),
   storageUsage: many(storageUsage),
+  preferences: one(userPreferences),
 }));
 
 export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
@@ -312,6 +327,13 @@ export const storageUsageRelations = relations(storageUsage, ({ one }) => ({
   }),
 }));
 
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(users, {
+    fields: [userPreferences.userId],
+    references: [users.id],
+  }),
+}));
+
 // Types
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
@@ -339,3 +361,5 @@ export type Goal = typeof goals.$inferSelect;
 export type NewGoal = typeof goals.$inferInsert;
 export type StorageUsage = typeof storageUsage.$inferSelect;
 export type NewStorageUsage = typeof storageUsage.$inferInsert;
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type NewUserPreferences = typeof userPreferences.$inferInsert;
