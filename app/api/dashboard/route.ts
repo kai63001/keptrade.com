@@ -1,16 +1,59 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios } from '@/lib/db/schema';
-import { eq, and, desc, sql, gte } from 'drizzle-orm';
+import { trades, portfolios, takeProfitLevels, manualCloses } from '@/lib/db/schema';
+import { eq, and, desc, sql, gte, sum } from 'drizzle-orm';
 import { subDays, startOfDay } from 'date-fns';
 
+// Function to calculate actual trade status based on quantities and exits
+async function calculateTradeStatus(tradeId: string, initialQuantity: string, currentQuantity: string) {
+  // Get take profit hits
+  const tpHits = await db
+    .select({
+      totalTpQuantity: sum(takeProfitLevels.quantity).as('totalTpQuantity')
+    })
+    .from(takeProfitLevels)
+    .where(and(
+      eq(takeProfitLevels.tradeId, tradeId),
+      eq(takeProfitLevels.isHit, true)
+    ));
+
+  // Get manual closes
+  const manualCloseHits = await db
+    .select({
+      totalManualQuantity: sum(manualCloses.quantity).as('totalManualQuantity')
+    })
+    .from(manualCloses)
+    .where(eq(manualCloses.tradeId, tradeId));
+
+  const initialQty = parseFloat(initialQuantity);
+  const currentQty = parseFloat(currentQuantity);
+  const tpQty = parseFloat(tpHits[0]?.totalTpQuantity || '0');
+  const manualQty = parseFloat(manualCloseHits[0]?.totalManualQuantity || '0');
+
+  // Calculate total closed quantity
+  const totalClosedQty = tpQty + manualQty;
+
+  // Determine status
+  if (currentQty === 0 || totalClosedQty >= initialQty) {
+    return 'COMPLETED'; // Fully closed
+  } else if (totalClosedQty > 0) {
+    return 'PARTIAL'; // Partially closed
+  } else {
+    return 'PENDING'; // No exits yet
+  }
+}
+
 export async function GET(request: NextRequest) {
+  console.log('Dashboard API: GET request received');
   try {
     const { userId } = await auth();
     if (!userId) {
+      console.log('Dashboard API: No userId found');
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    console.log('Dashboard API: Processing request for user:', userId);
 
     const searchParams = request.nextUrl.searchParams;
     const portfolioId = searchParams.get('portfolioId');
@@ -32,6 +75,40 @@ export async function GET(request: NextRequest) {
       .where(whereCondition)
       .orderBy(desc(trades.openTime));
 
+    console.log('Dashboard API: Found', allTrades.length, 'trades for user');
+
+    if (allTrades.length > 0) {
+      console.log('Sample trade:', allTrades[0].trade);
+      console.log('Portfolio ID filter:', portfolioId);
+    }
+
+    // Early return with basic data if no trades
+    if (allTrades.length === 0) {
+      console.log('Dashboard API: No trades found, returning empty stats');
+      return NextResponse.json({
+        success: true,
+        data: {
+          stats: {
+            totalPL: { value: 0, change: 0, trend: 'neutral' },
+            winRate: { value: 0, change: 0, trend: 'neutral' },
+            totalTrades: { value: 0, change: 0, trend: 'neutral' },
+            averageTrade: { value: 0, change: 0, trend: 'neutral' }
+          },
+          recentTrades: [],
+          recentActivity: [],
+          summary: {
+            totalTrades: 0,
+            completedTrades: 0,
+            pendingTrades: 0,
+            partialTrades: 0,
+            thisMonthTrades: 0,
+            thisMonthPnL: 0,
+            lastMonthPnL: 0
+          }
+        }
+      });
+    }
+
     // Calculate total P&L
     const totalPnL = allTrades.reduce((sum, { trade }) => {
       const realizedPnL = parseFloat(trade.realizedPnl || '0');
@@ -40,13 +117,19 @@ export async function GET(request: NextRequest) {
       return sum + realizedPnL + unrealizedPnL - fees;
     }, 0);
 
-    // Calculate win rate
+    console.log('Dashboard API: Calculated total P&L:', totalPnL);
+
+    // Simplified calculation using database status for now (avoiding complex async calculations)
     const completedTrades = allTrades.filter(({ trade }) => trade.status === 'COMPLETED');
     const winningTrades = completedTrades.filter(({ trade }) => {
       const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
       return pnl > 0;
     });
     const winRate = completedTrades.length > 0 ? (winningTrades.length / completedTrades.length) * 100 : 0;
+
+    console.log('Dashboard API: Completed trades:', completedTrades.length);
+    console.log('Dashboard API: Winning trades:', winningTrades.length);
+    console.log('Dashboard API: Win rate:', winRate);
 
     // Calculate average trade
     const averageTrade = completedTrades.length > 0 ?
@@ -55,7 +138,9 @@ export async function GET(request: NextRequest) {
         return sum + pnl;
       }, 0) / completedTrades.length : 0;
 
-    // Get recent trades (last 10)
+    console.log('Dashboard API: Average trade:', averageTrade);
+
+    // Get recent trades (last 10) with simplified status
     const recentTrades = allTrades.slice(0, 10).map(({ trade, portfolio }) => ({
       id: trade.id,
       symbol: trade.symbol,
@@ -65,7 +150,7 @@ export async function GET(request: NextRequest) {
       exitPrice: trade.averageExitPrice,
       realizedPnl: trade.realizedPnl,
       unrealizedPnl: trade.unrealizedPnl,
-      status: trade.status,
+      status: trade.status, // Use database status for now
       openTime: new Date(trade.openTime),
       closeTime: trade.closeTime ? new Date(trade.closeTime) : null,
       portfolioName: portfolio.name,
@@ -102,7 +187,7 @@ export async function GET(request: NextRequest) {
     // Calculate percentage change
     const pnlChange = lastMonthPnL !== 0 ? ((thisMonthPnL - lastMonthPnL) / Math.abs(lastMonthPnL)) * 100 : 0;
 
-    // Calculate win rate change
+    // Simplified month comparison (using database status)
     const lastMonthCompleted = lastMonthTrades.filter(({ trade }) => trade.status === 'COMPLETED');
     const lastMonthWinning = lastMonthCompleted.filter(({ trade }) => {
       const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
@@ -178,6 +263,7 @@ export async function GET(request: NextRequest) {
           totalTrades: allTrades.length,
           completedTrades: completedTrades.length,
           pendingTrades: allTrades.filter(({ trade }) => trade.status === 'PENDING').length,
+          partialTrades: 0, // Simplified for now
           thisMonthTrades: thisMonthTrades.length,
           thisMonthPnL,
           lastMonthPnL

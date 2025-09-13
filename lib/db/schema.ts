@@ -5,7 +5,7 @@ import { relations } from 'drizzle-orm';
 export const userPlanEnum = pgEnum('user_plan', ['FREE', 'PRO', 'PREMIUM']);
 export const accountTypeEnum = pgEnum('account_type', ['FUNDED_ACCOUNT', 'PERSONAL', 'DEMO', 'LIVE']);
 export const currencyEnum = pgEnum('currency', ['USD', 'EUR', 'GBP', 'THB']);
-export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'COMPLETED', 'CANCELLED']);
+export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'PARTIAL', 'COMPLETED', 'CANCELLED']);
 export const tradeTypeEnum = pgEnum('trade_type', ['BUY', 'SELL']);
 export const fileTypeEnum = pgEnum('file_type', ['IMAGE', 'DOCUMENT', 'SCREENSHOT']);
 

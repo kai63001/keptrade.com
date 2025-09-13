@@ -304,17 +304,20 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         .filter(target => target.price && target.amount && parseFloat(target.price) > 0 && parseFloat(target.amount) > 0)
         .map(target => ({
           price: parseFloat(target.price).toString(),
-          quantity: parseFloat(target.amount).toString()
+          quantity: parseFloat(target.amount).toString(),
+          isHit: !!target.datetime, // If datetime is set, TP was hit
+          hitTime: target.datetime ? target.datetime.toISOString() : undefined,
+          actualPrice: target.datetime ? parseFloat(target.price).toString() : undefined // Use same price as actual if hit
         }));
 
-      // Prepare manual closes data (only include complete entries)
+      // Prepare manual closes data (only include entries that were actually executed - have datetime set)
       const manualClosesData = manualCloses
-        .filter(close => close.price && close.amount && parseFloat(close.price) > 0 && parseFloat(close.amount) > 0)
+        .filter(close => close.price && close.amount && parseFloat(close.price) > 0 && parseFloat(close.amount) > 0 && close.datetime)
         .map(close => ({
           price: parseFloat(close.price).toString(),
           quantity: parseFloat(close.amount).toString(),
           fees: '0',
-          executionTime: close.datetime || new Date(),
+          executionTime: close.datetime!.toISOString(),
           reason: 'Manual close',
           notes: null
         }));

@@ -1,5 +1,7 @@
 'use client';
 
+console.log('Dashboard Widget File: Loading real-dashboard-widgets.tsx');
+
 import * as React from 'react';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +16,13 @@ export function RealDashboardWidgets() {
   const t = useTranslations('dashboard');
   const [selectedDate, setSelectedDate] = React.useState<Date>();
   const { data, loading, error, refetch } = useDashboardData();
+
+  // Debug logging
+  React.useEffect(() => {
+    console.log('Dashboard Widget: data =', data);
+    console.log('Dashboard Widget: loading =', loading);
+    console.log('Dashboard Widget: error =', error);
+  }, [data, loading, error]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -223,7 +232,7 @@ export function RealDashboardWidgets() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Trades */}
         <Card>
           <CardHeader>
@@ -259,6 +268,7 @@ export function RealDashboardWidgets() {
                           "w-2 h-2 rounded-full",
                           trade.status === 'COMPLETED' && netPnL > 0 ? "bg-green-500" :
                           trade.status === 'COMPLETED' && netPnL < 0 ? "bg-red-500" :
+                          (trade.status as string) === 'PARTIAL' ? "bg-blue-500" :
                           trade.status === 'PENDING' ? "bg-yellow-500" : "bg-gray-500"
                         )}></div>
                         <div>
@@ -327,6 +337,10 @@ export function RealDashboardWidgets() {
                   <span className="font-medium text-yellow-600">{data.summary.pendingTrades}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span className="text-muted-foreground">Partial</span>
+                  <span className="font-medium text-blue-600">{data.summary.partialTrades || 0}</span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-muted-foreground">This Month</span>
                   <span className="font-medium">{data.summary.thisMonthTrades}</span>
                 </div>
@@ -348,6 +362,61 @@ export function RealDashboardWidgets() {
               <div className="text-center text-muted-foreground py-8">
                 <BarChart3 className="h-8 w-8 mx-auto mb-2 opacity-50" />
                 <p>No trading data available</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Trading Activity Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-muted-foreground" />
+              <span className="text-foreground">Trading Activity (30 days)</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex justify-between items-center animate-pulse">
+                    <div className="h-3 bg-muted rounded w-20"></div>
+                    <div className="h-8 bg-muted rounded w-12"></div>
+                  </div>
+                ))}
+              </div>
+            ) : data?.recentActivity && data.recentActivity.length > 0 ? (
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {data.recentActivity.slice(0, 10).map((activity, index) => (
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted/30 rounded">
+                    <div className="flex items-center gap-3">
+                      <div className="text-sm text-muted-foreground">
+                        {new Date(activity.date).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric'
+                        })}
+                      </div>
+                      <div className="text-sm font-medium">
+                        {activity.trades} trade{activity.trades !== 1 ? 's' : ''}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className={cn(
+                        "text-sm font-medium",
+                        activity.pnl > 0 ? "text-green-600" :
+                        activity.pnl < 0 ? "text-red-600" :
+                        "text-muted-foreground"
+                      )}>
+                        {formatCurrency(activity.pnl)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center text-muted-foreground py-8">
+                <BarChart3 className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <p>No trading activity found</p>
               </div>
             )}
           </CardContent>

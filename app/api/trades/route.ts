@@ -7,6 +7,9 @@ import { eq, and, desc } from 'drizzle-orm';
 interface TakeProfitRequest {
   price: string;
   quantity: string;
+  isHit?: boolean;
+  hitTime?: string;
+  actualPrice?: string;
 }
 
 interface ManualCloseRequest {
@@ -178,7 +181,9 @@ export async function POST(request: Request) {
         level: index + 1,
         price: parseFloat(tp.price).toString(),
         quantity: parseFloat(tp.quantity).toString(),
-        isHit: false,
+        isHit: tp.isHit || false,
+        hitTime: tp.isHit && tp.hitTime ? new Date(tp.hitTime) : null,
+        actualPrice: tp.isHit && tp.actualPrice ? parseFloat(tp.actualPrice).toString() : null,
         createdAt: new Date(),
       }));
 
