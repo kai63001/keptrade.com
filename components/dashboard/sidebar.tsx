@@ -102,12 +102,14 @@ export function Sidebar() {
       <nav className="flex-1 p-4 space-y-2">
         {menuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          // Fixed active state logic: exact match for /dashboard, or starts with for sub-pages
+          const isActive = pathname === item.href || 
+            (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
           
           return (
             <Link key={item.href} href={item.href}>
               <div className={cn(
-                'flex items-center space-x-3 px-3 py-2 text-sm font-medium transition-colors',
+                'flex items-center space-x-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg',
                 isActive 
                   ? 'bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300' 
                   : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-200'

@@ -18,25 +18,17 @@ import {
   Save,
   Monitor,
   Sun,
-  Moon
+  Moon,
+  Search
 } from 'lucide-react';
-
-// Timezone options - popular trading timezones
-const TIMEZONES = [
-  { value: 'UTC', label: 'UTC (GMT+0)', offset: '+00:00' },
-  { value: 'America/New_York', label: 'New York (EST/EDT)', offset: '-05:00/-04:00' },
-  { value: 'America/Chicago', label: 'Chicago (CST/CDT)', offset: '-06:00/-05:00' },
-  { value: 'America/Denver', label: 'Denver (MST/MDT)', offset: '-07:00/-06:00' },
-  { value: 'America/Los_Angeles', label: 'Los Angeles (PST/PDT)', offset: '-08:00/-07:00' },
-  { value: 'Europe/London', label: 'London (GMT/BST)', offset: '+00:00/+01:00' },
-  { value: 'Europe/Frankfurt', label: 'Frankfurt (CET/CEST)', offset: '+01:00/+02:00' },
-  { value: 'Europe/Zurich', label: 'Zurich (CET/CEST)', offset: '+01:00/+02:00' },
-  { value: 'Asia/Tokyo', label: 'Tokyo (JST)', offset: '+09:00' },
-  { value: 'Asia/Hong_Kong', label: 'Hong Kong (HKT)', offset: '+08:00' },
-  { value: 'Asia/Singapore', label: 'Singapore (SGT)', offset: '+08:00' },
-  { value: 'Asia/Sydney', label: 'Sydney (AEST/AEDT)', offset: '+10:00/+11:00' },
-  { value: 'Asia/Bangkok', label: 'Bangkok (ICT)', offset: '+07:00' },
-];
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  getTimezonesByRegion, 
+  searchTimezones,
+  getTimezoneByValue,
+  type TimezoneData
+} from '@/lib/data/timezones';
 
 const DATE_FORMATS = [
   { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY (US Format)' },
@@ -79,6 +71,8 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [timezoneSearch, setTimezoneSearch] = useState('');
+  const [timezoneTab, setTimezoneTab] = useState('popular');
 
   // Load user settings
   useEffect(() => {
@@ -139,7 +133,8 @@ export default function SettingsPage() {
     const now = new Date();
     // Validate timezone - if invalid, fall back to UTC
     let timezone = settings.timezone;
-    if (!timezone || timezone === '-5' || !TIMEZONES.find(tz => tz.value === timezone)) {
+    const timezoneData = getTimezoneByValue(timezone);
+    if (!timezone || !timezoneData) {
       timezone = 'UTC';
     }
     
@@ -161,6 +156,13 @@ export default function SettingsPage() {
         second: '2-digit'
       });
     }
+  };
+
+  const getTimezoneOptions = (): TimezoneData[] => {
+    if (timezoneSearch.trim()) {
+      return searchTimezones(timezoneSearch);
+    }
+    return getTimezonesByRegion(timezoneTab);
   };
 
   if (!isLoaded || isLoading) {
@@ -220,26 +222,63 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Timezone */}
-            <div className="space-y-2">
-              <Label htmlFor="timezone">Timezone</Label>
-              <Select
-                value={settings.timezone}
-                onValueChange={(value) => handleSettingChange('timezone', value)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select timezone" />
-                </SelectTrigger>
-                <SelectContent>
-                  {TIMEZONES.map((tz) => (
-                    <SelectItem key={tz.value} value={tz.value}>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="timezone">Timezone</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
+                  <Input
+                    placeholder="Search timezones..."
+                    value={timezoneSearch}
+                    onChange={(e) => setTimezoneSearch(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              {!timezoneSearch && (
+                <Tabs value={timezoneTab} onValueChange={setTimezoneTab} className="w-full">
+                  <TabsList className="grid grid-cols-4 lg:grid-cols-6">
+                    <TabsTrigger value="popular">Popular</TabsTrigger>
+                    <TabsTrigger value="america">Americas</TabsTrigger>
+                    <TabsTrigger value="europe">Europe</TabsTrigger>
+                    <TabsTrigger value="asia">Asia</TabsTrigger>
+                    <TabsTrigger value="africa">Africa</TabsTrigger>
+                    <TabsTrigger value="pacific">Pacific</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
+
+              <div className="border rounded-lg max-h-60 overflow-y-auto">
+                <div className="grid gap-1 p-2">
+                  {getTimezoneOptions().map((tz) => (
+                    <button
+                      key={tz.value}
+                      onClick={() => {
+                        handleSettingChange('timezone', tz.value);
+                        setTimezoneSearch('');
+                      }}
+                      className={`flex items-center justify-between p-2 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded transition-colors ${
+                        settings.timezone === tz.value 
+                          ? 'bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300' 
+                          : 'text-neutral-900 dark:text-neutral-100'
+                      }`}
+                    >
                       <div className="flex flex-col">
-                        <span>{tz.label}</span>
-                        <span className="text-xs text-muted-foreground">{tz.offset}</span>
+                        <span className="font-medium">{tz.label}</span>
+                        <span className="text-xs text-muted-foreground">{tz.value}</span>
                       </div>
-                    </SelectItem>
+                      <span className="text-xs font-mono text-muted-foreground">{tz.offset}</span>
+                    </button>
                   ))}
-                </SelectContent>
-              </Select>
+                  {getTimezoneOptions().length === 0 && timezoneSearch && (
+                    <div className="text-center py-4 text-muted-foreground">
+                      No timezones found matching &quot;{timezoneSearch}&quot;
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <p className="text-xs text-muted-foreground">
                 Current time: {getCurrentTime()}
               </p>

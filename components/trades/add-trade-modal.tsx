@@ -27,6 +27,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { toast } from 'sonner';
@@ -39,7 +40,6 @@ interface AddTradeModalProps {
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
-
 
 interface Target {
   id: string;
@@ -63,7 +63,6 @@ interface ManualClose {
   isPending: boolean;
 }
 
-
 // Emotional states for tracking
 const EMOTIONAL_STATES = [
   'Confident', 'Anxious', 'Excited', 'Fearful', 'Greedy', 'Patient', 'Impulsive', 'Calm', 'Stressed', 'Focused'
@@ -77,6 +76,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   
   // Loading state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [validationErrors, setValidationErrors] = React.useState<string[]>([]);
   
   // Basic trade info
   const [symbol, setSymbol] = React.useState('');
@@ -84,6 +84,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [tradeType, setTradeType] = React.useState<'BUY' | 'SELL'>('BUY');
   const [entryPrice, setEntryPrice] = React.useState('');
   const [quantity, setQuantity] = React.useState('');
+
+  // Clear validation errors when key form fields change
+  React.useEffect(() => {
+    if (validationErrors.length > 0) {
+      setValidationErrors([]);
+    }
+  }, [symbol, tradeType, entryPrice, quantity, validationErrors.length]);
   const [executionTime, setExecutionTime] = React.useState<Date>(new Date());
 
   // Stop loss
@@ -99,9 +106,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   ]);
 
   // Multi-manual close system
-  const [manualCloses, setManualCloses] = React.useState<ManualClose[]>([
-    { id: '1', price: '', amount: '', datetime: new Date(), isPending: true }
-  ]);
+  const [manualCloses, setManualCloses] = React.useState<ManualClose[]>([]);
 
   // Journal and emotional tracking
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
@@ -133,9 +138,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Remove target
   const removeTarget = (id: string) => {
-    if (targets.length > 1) {
-      setTargets(targets.filter(target => target.id !== id));
-    }
+    setTargets(targets.filter(target => target.id !== id));
   };
 
   // Update target
@@ -159,9 +162,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Remove manual close
   const removeManualClose = (id: string) => {
-    if (manualCloses.length > 1) {
-      setManualCloses(manualCloses.filter(manualClose => manualClose.id !== id));
-    }
+    setManualCloses(manualCloses.filter(manualClose => manualClose.id !== id));
   };
 
   // Update manual close
@@ -182,26 +183,109 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     setUploadedImages(uploadedImages.filter((_, i) => i !== index));
   };
 
-  // Handle form submission
-  const handleSubmit = async () => {
+  // Validation function
+  const validateForm = (): string[] => {
+    const errors: string[] = [];
+
     if (!activePortfolio) {
-      toast.error('No active portfolio selected');
-      return;
+      errors.push('No active portfolio selected');
     }
 
-    // Validation
     if (!symbol.trim()) {
-      toast.error('Symbol is required');
-      return;
+      errors.push('Symbol is required');
     }
 
     if (!tradeType) {
-      toast.error('Trade type is required');
-      return;
+      errors.push('Trade type is required');
     }
 
-    if (!entryPrice || !quantity) {
-      toast.error('Entry price and quantity are required');
+    if (!entryPrice) {
+      errors.push('Entry price is required');
+    } else if (isNaN(parseFloat(entryPrice)) || parseFloat(entryPrice) <= 0) {
+      errors.push('Entry price must be a valid positive number');
+    }
+
+    if (!quantity) {
+      errors.push('Quantity is required');
+    } else if (isNaN(parseFloat(quantity)) || parseFloat(quantity) <= 0) {
+      errors.push('Quantity must be a valid positive number');
+    }
+
+    // Validate take profit targets
+    const totalQuantity = parseFloat(quantity) || 0;
+    let totalTPQuantity = 0;
+
+    targets.forEach((target, index) => {
+      if (target.price && !target.amount) {
+        errors.push(`Take Profit ${index + 1}: Amount is required when price is set`);
+      }
+      if (target.amount && !target.price) {
+        errors.push(`Take Profit ${index + 1}: Price is required when amount is set`);
+      }
+      if (target.price && target.amount) {
+        const targetPrice = parseFloat(target.price);
+        const targetAmount = parseFloat(target.amount);
+
+        if (isNaN(targetPrice) || targetPrice <= 0) {
+          errors.push(`Take Profit ${index + 1}: Price must be a valid positive number`);
+        }
+        if (isNaN(targetAmount) || targetAmount <= 0) {
+          errors.push(`Take Profit ${index + 1}: Amount must be a valid positive number`);
+        }
+
+        totalTPQuantity += targetAmount;
+      }
+    });
+
+    // Check if total TP quantity exceeds trade quantity
+    if (totalTPQuantity > totalQuantity) {
+      errors.push(`Total Take Profit quantity (${totalTPQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    }
+
+    // Validate manual closes
+    let totalManualCloseQuantity = 0;
+
+    manualCloses.forEach((close, index) => {
+      if (close.price && !close.amount) {
+        errors.push(`Manual Close ${index + 1}: Amount is required when price is set`);
+      }
+      if (close.amount && !close.price) {
+        errors.push(`Manual Close ${index + 1}: Price is required when amount is set`);
+      }
+      if (close.price && close.amount) {
+        const closePrice = parseFloat(close.price);
+        const closeAmount = parseFloat(close.amount);
+
+        if (isNaN(closePrice) || closePrice <= 0) {
+          errors.push(`Manual Close ${index + 1}: Price must be a valid positive number`);
+        }
+        if (isNaN(closeAmount) || closeAmount <= 0) {
+          errors.push(`Manual Close ${index + 1}: Amount must be a valid positive number`);
+        }
+
+        totalManualCloseQuantity += closeAmount;
+      }
+    });
+
+    // Check if total manual close quantity plus TP quantity exceeds trade quantity
+    if (totalTPQuantity + totalManualCloseQuantity > totalQuantity) {
+      errors.push(`Total closed quantity (${totalTPQuantity + totalManualCloseQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    }
+
+    return errors;
+  };
+
+  // Handle form submission
+  const handleSubmit = async () => {
+    // Clear previous validation errors
+    setValidationErrors([]);
+    
+    // Validate form
+    const errors = validateForm();
+    if (errors.length > 0) {
+      setValidationErrors(errors);
+      // Still show first error as toast for immediate feedback
+      toast.error(errors[0]);
       return;
     }
 
@@ -211,31 +295,21 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       // Use the direct values from the form
       const totalQuantity = parseFloat(quantity);
 
-      if (isNaN(totalQuantity) || totalQuantity <= 0) {
-        toast.error('Invalid quantity');
-        return;
-      }
-
-      if (isNaN(parseFloat(entryPrice)) || parseFloat(entryPrice) <= 0) {
-        toast.error('Invalid entry price');
-        return;
-      }
-
-      // Prepare take profit levels from targets
+      // Prepare take profit levels from targets (only include complete entries)
       const takeProfits = targets
-        .filter(target => target.price && target.amount)
+        .filter(target => target.price && target.amount && parseFloat(target.price) > 0 && parseFloat(target.amount) > 0)
         .map(target => ({
-          price: target.price,
-          quantity: target.amount
+          price: parseFloat(target.price).toString(),
+          quantity: parseFloat(target.amount).toString()
         }));
 
-      // Prepare manual closes data
+      // Prepare manual closes data (only include complete entries)
       const manualClosesData = manualCloses
-        .filter(close => close.price && close.amount)
+        .filter(close => close.price && close.amount && parseFloat(close.price) > 0 && parseFloat(close.amount) > 0)
         .map(close => ({
-          price: close.price,
-          quantity: close.amount,
-          fees: '0', // Could be enhanced to allow fee input
+          price: parseFloat(close.price).toString(),
+          quantity: parseFloat(close.amount).toString(),
+          fees: '0',
           executionTime: close.datetime || new Date(),
           reason: 'Manual close',
           notes: null
@@ -245,7 +319,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       const tags = strategy ? [strategy] : [];
 
       const tradeData = {
-        portfolioId: activePortfolio.id,
+        portfolioId: activePortfolio!.id,
         symbol: symbol.trim().toUpperCase(),
         type: tradeType,
         quantity: totalQuantity.toString(),
@@ -282,7 +356,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setExecutionTime(new Date());
       setStopLoss({ price: '', datetime: new Date(), isPending: true });
       setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
-      setManualCloses([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
+      setManualCloses([]);
       setJournal('');
       setNotes('');
       setStrategy('');
@@ -311,6 +385,24 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
+
+        {/* Validation Errors Alert */}
+        {validationErrors.length > 0 && (
+          <Alert className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+            <AlertDescription>
+              <div className="space-y-1">
+                <p className="font-medium text-red-800 dark:text-red-200">
+                  Please fix the following errors:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
+                  {validationErrors.map((error, index) => (
+                    <li key={index}>{error}</li>
+                  ))}
+                </ul>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Active Portfolio Display */}
         {activePortfolio ? (
@@ -447,9 +539,34 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                     <CalendarComponent
                       mode="single"
                       selected={executionTime}
-                      onSelect={(date) => date && setExecutionTime(date)}
+                      onSelect={(date) => {
+                        if (date) {
+                          const currentDateTime = executionTime || new Date();
+                          const newDateTime = new Date(date);
+                          newDateTime.setHours(currentDateTime.getHours());
+                          newDateTime.setMinutes(currentDateTime.getMinutes());
+                          setExecutionTime(newDateTime);
+                        }
+                      }}
                       initialFocus
                     />
+                    <div className="border-t pt-3 mt-3">
+                      <div className="px-3 pb-3">
+                        <Label className="text-sm font-medium">Time</Label>
+                        <Input
+                          type="time"
+                          value={executionTime ? format(executionTime, 'HH:mm') : ''}
+                          onChange={(e) => {
+                            const [hours, minutes] = e.target.value.split(':').map(Number);
+                            const newDateTime = new Date(executionTime || new Date());
+                            newDateTime.setHours(hours);
+                            newDateTime.setMinutes(minutes);
+                            setExecutionTime(newDateTime);
+                          }}
+                          className="mt-1"
+                        />
+                      </div>
+                    </div>
                   </PopoverContent>
                 </Popover>
               </div>
@@ -558,19 +675,17 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </Button>
                 </div>
 
-                {targets.map((target, index) => (
+                {targets.length > 0 && targets.map((target, index) => (
                   <div key={target.id} className="p-4 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">TP {index + 1}</h4>
-                      {targets.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeTarget(target.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeTarget(target.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -589,7 +704,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="500"
+                          placeholder="1"
                           value={target.amount}
                           onChange={(e) => updateTarget(target.id, 'amount', e.target.value)}
                         />
@@ -678,19 +793,17 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </Button>
                 </div>
 
-                {manualCloses.map((manualClose, index) => (
+                {manualCloses.length > 0 && manualCloses.map((manualClose, index) => (
                   <div key={manualClose.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">Manual Close {index + 1}</h4>
-                      {manualCloses.length > 1 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeManualClose(manualClose.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeManualClose(manualClose.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
