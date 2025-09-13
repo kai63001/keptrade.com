@@ -159,6 +159,20 @@ export function useDashboardData(): UseDashboardDataReturn {
     fetchDashboardData();
   }, [activePortfolio?.id]); // Changed dependency to avoid stale closures
 
+  // Listen for real-time updates (when trades are added/updated)
+  useEffect(() => {
+    const handleDashboardUpdate = () => {
+      // Clear cache and refetch when dashboard is updated
+      dashboardCache.delete(cacheKey);
+      fetchDashboardData();
+    };
+
+    window.addEventListener('dashboard-update', handleDashboardUpdate);
+    return () => {
+      window.removeEventListener('dashboard-update', handleDashboardUpdate);
+    };
+  }, [cacheKey, fetchDashboardData]);
+
   return {
     data,
     loading,
