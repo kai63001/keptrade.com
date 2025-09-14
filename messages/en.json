@@ -243,8 +243,9 @@
       "dashboard": "Dashboard",
       "trades": "Trades",
       "journal": "Journal",
+      "playbooks": "Playbooks",
       "analytics": "Analytics",
-      "portfolio": "Portfolios",
+      "portfolio": "Portfolio",
       "calendar": "Calendar",
       "notifications": "Notifications",
       "settings": "Settings"
