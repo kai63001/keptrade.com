@@ -515,8 +515,32 @@
     "performance": {
       "winRate": "Win Rate",
       "avgPnl": "Avg P&L",
-      "usageCount": "Times Used",
-      "noData": "No data yet"
+      "usageCount": "Usage Count",
+      "totalTrades": "Total Trades",
+      "noData": "N/A"
+    },
+    "ruleChecklist": {
+      "title": "Playbook Rules Checklist",
+      "selectPlaybook": "Select Playbook",
+      "noPlaybookSelected": "No playbook selected",
+      "noActivePlaybooks": "No active playbooks available",
+      "createPlaybook": "Create your first playbook",
+      "progress": "Progress",
+      "completed": "Completed",
+      "total": "Total Rules",
+      "groupProgress": "{{completed}} of {{total}} rules completed",
+      "overallProgress": "Overall Progress: {{progress}}%",
+      "checkRule": "Check this rule",
+      "uncheckRule": "Uncheck this rule",
+      "ruleCompleted": "Rule completed",
+      "ruleNotCompleted": "Rule not completed",
+      "expandGroup": "Expand rule group",
+      "collapseGroup": "Collapse rule group",
+      "noRulesInGroup": "No rules in this group",
+      "followedAllRules": "I followed all playbook rules",
+      "partiallyFollowed": "I partially followed the rules",
+      "didNotFollow": "I did not follow the rules",
+      "ruleComplianceNote": "Note any deviations from the playbook"
     },
     "actions": {
       "save": "Save Playbook",

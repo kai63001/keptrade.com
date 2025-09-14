@@ -21,10 +21,53 @@ export async function GET(request: NextRequest) {
     const userPlaybooks = await db.query.playbooks.findMany({
       where: whereClause,
       orderBy: [desc(playbooks.updatedAt)],
+      with: {
+        tradePsychology: {
+          with: {
+            trade: true,
+          },
+        },
+      },
+    });
+
+    // Calculate individual statistics for each playbook
+    const playbooksWithStats = userPlaybooks.map(playbook => {
+      const relatedTrades = playbook.tradePsychology || [];
+      const completedTrades = relatedTrades.filter(tp => 
+        tp.trade && (tp.trade.status === 'COMPLETED' || tp.trade.status === 'CLOSED')
+      );
+      
+      let successRate = null;
+      let avgPnl = null;
+      
+      if (completedTrades.length > 0) {
+        const winningTrades = completedTrades.filter(tp => {
+          const pnl = parseFloat(tp.trade.realizedPnl || '0');
+          return pnl > 0;
+        });
+        
+        successRate = ((winningTrades.length / completedTrades.length) * 100).toFixed(1);
+        
+        const totalPnl = completedTrades.reduce((sum, tp) => {
+          return sum + parseFloat(tp.trade.realizedPnl || '0');
+        }, 0);
+        
+        avgPnl = (totalPnl / completedTrades.length).toFixed(2);
+      }
+      
+      // Remove the nested relation data from the response
+      const { tradePsychology, ...playbookData } = playbook;
+      
+      return {
+        ...playbookData,
+        successRate,
+        avgPnl,
+        totalTrades: completedTrades.length,
+      };
     });
 
     return NextResponse.json({
-      playbooks: userPlaybooks,
+      playbooks: playbooksWithStats,
     });
   } catch (error) {
     console.error('Error fetching playbooks:', error);

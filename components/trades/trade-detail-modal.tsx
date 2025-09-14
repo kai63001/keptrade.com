@@ -24,6 +24,21 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { PlaybookRuleChecklist } from './playbook-rule-checklist';
+
+interface Playbook {
+  id: string;
+  name: string;
+  description?: string;
+  tradingRules?: string;
+  isActive: boolean;
+}
+
+interface RuleCompletionData {
+  ruleId: string;
+  completed: boolean;
+  note?: string;
+}
 
 interface TradeDetail {
   id: string;
@@ -62,6 +77,7 @@ interface TradeDetail {
     actualPrice: string | null;
   }>;
   psychology?: {
+    playbookId?: string | null;
     emotionBefore: string | null;
     emotionAfter: string | null;
     confidenceLevel: number | null;
@@ -70,7 +86,9 @@ interface TradeDetail {
     marketCondition: string | null;
     strategy: string | null;
     sessionNotes: string | null;
+    ruleCompletionData?: string | null;
   };
+  playbook?: Playbook;
 }
 
 interface TradeDetailModalProps {
@@ -83,12 +101,26 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
 
   useEffect(() => {
     if (open && tradeId) {
       fetchTradeDetail();
+      fetchPlaybooks();
     }
   }, [tradeId, open]);
+
+  const fetchPlaybooks = async () => {
+    try {
+      const response = await fetch('/api/playbooks');
+      if (response.ok) {
+        const data = await response.json();
+        setPlaybooks(data.playbooks || []);
+      }
+    } catch (error) {
+      console.error('Error fetching playbooks:', error);
+    }
+  };
 
   const fetchTradeDetail = async () => {
     try {
@@ -463,6 +495,41 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Playbook Rule Checklist */}
+        {trade.psychology?.playbookId && (
+          (() => {
+            let ruleCompletionData: RuleCompletionData[] = [];
+            let overallCompliance: 'all' | 'partial' | 'none' = 'none';
+            let complianceNotes = '';
+
+            // Parse rule completion data if available
+            if (trade.psychology.ruleCompletionData) {
+              try {
+                const parsed = JSON.parse(trade.psychology.ruleCompletionData);
+                ruleCompletionData = parsed.rules || [];
+                overallCompliance = parsed.overallCompliance || 'none';
+                complianceNotes = parsed.complianceNotes || '';
+              } catch {
+                // Ignore parsing errors
+              }
+            }
+
+            return (
+              <PlaybookRuleChecklist
+                playbooks={playbooks}
+                selectedPlaybookId={trade.psychology?.playbookId}
+                onPlaybookSelect={() => {}} // Read-only in detail view
+                ruleCompletionData={ruleCompletionData}
+                overallCompliance={overallCompliance}
+                complianceNotes={complianceNotes}
+                readOnly={true}
+                showProgress={true}
+                className=""
+              />
+            );
+          })()
         )}
       </DialogContent>
     </Dialog>

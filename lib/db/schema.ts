@@ -133,6 +133,7 @@ export const tradePsychology = pgTable('trade_psychology', {
   followedRules: boolean('followed_rules').notNull().default(true),
   marketCondition: text('market_condition'), // trending, ranging, volatile, calm
   sessionNotes: text('session_notes'),
+  ruleCompletionData: text('rule_completion_data'), // JSON string storing which rules were checked/completed
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

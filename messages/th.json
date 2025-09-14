@@ -512,12 +512,36 @@
         "exitRules": "ตัวอย่าง: อัตราส่วนความเสี่ยงต่อผลตอบแทน 3:1, สต็อปลอสที่แนวรับ, เทคโปรฟิต 2%",
         "marketCondition": "ตัวอย่าง: ปริมาณการซื้อขายสูง, ตลาดมีแนวโน้ม, ความผันผวนต่ำ"
       },
-      "performance": {
-        "winRate": "อัตราชนะ",
-        "avgPnl": "กำไรขาดทุนเฉลี่ย",
-        "usageCount": "ใช้ไปแล้ว",
-        "noData": "ยังไม่มีข้อมูล"
-      },
+    "performance": {
+      "winRate": "อัตราชนะ",
+      "avgPnl": "P&L เฉลี่ย",
+      "usageCount": "จำนวนการใช้งาน",
+      "totalTrades": "การเทรดทั้งหมด",
+      "noData": "ไม่มีข้อมูล"
+    },
+    "ruleChecklist": {
+      "title": "รายการตรวจสอบกฎเพลย์บุ๊ก",
+      "selectPlaybook": "เลือกเพลย์บุ๊ก",
+      "noPlaybookSelected": "ไม่ได้เลือกเพลย์บุ๊ก",
+      "noActivePlaybooks": "ไม่มีเพลย์บุ๊กที่ใช้งานได้",
+      "createPlaybook": "สร้างเพลย์บุ๊กแรกของคุณ",
+      "progress": "ความคืบหน้า",
+      "completed": "เสร็จสิ้น",
+      "total": "กฎทั้งหมด",
+      "groupProgress": "เสร็จสิ้น {{completed}} จาก {{total}} กฎ",
+      "overallProgress": "ความคืบหน้าโดยรวม: {{progress}}%",
+      "checkRule": "ตรวจสอบกฎนี้",
+      "uncheckRule": "ยกเลิกการตรวจสอบกฎนี้",
+      "ruleCompleted": "กฎเสร็จสิ้น",
+      "ruleNotCompleted": "กฎยังไม่เสร็จสิ้น",
+      "expandGroup": "ขยายกลุ่มกฎ",
+      "collapseGroup": "ย่อกลุ่มกฎ",
+      "noRulesInGroup": "ไม่มีกฎในกลุ่มนี้",
+      "followedAllRules": "ฉันทำตามกฎเพลย์บุ๊กทั้งหมด",
+      "partiallyFollowed": "ฉันทำตามกฎบางส่วน",
+      "didNotFollow": "ฉันไม่ได้ทำตามกฎ",
+      "ruleComplianceNote": "บันทึกการเบี่ยงเบนจากเพลย์บุ๊ก"
+    },
       "actions": {
         "save": "บันทึกแผนเทรดดิ้ง",
         "cancel": "ยกเลิก",

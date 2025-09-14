@@ -36,8 +36,15 @@ import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
 import { PlaybookSelector } from './playbook-selector';
 import { EmotionTracker } from './emotion-tracker';
+import { PlaybookRuleChecklist } from './playbook-rule-checklist';
 import { type SymbolData } from '@/lib/data/symbols';
 import { type Playbook } from '@/lib/db/schema';
+
+interface RuleCompletionData {
+  ruleId: string;
+  completed: boolean;
+  note?: string;
+}
 
 interface AddTradeModalProps {
   open: boolean;
@@ -118,6 +125,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   
   // Playbook system
   const [selectedPlaybookId, setSelectedPlaybookId] = React.useState<string | undefined>();
+  const [playbooks, setPlaybooks] = React.useState<Playbook[]>([]);
+  const [ruleCompletionData, setRuleCompletionData] = React.useState<RuleCompletionData[]>([]);
+  const [overallCompliance, setOverallCompliance] = React.useState<'all' | 'partial' | 'none'>('none');
+  const [complianceNotes, setComplianceNotes] = React.useState('');
   
   // Emotional tracking
   const [emotionBefore, setEmotionBefore] = React.useState('');
@@ -130,6 +141,25 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
+
+  // Fetch playbooks when modal opens
+  React.useEffect(() => {
+    if (open && activePortfolio) {
+      fetchPlaybooks();
+    }
+  }, [open, activePortfolio]);
+
+  const fetchPlaybooks = async () => {
+    try {
+      const response = await fetch('/api/playbooks');
+      if (response.ok) {
+        const data = await response.json();
+        setPlaybooks(data.playbooks || []);
+      }
+    } catch (error) {
+      console.error('Error fetching playbooks:', error);
+    }
+  };
 
 
   // Add new target
@@ -357,7 +387,12 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
           marketCondition: marketCondition || null,
-          sessionNotes: sessionNotes.trim() || null
+          sessionNotes: sessionNotes.trim() || null,
+          ruleCompletionData: ruleCompletionData.length > 0 ? JSON.stringify({
+            rules: ruleCompletionData,
+            overallCompliance,
+            complianceNotes: complianceNotes.trim() || null
+          }) : null
         }
       };
 
@@ -392,6 +427,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setJournal('');
       setNotes('');
       setSelectedPlaybookId(undefined);
+      setRuleCompletionData([]);
+      setOverallCompliance('none');
+      setComplianceNotes('');
       setEmotionBefore('');
       setEmotionAfter('');
       setConfidenceLevel('5');
@@ -468,6 +506,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             {[
               { id: 'basic', label: 'Basic Info' },
               { id: 'targets', label: 'Targets & SL' },
+              { id: 'playbook', label: 'Playbook Rules' },
               { id: 'journal', label: 'Journal' },
             ].map((section) => (
               <button
@@ -936,18 +975,28 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             </div>
           )}
 
+          {/* Playbook Rules Section */}
+          {activeSection === 'playbook' && (
+            <div className="space-y-6">
+              <PlaybookRuleChecklist
+                playbooks={playbooks}
+                selectedPlaybookId={selectedPlaybookId}
+                onPlaybookSelect={setSelectedPlaybookId}
+                ruleCompletionData={ruleCompletionData}
+                onRuleCompletionChange={setRuleCompletionData}
+                overallCompliance={overallCompliance}
+                onOverallComplianceChange={setOverallCompliance}
+                complianceNotes={complianceNotes}
+                onComplianceNotesChange={setComplianceNotes}
+                showProgress={true}
+                className=""
+              />
+            </div>
+          )}
+
           {/* Journal Section */}
           {activeSection === 'journal' && (
             <div className="space-y-6">
-              {/* Playbook Selection */}
-              <div className="space-y-4">
-                <PlaybookSelector
-                  value={selectedPlaybookId}
-                  onValueChange={setSelectedPlaybookId}
-                  placeholder="Select a trading playbook..."
-                />
-              </div>
-
               {/* Emotional Tracking - New Component */}
               <EmotionTracker
                 emotionBefore={emotionBefore}

@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, manualCloses } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
@@ -104,7 +104,8 @@ export async function POST(request: Request) {
       manualCloses = [],
       executionTime,
       notes,
-      tags
+      tags,
+      psychology
     } = body;
 
     // Validate required fields
@@ -458,6 +459,24 @@ export async function POST(request: Request) {
       });
     }
 
+    // Create psychology data if provided
+    if (psychology) {
+      const psychologyData = {
+        tradeId: newTrade.id,
+        playbookId: psychology.playbookId || null,
+        emotionBefore: psychology.emotionBefore?.trim() || null,
+        emotionAfter: psychology.emotionAfter?.trim() || null,
+        confidenceLevel: psychology.confidenceLevel ? parseInt(psychology.confidenceLevel) : null,
+        wasPlanned: psychology.wasPlanned ?? true,
+        followedRules: psychology.followedRules ?? true,
+        marketCondition: psychology.marketCondition?.trim() || null,
+        sessionNotes: psychology.sessionNotes?.trim() || null,
+        ruleCompletionData: psychology.ruleCompletionData || null,
+        createdAt: new Date(),
+      };
+
+      await db.insert(tradePsychology).values(psychologyData);
+    }
 
     // Return the created trade with all related data
     const createdTrade = await db.query.trades.findFirst({

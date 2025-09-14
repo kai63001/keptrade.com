@@ -24,7 +24,11 @@ export async function GET(
         entries: true,
         takeProfitLevels: true,
         manualCloses: true,
-        psychology: true,
+        psychology: {
+          with: {
+            playbook: true
+          }
+        },
         journal: true
       }
     });
