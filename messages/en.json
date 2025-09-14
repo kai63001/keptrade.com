@@ -459,20 +459,37 @@
         "reasonPlaceholder": "Why did you close this position?"
       },
       "psychology": {
-        "title": "Emotional Tracking",
+        "title": "Psychology & Market Context",
+        "emotionBefore": "How did you feel before entering?",
+        "emotionAfter": "How do you feel now? (Optional)",
         "confidence": "Confidence Level",
         "confidencePlaceholder": "How confident were you? (1-10)",
+        "confidenceScale": {
+          "notConfident": "Not confident",
+          "moderate": "Moderate",
+          "veryConfident": "Very confident"
+        },
         "emotion": "Primary Emotion",
         "emotionPlaceholder": "Select emotion",
         "emotions": {
           "confident": "Confident",
+          "calm": "Calm",
+          "focused": "Focused",
+          "patient": "Patient",
+          "excited": "Excited",
+          "neutral": "Neutral",
+          "anxious": "Anxious",
           "fearful": "Fearful",
           "greedy": "Greedy",
-          "patient": "Patient",
           "impulsive": "Impulsive",
-          "calm": "Calm",
-          "anxious": "Anxious",
-          "excited": "Excited"
+          "stressed": "Stressed",
+          "disappointed": "Disappointed"
+        },
+        "wasPlanned": "Was this trade planned?",
+        "followedRules": "Followed your rules?",
+        "plannedOptions": {
+          "yes": "Yes",
+          "no": "No"
         },
         "stress": "Stress Level",
         "stressPlaceholder": "Stress level (1-10)",
@@ -494,7 +511,13 @@
         "notesPlaceholder": "Any additional notes about this trade...",
         "images": "Upload Images",
         "uploadImages": "Click to upload or drag images here",
-        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each"
+        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each",
+        "tradeNotes": "Trade Notes",
+        "tradeNotesPlaceholder": "Any specific notes about this trade setup, entry reason, or observations...",
+        "tradeNotesDescription": "Add any trade-specific notes here. Psychology notes go in the section above.",
+        "screenshotsCharts": "Screenshots & Charts",
+        "clickToUpload": "Click to upload screenshots",
+        "uploadFormat": "PNG, JPG up to 10MB each"
       },
       "dateTime": {
         "selectDateTime": "Select Date & Time",

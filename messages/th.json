@@ -460,20 +460,37 @@
         "reasonPlaceholder": "ทำไมคุณถึงปิดตำแหน่งนี้?"
       },
       "psychology": {
-        "title": "การติดตามอารมณ์",
+        "title": "จิตวิทยาและบริบทตลาด",
+        "emotionBefore": "คุณรู้สึกอย่างไรก่อนเข้าสู่ตำแหน่ง?",
+        "emotionAfter": "คุณรู้สึกอย่างไรตอนนี้? (ไม่บังคับ)",
         "confidence": "ระดับความมั่นใจ",
         "confidencePlaceholder": "คุณมั่นใจแค่ไหน? (1-10)",
+        "confidenceScale": {
+          "notConfident": "ไม่มั่นใจ",
+          "moderate": "ปานกลาง",
+          "veryConfident": "มั่นใจมาก"
+        },
         "emotion": "อารมณ์หลัก",
         "emotionPlaceholder": "เลือกอารมณ์",
         "emotions": {
           "confident": "มั่นใจ",
+          "calm": "สงบ",
+          "focused": "มีสมาธิ",
+          "patient": "อดทน",
+          "excited": "ตื่นเต้น",
+          "neutral": "เป็นกลาง",
+          "anxious": "วิตกกังวล",
           "fearful": "กลัว",
           "greedy": "โลภ",
-          "patient": "อดทน",
           "impulsive": "หุนหันพลันแล่น",
-          "calm": "สงบ",
-          "anxious": "วิตกกังวล",
-          "excited": "ตื่นเต้น"
+          "stressed": "เครียด",
+          "disappointed": "ผิดหวัง"
+        },
+        "wasPlanned": "การเทรดนี้เป็นการวางแผนหรือไม่?",
+        "followedRules": "ปฏิบัติตามกฎของคุณหรือไม่?",
+        "plannedOptions": {
+          "yes": "ใช่",
+          "no": "ไม่ใช่"
         },
         "stress": "ระดับความเครียด",
         "stressPlaceholder": "ระดับความเครียด (1-10)",
@@ -495,7 +512,13 @@
         "notesPlaceholder": "หมายเหตุเพิ่มเติมเกี่ยวกับการเทรดนี้...",
         "images": "อัปโลดรูปภาพ",
         "uploadImages": "คลิกเพื่ออัปโลดหรือลากรูปภาพมาที่นี่",
-        "supportedFormats": "รองรับ JPG, PNG, GIF สูงสุด 10MB ต่อไฟล์"
+        "supportedFormats": "รองรับ JPG, PNG, GIF สูงสุด 10MB ต่อไฟล์",
+        "tradeNotes": "หมายเหตุการเทรด",
+        "tradeNotesPlaceholder": "หมายเหตุเฉพาะเจาะจงเกี่ยวกับการตั้งค่าการเทรด เหตุผลการเข้า หรือการสังเกต...",
+        "tradeNotesDescription": "เพิ่มหมายเหตุเฉพาะการเทรดที่นี่ หมายเหตุด้านจิตวิทยาอยู่ในส่วนด้านบน",
+        "screenshotsCharts": "ภาพหน้าจอและกราฟ",
+        "clickToUpload": "คลิกเพื่ออัปโลดภาพหน้าจอ",
+        "uploadFormat": "PNG, JPG สูงสุด 10MB ต่อไฟล์"
       },
       "dateTime": {
         "selectDateTime": "เลือกวันที่และเวลา",

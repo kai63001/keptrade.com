@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 import {
   Select,
   SelectContent,
@@ -28,33 +29,31 @@ interface EmotionTrackerProps {
   onFollowedRulesChange: (value: string) => void;
   marketCondition: string;
   onMarketConditionChange: (value: string) => void;
-  sessionNotes: string;
-  onSessionNotesChange: (value: string) => void;
   className?: string;
 }
 
 // Updated emotional states with better categorization
 const EMOTIONAL_STATES = [
-  { value: 'confident', label: 'Confident', icon: '💪', color: 'bg-green-100 text-green-800' },
-  { value: 'calm', label: 'Calm', icon: '😌', color: 'bg-blue-100 text-blue-800' },
-  { value: 'focused', label: 'Focused', icon: '🎯', color: 'bg-purple-100 text-purple-800' },
-  { value: 'patient', label: 'Patient', icon: '⏳', color: 'bg-indigo-100 text-indigo-800' },
-  { value: 'excited', label: 'Excited', icon: '🚀', color: 'bg-orange-100 text-orange-800' },
-  { value: 'neutral', label: 'Neutral', icon: '😐', color: 'bg-gray-100 text-gray-800' },
-  { value: 'anxious', label: 'Anxious', icon: '😰', color: 'bg-yellow-100 text-yellow-800' },
-  { value: 'fearful', label: 'Fearful', icon: '😨', color: 'bg-red-100 text-red-800' },
-  { value: 'greedy', label: 'Greedy', icon: '🤑', color: 'bg-yellow-100 text-yellow-800' },
-  { value: 'impulsive', label: 'Impulsive', icon: '⚡', color: 'bg-red-100 text-red-800' },
-  { value: 'stressed', label: 'Stressed', icon: '😤', color: 'bg-red-100 text-red-800' },
-  { value: 'disappointed', label: 'Disappointed', icon: '😞', color: 'bg-gray-100 text-gray-800' },
+  { value: 'confident', key: 'confident', icon: '💪', color: 'bg-green-100 text-green-800' },
+  { value: 'calm', key: 'calm', icon: '😌', color: 'bg-blue-100 text-blue-800' },
+  { value: 'focused', key: 'focused', icon: '🎯', color: 'bg-purple-100 text-purple-800' },
+  { value: 'patient', key: 'patient', icon: '⏳', color: 'bg-indigo-100 text-indigo-800' },
+  { value: 'excited', key: 'excited', icon: '🚀', color: 'bg-orange-100 text-orange-800' },
+  { value: 'neutral', key: 'neutral', icon: '😐', color: 'bg-gray-100 text-gray-800' },
+  { value: 'anxious', key: 'anxious', icon: '😰', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 'fearful', key: 'fearful', icon: '😨', color: 'bg-red-100 text-red-800' },
+  { value: 'greedy', key: 'greedy', icon: '🤑', color: 'bg-yellow-100 text-yellow-800' },
+  { value: 'impulsive', key: 'impulsive', icon: '⚡', color: 'bg-red-100 text-red-800' },
+  { value: 'stressed', key: 'stressed', icon: '😤', color: 'bg-red-100 text-red-800' },
+  { value: 'disappointed', key: 'disappointed', icon: '😞', color: 'bg-gray-100 text-gray-800' },
 ];
 
 const MARKET_CONDITIONS = [
-  { value: 'trending_up', label: 'Trending Up', icon: TrendingUp, color: 'text-green-600' },
-  { value: 'trending_down', label: 'Trending Down', icon: TrendingUp, color: 'text-red-600 rotate-180' },
-  { value: 'ranging', label: 'Ranging/Sideways', icon: Target, color: 'text-blue-600' },
-  { value: 'volatile', label: 'High Volatility', icon: CloudyIcon, color: 'text-orange-600' },
-  { value: 'calm', label: 'Low Volatility', icon: Heart, color: 'text-purple-600' },
+  { value: 'bullish', key: 'bullish', icon: TrendingUp, color: 'text-green-600' },
+  { value: 'bearish', key: 'bearish', icon: TrendingUp, color: 'text-red-600 rotate-180' },
+  { value: 'sideways', key: 'sideways', icon: Target, color: 'text-blue-600' },
+  { value: 'volatile', key: 'volatile', icon: CloudyIcon, color: 'text-orange-600' },
+  { value: 'calm', key: 'calm', icon: Heart, color: 'text-purple-600' },
 ];
 
 export function EmotionTracker({
@@ -70,10 +69,9 @@ export function EmotionTracker({
   onFollowedRulesChange,
   marketCondition,
   onMarketConditionChange,
-  sessionNotes,
-  onSessionNotesChange,
   className,
 }: EmotionTrackerProps) {
+  const t = useTranslations('trades.modal.psychology');
   const confidenceValue = parseInt(confidenceLevel) || 5;
 
   const getConfidenceColor = (value: number) => {
@@ -84,11 +82,11 @@ export function EmotionTracker({
   };
 
   const getConfidenceLabel = (value: number) => {
-    if (value >= 9) return 'Very High';
-    if (value >= 7) return 'High';
-    if (value >= 5) return 'Moderate';
-    if (value >= 3) return 'Low';
-    return 'Very Low';
+    if (value >= 9) return t('confidenceScale.veryConfident');
+    if (value >= 7) return t('confidenceScale.veryConfident');
+    if (value >= 5) return t('confidenceScale.moderate');
+    if (value >= 3) return t('confidenceScale.notConfident');
+    return t('confidenceScale.notConfident');
   };
 
   const EmotionSelector = ({ 
@@ -121,7 +119,7 @@ export function EmotionTracker({
             onClick={() => onChange(emotion.value)}
           >
             <span className="mr-2 text-base">{emotion.icon}</span>
-            <span className="text-xs">{emotion.label}</span>
+            <span className="text-xs">{t(`emotions.${emotion.key}`)}</span>
           </Button>
         ))}
       </div>
@@ -133,14 +131,14 @@ export function EmotionTracker({
       {/* Header */}
       <div className="flex items-center gap-2 pb-2 border-b">
         <Brain className="h-5 w-5 text-muted-foreground" />
-        <h3 className="font-semibold text-base">Psychology & Market Context</h3>
+        <h3 className="font-semibold text-base">{t('title')}</h3>
       </div>
 
       {/* Emotion Before Trade */}
       <EmotionSelector
         value={emotionBefore}
         onChange={onEmotionBeforeChange}
-        label="How did you feel before entering?"
+        label={t('emotionBefore')}
         icon={<Heart className="h-4 w-4" />}
       />
 
@@ -148,7 +146,7 @@ export function EmotionTracker({
       <EmotionSelector
         value={emotionAfter}
         onChange={onEmotionAfterChange}
-        label="How do you feel now? (Optional)"
+        label={t('emotionAfter')}
         icon={<Heart className="h-4 w-4" />}
       />
 
@@ -156,7 +154,7 @@ export function EmotionTracker({
       <div className="space-y-3">
         <Label className="text-sm font-medium flex items-center gap-2">
           <Target className="h-4 w-4" />
-          Confidence Level
+          {t('confidence')}
         </Label>
         <div className="space-y-2">
           <Slider
@@ -168,11 +166,11 @@ export function EmotionTracker({
             className="w-full"
           />
           <div className="flex justify-between items-center">
-            <span className="text-xs text-muted-foreground">Not confident</span>
+            <span className="text-xs text-muted-foreground">{t('confidenceScale.notConfident')}</span>
             <span className={cn("text-sm font-medium", getConfidenceColor(confidenceValue))}>
               {confidenceValue}/10 - {getConfidenceLabel(confidenceValue)}
             </span>
-            <span className="text-xs text-muted-foreground">Very confident</span>
+            <span className="text-xs text-muted-foreground">{t('confidenceScale.veryConfident')}</span>
           </div>
         </div>
       </div>
@@ -182,7 +180,7 @@ export function EmotionTracker({
         <div className="space-y-2">
           <Label className="text-sm font-medium flex items-center gap-2">
             <Calendar className="h-4 w-4" />
-            Was this trade planned?
+            {t('wasPlanned')}
           </Label>
           <div className="flex gap-2">
             <Button
@@ -196,7 +194,7 @@ export function EmotionTracker({
               onClick={() => onWasPlannedChange('true')}
             >
               <CheckCircle2 className="h-4 w-4" />
-              Yes
+              {t('plannedOptions.yes')}
             </Button>
             <Button
               type="button"
@@ -209,7 +207,7 @@ export function EmotionTracker({
               onClick={() => onWasPlannedChange('false')}
             >
               <XCircle className="h-4 w-4" />
-              No
+              {t('plannedOptions.no')}
             </Button>
           </div>
         </div>
@@ -217,7 +215,7 @@ export function EmotionTracker({
         <div className="space-y-2">
           <Label className="text-sm font-medium flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4" />
-            Followed your rules?
+            {t('followedRules')}
           </Label>
           <div className="flex gap-2">
             <Button
@@ -231,7 +229,7 @@ export function EmotionTracker({
               onClick={() => onFollowedRulesChange('true')}
             >
               <CheckCircle2 className="h-4 w-4" />
-              Yes
+              {t('plannedOptions.yes')}
             </Button>
             <Button
               type="button"
@@ -244,7 +242,7 @@ export function EmotionTracker({
               onClick={() => onFollowedRulesChange('false')}
             >
               <XCircle className="h-4 w-4" />
-              No
+              {t('plannedOptions.no')}
             </Button>
           </div>
         </div>
@@ -254,11 +252,11 @@ export function EmotionTracker({
       <div className="space-y-3">
         <Label className="text-sm font-medium flex items-center gap-2">
           <TrendingUp className="h-4 w-4" />
-          Market Condition
+          {t('market')}
         </Label>
         <Select value={marketCondition} onValueChange={onMarketConditionChange}>
           <SelectTrigger>
-            <SelectValue placeholder="Select market condition..." />
+            <SelectValue placeholder={t('marketPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {MARKET_CONDITIONS.map((condition) => {
@@ -267,7 +265,7 @@ export function EmotionTracker({
                 <SelectItem key={condition.value} value={condition.value}>
                   <div className="flex items-center gap-2">
                     <IconComponent className={cn("h-4 w-4", condition.color)} />
-                    {condition.label}
+                    {t(`marketConditions.${condition.key}`)}
                   </div>
                 </SelectItem>
               );
@@ -276,23 +274,6 @@ export function EmotionTracker({
         </Select>
       </div>
 
-      {/* Session Notes */}
-      <div className="space-y-2">
-        <Label htmlFor="sessionNotes" className="text-sm font-medium">
-          Session Notes (Optional)
-        </Label>
-        <Textarea
-          id="sessionNotes"
-          value={sessionNotes}
-          onChange={(e) => onSessionNotesChange(e.target.value)}
-          placeholder="Any additional thoughts about your mindset, market observations, or lessons learned..."
-          rows={3}
-          className="w-full resize-none"
-        />
-        <p className="text-xs text-muted-foreground">
-          Record your thoughts for future reference and improvement
-        </p>
-      </div>
     </div>
   );
 }

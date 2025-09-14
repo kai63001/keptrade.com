@@ -135,7 +135,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [wasPlanned, setWasPlanned] = React.useState('true');
   const [followedRules, setFollowedRules] = React.useState('true');
   const [marketCondition, setMarketCondition] = React.useState('');
-  const [sessionNotes, setSessionNotes] = React.useState('');
 
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
@@ -355,8 +354,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           notes: null
         }));
 
-      // Prepare tags (could be enhanced to allow custom tags)
-      const tags: string[] = [];
 
       // Prepare stop loss data with datetime information
       const stopLossData = stopLoss.price ? {
@@ -376,7 +373,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         manualCloses: manualClosesData,
         executionTime: executionTime.toISOString(),
         notes: notes.trim() || null,
-        tags: tags,
         psychology: {
           playbookIds: selectedPlaybookIds.length > 0 ? JSON.stringify(selectedPlaybookIds) : null,
           emotionBefore: emotionBefore || null,
@@ -385,7 +381,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
           marketCondition: marketCondition || null,
-          sessionNotes: sessionNotes.trim() || null,
           ruleCompletionData: ruleCompletionData.length > 0 ? JSON.stringify({
             rules: ruleCompletionData,
             playbooks: selectedPlaybookIds
@@ -431,7 +426,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setWasPlanned('true');
       setFollowedRules('true');
       setMarketCondition('');
-      setSessionNotes('');
       setUploadedImages([]);
 
       onSuccess?.();
@@ -1008,41 +1002,39 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 onFollowedRulesChange={setFollowedRules}
                 marketCondition={marketCondition}
                 onMarketConditionChange={setMarketCondition}
-                sessionNotes={sessionNotes}
-                onSessionNotesChange={setSessionNotes}
               />
 
               {/* Trade Notes */}
               <div className="space-y-3">
                 <Label htmlFor="tradeNotes" className="text-sm font-medium">
-                  Trade Notes
+                  {t('journal.tradeNotes')}
                 </Label>
                 <Textarea
                   id="tradeNotes"
-                  placeholder="Any specific notes about this trade setup, entry reason, or observations..."
+                  placeholder={t('journal.tradeNotesPlaceholder')}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={4}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Add any trade-specific notes here. Psychology notes go in the section above.
+                  {t('journal.tradeNotesDescription')}
                 </p>
               </div>
 
               {/* Image Upload */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium">Screenshots & Charts</Label>
+                <Label className="text-sm font-medium">{t('journal.screenshotsCharts')}</Label>
                 <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
                   <div className="text-center">
                     <Upload className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
                     <div>
                       <label htmlFor="file-upload" className="cursor-pointer">
                         <span className="text-sm font-medium text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300">
-                          Click to upload screenshots
+                          {t('journal.clickToUpload')}
                         </span>
                         <p className="text-xs text-muted-foreground mt-1">
-                          PNG, JPG up to 10MB each
+                          {t('journal.uploadFormat')}
                         </p>
                         <input
                           id="file-upload"

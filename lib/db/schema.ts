@@ -72,7 +72,6 @@ export const trades = pgTable('trades', {
   unrealizedPnl: decimal('unrealized_pnl', { precision: 15, scale: 2 }).default('0'), // From open portions
   totalFees: decimal('total_fees', { precision: 15, scale: 2 }).default('0'), // Sum of all entry/exit fees
   notes: text('notes'),
-  tags: text('tags'), // JSON array of tags
   openTime: timestamp('open_time').notNull(), // When first entry was made
   closeTime: timestamp('close_time'), // When last portion was closed
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -132,7 +131,6 @@ export const tradePsychology = pgTable('trade_psychology', {
   wasPlanned: boolean('was_planned').notNull().default(true),
   followedRules: boolean('followed_rules').notNull().default(true),
   marketCondition: text('market_condition'), // trending, ranging, volatile, calm
-  sessionNotes: text('session_notes'),
   ruleCompletionData: text('rule_completion_data'), // JSON string storing which rules were checked/completed
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });

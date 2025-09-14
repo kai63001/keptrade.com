@@ -15,7 +15,6 @@ export const tradeHelpers = {
     takeProfitLevels,
     fees = 0,
     notes,
-    tags,
     executionTime,
   }: {
     portfolioId: string;
@@ -27,7 +26,6 @@ export const tradeHelpers = {
     takeProfitLevels?: Array<{ level: number; price: number; quantity: number }>;
     fees?: number;
     notes?: string;
-    tags?: string[];
     executionTime: Date;
   }) {
     // Create main trade record
@@ -42,7 +40,6 @@ export const tradeHelpers = {
       status: 'PENDING',
       totalFees: fees.toString(),
       notes,
-      tags: JSON.stringify(tags || []),
       openTime: executionTime,
     }).returning();
 

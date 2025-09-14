@@ -104,7 +104,6 @@ export async function POST(request: Request) {
       manualCloses = [],
       executionTime,
       notes,
-      tags,
       psychology
     } = body;
 
@@ -301,7 +300,6 @@ export async function POST(request: Request) {
       unrealizedPnl: unrealizedPnl.toString(),
       totalFees: '0',
       notes: notes?.trim() || null,
-      tags: tags ? JSON.stringify(tags) : null,
       openTime: tradeExecutionTime,
       closeTime: closeTime,
       createdAt: new Date(),
@@ -470,7 +468,6 @@ export async function POST(request: Request) {
         wasPlanned: psychology.wasPlanned ?? true,
         followedRules: psychology.followedRules ?? true,
         marketCondition: psychology.marketCondition?.trim() || null,
-        sessionNotes: psychology.sessionNotes?.trim() || null,
         ruleCompletionData: psychology.ruleCompletionData || null,
         createdAt: new Date(),
       };

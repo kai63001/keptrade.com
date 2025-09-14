@@ -73,7 +73,6 @@ export async function PUT(
       symbol,
       stopLoss,
       notes,
-      tags,
       status
     } = body;
 
@@ -99,7 +98,6 @@ export async function PUT(
       symbol?: string;
       stopLoss?: string | null;
       notes?: string | null;
-      tags?: string | null;
       status?: 'PENDING' | 'COMPLETED' | 'CANCELLED';
       updatedAt: Date;
     } = {
@@ -119,7 +117,6 @@ export async function PUT(
       }
     }
     if (notes !== undefined) updateData.notes = notes?.trim() || null;
-    if (tags !== undefined) updateData.tags = tags ? JSON.stringify(tags) : null;
     if (status !== undefined) {
       if (!['PENDING', 'COMPLETED', 'CANCELLED'].includes(status)) {
         return Response.json({ error: 'Invalid status' }, { status: 400 });
