@@ -120,18 +120,28 @@ export const playbooks = pgTable('playbooks', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-// Trade psychology/emotion tracking - Enhanced
+// Trade-Playbook relationship table with rule completion tracking
+export const tradePlaybooks = pgTable('trade_playbooks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  playbookId: uuid('playbook_id').notNull().references(() => playbooks.id, { onDelete: 'cascade' }),
+  ruleCompletions: text('rule_completions'), // JSON object storing rule group completions: {"entryRules": ["rule1", "rule2"], "exitRules": [...], ...}
+  overallCompliance: boolean('overall_compliance'), // Whether all required rules were followed
+  complianceNotes: text('compliance_notes'), // Additional notes about rule adherence
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Trade psychology/emotion tracking - Enhanced (removed playbook reference as it's now in separate table)
 export const tradePsychology = pgTable('trade_psychology', {
   id: uuid('id').defaultRandom().primaryKey(),
   tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
-  playbookId: uuid('playbook_id').references(() => playbooks.id), // Replace strategy with playbook reference
   emotionBefore: text('emotion_before'), // confident, anxious, excited, fearful, greedy, patient, etc.
   emotionAfter: text('emotion_after'),
   confidenceLevel: integer('confidence_level'), // 1-10 scale
   wasPlanned: boolean('was_planned').notNull().default(true),
   followedRules: boolean('followed_rules').notNull().default(true),
   marketCondition: text('market_condition'), // trending, ranging, volatile, calm
-  ruleCompletionData: text('rule_completion_data'), // JSON string storing which rules were checked/completed
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -288,6 +298,7 @@ export const tradesRelations = relations(trades, ({ one, many }) => ({
   entries: many(tradeEntries),
   takeProfitLevels: many(takeProfitLevels),
   manualCloses: many(manualCloses),
+  tradePlaybooks: many(tradePlaybooks),
 }));
 
 export const tradeEntriesRelations = relations(tradeEntries, ({ one }) => ({
@@ -309,17 +320,24 @@ export const playbooksRelations = relations(playbooks, ({ one, many }) => ({
     fields: [playbooks.userId],
     references: [users.id],
   }),
-  tradePsychology: many(tradePsychology),
+  tradePlaybooks: many(tradePlaybooks),
+}));
+
+export const tradePlaybooksRelations = relations(tradePlaybooks, ({ one }) => ({
+  trade: one(trades, {
+    fields: [tradePlaybooks.tradeId],
+    references: [trades.id],
+  }),
+  playbook: one(playbooks, {
+    fields: [tradePlaybooks.playbookId],
+    references: [playbooks.id],
+  }),
 }));
 
 export const tradePsychologyRelations = relations(tradePsychology, ({ one }) => ({
   trade: one(trades, {
     fields: [tradePsychology.tradeId],
     references: [trades.id],
-  }),
-  playbook: one(playbooks, {
-    fields: [tradePsychology.playbookId],
-    references: [playbooks.id],
   }),
 }));
 
@@ -406,6 +424,8 @@ export type TakeProfitLevel = typeof takeProfitLevels.$inferSelect;
 export type NewTakeProfitLevel = typeof takeProfitLevels.$inferInsert;
 export type Playbook = typeof playbooks.$inferSelect;
 export type NewPlaybook = typeof playbooks.$inferInsert;
+export type TradePlaybook = typeof tradePlaybooks.$inferSelect;
+export type NewTradePlaybook = typeof tradePlaybooks.$inferInsert;
 export type TradePsychology = typeof tradePsychology.$inferSelect;
 export type NewTradePsychology = typeof tradePsychology.$inferInsert;
 export type TradeJournal = typeof tradeJournal.$inferSelect;

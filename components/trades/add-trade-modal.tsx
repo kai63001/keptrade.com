@@ -373,18 +373,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         manualCloses: manualClosesData,
         executionTime: executionTime.toISOString(),
         notes: notes.trim() || null,
+        selectedPlaybookIds: selectedPlaybookIds,
+        ruleCompletionData: ruleCompletionData,
         psychology: {
-          playbookIds: selectedPlaybookIds.length > 0 ? JSON.stringify(selectedPlaybookIds) : null,
           emotionBefore: emotionBefore || null,
           emotionAfter: emotionAfter || null,
           confidenceLevel: parseInt(confidenceLevel),
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
-          marketCondition: marketCondition || null,
-          ruleCompletionData: ruleCompletionData.length > 0 ? JSON.stringify({
-            rules: ruleCompletionData,
-            playbooks: selectedPlaybookIds
-          }) : null
+          marketCondition: marketCondition || null
         }
       };
 

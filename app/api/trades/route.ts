@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, manualCloses } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
@@ -26,6 +26,13 @@ interface StopLossRequest {
   price: string;
   isHit?: boolean;
   hitTime?: string;
+}
+
+interface RuleCompletionData {
+  playbookId: string;
+  completions?: Record<string, boolean | string | number>;
+  overallCompliance?: boolean;
+  notes?: string;
 }
 
 // GET - List all trades for user's active portfolio
@@ -65,7 +72,12 @@ export async function GET(request: Request) {
         takeProfitLevels: true,
         manualCloses: true,
         psychology: true,
-        journal: true
+        journal: true,
+        tradePlaybooks: {
+          with: {
+            playbook: true,
+          },
+        },
       }
     });
 
@@ -104,7 +116,9 @@ export async function POST(request: Request) {
       manualCloses = [],
       executionTime,
       notes,
-      psychology
+      psychology,
+      selectedPlaybookIds = [],
+      ruleCompletionData = []
     } = body;
 
     // Validate required fields
@@ -461,18 +475,36 @@ export async function POST(request: Request) {
     if (psychology) {
       const psychologyData = {
         tradeId: newTrade.id,
-        playbookId: psychology.playbookId || null,
         emotionBefore: psychology.emotionBefore?.trim() || null,
         emotionAfter: psychology.emotionAfter?.trim() || null,
         confidenceLevel: psychology.confidenceLevel ? parseInt(psychology.confidenceLevel) : null,
         wasPlanned: psychology.wasPlanned ?? true,
         followedRules: psychology.followedRules ?? true,
         marketCondition: psychology.marketCondition?.trim() || null,
-        ruleCompletionData: psychology.ruleCompletionData || null,
         createdAt: new Date(),
       };
 
       await db.insert(tradePsychology).values(psychologyData);
+    }
+
+    // Create trade-playbook relationships if playbooks are selected
+    if (selectedPlaybookIds && selectedPlaybookIds.length > 0) {
+      const tradePlaybookData = selectedPlaybookIds.map((playbookId: string) => {
+        // Find rule completion data for this playbook
+        const playbookRuleData = ruleCompletionData.find((data: RuleCompletionData) => data.playbookId === playbookId);
+        
+        return {
+          tradeId: newTrade.id,
+          playbookId,
+          ruleCompletions: playbookRuleData ? JSON.stringify(playbookRuleData.completions) : null,
+          overallCompliance: playbookRuleData ? playbookRuleData.overallCompliance : null,
+          complianceNotes: playbookRuleData ? playbookRuleData.notes : null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      });
+
+      await db.insert(tradePlaybooks).values(tradePlaybookData);
     }
 
     // Return the created trade with all related data
@@ -482,6 +514,11 @@ export async function POST(request: Request) {
         entries: true,
         takeProfitLevels: true,
         manualCloses: true,
+        tradePlaybooks: {
+          with: {
+            playbook: true,
+          },
+        },
       }
     });
 

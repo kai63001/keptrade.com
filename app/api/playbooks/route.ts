@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       where: whereClause,
       orderBy: [desc(playbooks.updatedAt)],
       with: {
-        tradePsychology: {
+        tradePlaybooks: {
           with: {
             trade: true,
           },
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     // Calculate individual statistics for each playbook
     const playbooksWithStats = userPlaybooks.map(playbook => {
-      const relatedTrades = playbook.tradePsychology || [];
+      const relatedTrades = playbook.tradePlaybooks || [];
       const completedTrades = relatedTrades.filter(tp => 
         tp.trade && tp.trade.status === 'COMPLETED'
       );
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       }
       
       // Remove the nested relation data from the response
-      const { tradePsychology, ...playbookData } = playbook;
+      const { tradePlaybooks, ...playbookData } = playbook;
       
       return {
         ...playbookData,

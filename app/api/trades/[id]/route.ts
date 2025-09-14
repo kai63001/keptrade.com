@@ -24,12 +24,13 @@ export async function GET(
         entries: true,
         takeProfitLevels: true,
         manualCloses: true,
-        psychology: {
+        psychology: true,
+        journal: true,
+        tradePlaybooks: {
           with: {
-            playbook: true
-          }
+            playbook: true,
+          },
         },
-        journal: true
       }
     });
 
