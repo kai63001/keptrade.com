@@ -544,7 +544,7 @@
       "backToPlaybooks": "Back to Playbooks",
       "subtitle": "Create a comprehensive trading strategy with organized rules",
       "basicInformation": "Basic Information",
-      "charactersCount": "{{count}}/{{max}} characters",
+      "charactersCount": "{count}/{max} characters",
       "noRuleGroupsYet": "No rule groups yet",
       "addRuleGroupsDescription": "Add rule groups to organize your trading strategy",
       "groupType": "Group Type",
@@ -596,7 +596,7 @@
       "avg": "avg",
       "uses": "uses",
       "rulesPreview": "Rules Preview:",
-      "groupsAndRules": "{{groups}} groups • {{rules}} rules",
+      "groupsAndRules": "{groups} groups • {rules} rules",
       "rulesConfigured": "Trading rules configured",
       "failedToLoad": "Failed to load playbooks"
     },
@@ -610,8 +610,8 @@
       "progress": "Progress",
       "completed": "Completed",
       "total": "Total Rules",
-      "groupProgress": "{{completed}} of {{total}} rules completed",
-      "overallProgress": "Overall Progress: {{progress}}%",
+      "groupProgress": "{completed} of {total} rules completed",
+      "overallProgress": "Overall Progress: {progress}%",
       "checkRule": "Check this rule",
       "uncheckRule": "Uncheck this rule",
       "ruleCompleted": "Rule completed",
@@ -658,8 +658,8 @@
       "nameMaxLength": "Playbook name must be 100 characters or less",
       "descriptionMaxLength": "Description must be 500 characters or less",
       "ruleGroupRequired": "At least one rule group is required",
-      "ruleGroupNameRequired": "Rule group {{index}} must have a name",
-      "ruleGroupRulesRequired": "Rule group \"{{name}}\" must have at least one rule"
+      "ruleGroupNameRequired": "Rule group {index} must have a name",
+      "ruleGroupRulesRequired": "Rule group \"{name}\" must have at least one rule"
     },
     "messages": {
       "createSuccess": "Playbook created successfully!",
@@ -669,7 +669,7 @@
       "deleteConfirm": "Are you sure you want to delete this playbook? This action cannot be undone.",
       "deleteSuccess": "Playbook deleted successfully!",
       "deleteError": "Failed to delete playbook",
-      "toggleSuccess": "Playbook {{status}} successfully!",
+      "toggleSuccess": "Playbook {status} successfully!",
       "toggleError": "Failed to update playbook status"
     }
   }

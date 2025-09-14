@@ -103,7 +103,7 @@ export function MultiSelect({
                     >
                       {option.icon && <span className="mr-1">{option.icon}</span>}
                       {option.label}
-                      <button
+                      <span
                         className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
@@ -117,7 +117,7 @@ export function MultiSelect({
                         onClick={(e) => handleRemove(option.value, e)}
                       >
                         <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                      </button>
+                      </span>
                     </Badge>
                   ))}
                   {selectedOptions.length > 2 && (
@@ -130,12 +130,12 @@ export function MultiSelect({
             </div>
             <div className="flex items-center gap-1 ml-2">
               {selectedOptions.length > 0 && (
-                <button
+                <span
                   onClick={handleClear}
                   className="ring-offset-background rounded-sm outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 >
                   <X className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                </button>
+                </span>
               )}
               <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
             </div>
@@ -192,7 +192,7 @@ export function MultiSelect({
             >
               {option.icon && <span className="mr-1">{option.icon}</span>}
               {option.label}
-              <button
+              <span
                 className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -206,7 +206,7 @@ export function MultiSelect({
                 onClick={(e) => handleRemove(option.value, e)}
               >
                 <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-              </button>
+              </span>
             </Badge>
           ))}
         </div>

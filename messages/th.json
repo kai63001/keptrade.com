@@ -545,7 +545,7 @@
       "backToPlaybooks": "กลับไปยังแผนเทรดดิ้ง",
       "subtitle": "สร้างกลยุทธ์การเทรดที่ครบครันพร้อมกฎที่จัดระเบียบ",
       "basicInformation": "ข้อมูลพื้นฐาน",
-      "charactersCount": "{{count}}/{{max}} ตัวอักษร",
+      "charactersCount": "{count}/{max} ตัวอักษร",
       "noRuleGroupsYet": "ยังไม่มีกลุ่มกฎ",
       "addRuleGroupsDescription": "เพิ่มกลุ่มกฎเพื่อจัดระเบียบกลยุทธ์การเทรดของคุณ",
       "groupType": "ประเภทกลุ่ม",
@@ -596,8 +596,8 @@
       "progress": "ความคืบหน้า",
       "completed": "เสร็จสิ้น",
       "total": "กฎทั้งหมด",
-      "groupProgress": "เสร็จสิ้น {{completed}} จาก {{total}} กฎ",
-      "overallProgress": "ความคืบหน้าโดยรวม: {{progress}}%",
+      "groupProgress": "เสร็จสิ้น {completed} จาก {total} กฎ",
+      "overallProgress": "ความคืบหน้าโดยรวม: {progress}%",
       "checkRule": "ตรวจสอบกฎนี้",
       "uncheckRule": "ยกเลิกการตรวจสอบกฎนี้",
       "ruleCompleted": "กฎเสร็จสิ้น",
@@ -621,7 +621,7 @@
       "avg": "เฉลี่ย",
       "uses": "ครั้ง",
       "rulesPreview": "ตัวอย่างกฎ:",
-      "groupsAndRules": "{{groups}} กลุ่ม • {{rules}} กฎ",
+      "groupsAndRules": "{groups} กลุ่ม • {rules} กฎ",
       "rulesConfigured": "กำหนดกฎการเทรดแล้ว",
       "failedToLoad": "ไม่สามารถโหลดแผนเทรดดิ้งได้"
     },
@@ -659,8 +659,8 @@
       "nameMaxLength": "ชื่อแผนเทรดดิ้งต้องมีความยาวไม่เกิน 100 ตัวอักษร",
       "descriptionMaxLength": "คำอธิบายต้องมีความยาวไม่เกิน 500 ตัวอักษร",
       "ruleGroupRequired": "จำเป็นต้องมีกลุ่มกฎอย่างน้อย 1 กลุ่ม",
-      "ruleGroupNameRequired": "กลุ่มกฎ {{index}} ต้องมีชื่อ",
-      "ruleGroupRulesRequired": "กลุ่มกฎ \"{{name}}\" ต้องมีกฎอย่างน้อย 1 กฎ"
+      "ruleGroupNameRequired": "กลุ่มกฎ {index} ต้องมีชื่อ",
+      "ruleGroupRulesRequired": "กลุ่มกฎ \"{name}\" ต้องมีกฎอย่างน้อย 1 กฎ"
     },
     "messages": {
       "createSuccess": "สร้างแผนเทรดดิ้งสำเร็จ!",
@@ -670,7 +670,7 @@
       "deleteConfirm": "คุณแน่ใจหรือไม่ว่าต้องการลบแผนเทรดดิ้งนี้? การดำเนินการนี้ไม่สามารถยกเลิกได้",
       "deleteSuccess": "ลบแผนเทรดดิ้งสำเร็จ!",
       "deleteError": "ไม่สามารถลบแผนเทรดดิ้งได้",
-      "toggleSuccess": "{{status}} แผนเทรดดิ้งสำเร็จ!",
+      "toggleSuccess": "{status} แผนเทรดดิ้งสำเร็จ!",
       "toggleError": "ไม่สามารถอัพเดตสถานะแผนเทรดดิ้งได้"
     }
   }
