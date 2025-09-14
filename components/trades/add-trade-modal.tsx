@@ -124,11 +124,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [notes, setNotes] = React.useState('');
   
   // Playbook system
-  const [selectedPlaybookId, setSelectedPlaybookId] = React.useState<string | undefined>();
+  const [selectedPlaybookIds, setSelectedPlaybookIds] = React.useState<string[]>([]);
   const [playbooks, setPlaybooks] = React.useState<Playbook[]>([]);
   const [ruleCompletionData, setRuleCompletionData] = React.useState<RuleCompletionData[]>([]);
-  const [overallCompliance, setOverallCompliance] = React.useState<'all' | 'partial' | 'none'>('none');
-  const [complianceNotes, setComplianceNotes] = React.useState('');
   
   // Emotional tracking
   const [emotionBefore, setEmotionBefore] = React.useState('');
@@ -380,7 +378,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         notes: notes.trim() || null,
         tags: tags,
         psychology: {
-          playbookId: selectedPlaybookId || null,
+          playbookIds: selectedPlaybookIds.length > 0 ? JSON.stringify(selectedPlaybookIds) : null,
           emotionBefore: emotionBefore || null,
           emotionAfter: emotionAfter || null,
           confidenceLevel: parseInt(confidenceLevel),
@@ -390,8 +388,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           sessionNotes: sessionNotes.trim() || null,
           ruleCompletionData: ruleCompletionData.length > 0 ? JSON.stringify({
             rules: ruleCompletionData,
-            overallCompliance,
-            complianceNotes: complianceNotes.trim() || null
+            playbooks: selectedPlaybookIds
           }) : null
         }
       };
@@ -410,7 +407,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         throw new Error(result.error || 'Failed to create trade');
       }
 
-      toast.success('Trade created successfully!');
+      toast.success(t('messages.createSuccess'));
 
       // Trigger real-time dashboard update
       triggerRefresh();
@@ -426,10 +423,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setManualCloses([]);
       setJournal('');
       setNotes('');
-      setSelectedPlaybookId(undefined);
+      setSelectedPlaybookIds([]);
       setRuleCompletionData([]);
-      setOverallCompliance('none');
-      setComplianceNotes('');
       setEmotionBefore('');
       setEmotionAfter('');
       setConfidenceLevel('5');
@@ -444,7 +439,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       
     } catch (error) {
       console.error('Error creating trade:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to create trade');
+      toast.error(error instanceof Error ? error.message : t('messages.createError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -463,7 +458,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             <AlertDescription>
               <div className="space-y-1">
                 <p className="font-medium text-red-800 dark:text-red-200">
-                  Please fix the following errors:
+                  {t('errors.fixErrors')}
                 </p>
                 <ul className="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
                   {validationErrors.map((error, index) => (
@@ -481,7 +476,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
-                  Adding trade to: {activePortfolio.name}
+                  {t('portfolio.addingTradeTo')}: {activePortfolio.name}
                 </p>
                 <p className="text-xs text-blue-600 dark:text-blue-300">
                   ${parseFloat(activePortfolio.balance).toLocaleString()} • {activePortfolio.accountType}
@@ -495,7 +490,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         ) : (
           <div className="p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
             <p className="text-sm font-medium text-red-900 dark:text-red-100">
-              No active portfolio selected. Please select a portfolio first.
+              {t('portfolio.noActiveSelected')}
             </p>
           </div>
         )}
@@ -504,10 +499,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           {/* Section Navigation */}
           <div className="flex space-x-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
             {[
-              { id: 'basic', label: 'Basic Info' },
-              { id: 'targets', label: 'Targets & SL' },
-              { id: 'playbook', label: 'Playbook Rules' },
-              { id: 'journal', label: 'Journal' },
+              { id: 'basic', label: t('sections.basicInfo') },
+              { id: 'targets', label: t('sections.targetsAndSL') },
+              { id: 'playbook', label: t('sections.playbookRules') },
+              { id: 'journal', label: t('sections.journal') },
             ].map((section) => (
               <button
                 key={section.id}
@@ -547,15 +542,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 <div className="bg-neutral-50 dark:bg-neutral-800 p-3 rounded-lg">
                   <div className="grid grid-cols-3 gap-4 text-sm">
                     <div>
-                      <span className="text-neutral-600 dark:text-neutral-400">Contract Size:</span>
+                      <span className="text-neutral-600 dark:text-neutral-400">{t('symbol.contractSize')}:</span>
                       <p className="font-medium">{symbolData.contractSize.toLocaleString()}</p>
                     </div>
                     <div>
-                      <span className="text-neutral-600 dark:text-neutral-400">Lot Range:</span>
+                      <span className="text-neutral-600 dark:text-neutral-400">{t('symbol.lotRange')}:</span>
                       <p className="font-medium">{symbolData.minLot} - {symbolData.maxLot}</p>
                     </div>
                     <div>
-                      <span className="text-neutral-600 dark:text-neutral-400">Pip Size:</span>
+                      <span className="text-neutral-600 dark:text-neutral-400">{t('symbol.pipSize')}:</span>
                       <p className="font-medium">{symbolData.pipSize}</p>
                     </div>
                   </div>
@@ -565,13 +560,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               <div className="grid grid-cols-2 gap-4">
                 {/* Entry Price */}
                 <div className="space-y-2">
-                  <Label>Entry Price</Label>
+                  <Label>{t('basic.entryPrice')}</Label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
                     <Input
                       type="number"
                       step="0.00001"
-                      placeholder="0.00000"
+                      placeholder={t('basic.entryPricePlaceholder')}
                       value={entryPrice}
                       onChange={(e) => setEntryPrice(e.target.value)}
                       className="pl-10"
@@ -581,11 +576,11 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
                 {/* Quantity */}
                 <div className="space-y-2">
-                  <Label>Quantity</Label>
+                  <Label>{t('basic.quantity')}</Label>
                   <Input
                     type="number"
                     step="0.01"
-                    placeholder="1.00"
+                    placeholder={t('basic.quantityPlaceholder')}
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                   />
@@ -593,7 +588,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               </div>
 
               <div className="space-y-2">
-                <Label>Execution Time</Label>
+                <Label>{t('basic.executionTime')}</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -980,15 +975,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             <div className="space-y-6">
               <PlaybookRuleChecklist
                 playbooks={playbooks}
-                selectedPlaybookId={selectedPlaybookId}
-                onPlaybookSelect={setSelectedPlaybookId}
+                selectedPlaybookIds={selectedPlaybookIds}
+                onPlaybookSelect={setSelectedPlaybookIds}
                 ruleCompletionData={ruleCompletionData}
                 onRuleCompletionChange={setRuleCompletionData}
-                overallCompliance={overallCompliance}
-                onOverallComplianceChange={setOverallCompliance}
-                complianceNotes={complianceNotes}
-                onComplianceNotesChange={setComplianceNotes}
                 showProgress={true}
+                showCompliance={false}
+                allowMultiple={true}
                 className=""
               />
             </div>

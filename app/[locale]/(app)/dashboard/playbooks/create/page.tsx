@@ -45,17 +45,20 @@ interface RuleGroup {
   rules: TradingRule[];
 }
 
-const RULE_GROUP_TYPES = [
-  { value: 'entryRules', label: 'Entry Rules', icon: Target, description: 'Conditions to enter a trade' },
-  { value: 'exitRules', label: 'Exit Rules', icon: ArrowUpRight, description: 'Conditions to exit a trade' },
-  { value: 'riskManagement', label: 'Risk Management', icon: Shield, description: 'Position sizing and risk rules' },
-  { value: 'marketCondition', label: 'Market Conditions', icon: BookOpen, description: 'Market environment requirements' },
-  { value: 'timeframe', label: 'Timeframe Rules', icon: Clock, description: 'Time-based trading rules' },
-  { value: 'custom', label: 'Custom Rules', icon: Settings, description: 'Other custom rules' },
+const getRuleGroupTypes = (t: any) => [
+  { value: 'entryRules', label: t('ruleGroupTypes.entryRules.label'), icon: Target, description: t('ruleGroupTypes.entryRules.description') },
+  { value: 'exitRules', label: t('ruleGroupTypes.exitRules.label'), icon: ArrowUpRight, description: t('ruleGroupTypes.exitRules.description') },
+  { value: 'riskManagement', label: t('ruleGroupTypes.riskManagement.label'), icon: Shield, description: t('ruleGroupTypes.riskManagement.description') },
+  { value: 'marketCondition', label: t('ruleGroupTypes.marketCondition.label'), icon: BookOpen, description: t('ruleGroupTypes.marketCondition.description') },
+  { value: 'timeframe', label: t('ruleGroupTypes.timeframe.label'), icon: Clock, description: t('ruleGroupTypes.timeframe.description') },
+  { value: 'custom', label: t('ruleGroupTypes.custom.label'), icon: Settings, description: t('ruleGroupTypes.custom.description') },
 ] as const;
 
 export default function CreatePlaybookPage() {
   const t = useTranslations('playbook');
+  const tValidation = useTranslations('playbook.validation');
+  const tMessages = useTranslations('playbook.messages');
+  const tCreate = useTranslations('playbook.create');
   const router = useRouter();
   
   // Form state
@@ -73,9 +76,12 @@ export default function CreatePlaybookPage() {
     }
   }, [name, description, ruleGroups, validationErrors.length]);
 
+  // Get rule group types with current translations
+  const ruleGroupTypes = React.useMemo(() => getRuleGroupTypes(tCreate), [tCreate]);
+
   // Add a new rule group
   const addRuleGroup = (type?: RuleGroup['type']) => {
-    const groupType = RULE_GROUP_TYPES.find(t => t.value === type) || RULE_GROUP_TYPES[0];
+    const groupType = ruleGroupTypes.find(t => t.value === type) || ruleGroupTypes[0];
     const newGroup: RuleGroup = {
       id: Date.now().toString(),
       name: groupType.label,
@@ -132,30 +138,30 @@ export default function CreatePlaybookPage() {
     const errors: string[] = [];
     
     if (!name.trim()) {
-      errors.push('Playbook name is required');
+      errors.push(tValidation('nameRequired'));
     }
     
     if (name.trim().length > 100) {
-      errors.push('Playbook name must be 100 characters or less');
+      errors.push(tValidation('nameMaxLength'));
     }
 
     if (description.length > 500) {
-      errors.push('Description must be 500 characters or less');
+      errors.push(tValidation('descriptionMaxLength'));
     }
 
     // Validate rule groups
     if (ruleGroups.length === 0) {
-      errors.push('At least one rule group is required');
+      errors.push(tValidation('ruleGroupRequired'));
     }
 
     ruleGroups.forEach((group, groupIndex) => {
       if (!group.name.trim()) {
-        errors.push(`Rule group ${groupIndex + 1} must have a name`);
+        errors.push(tValidation('ruleGroupNameRequired', { index: groupIndex + 1 }));
       }
 
       const nonEmptyRules = group.rules.filter(rule => rule.rule.trim());
       if (nonEmptyRules.length === 0) {
-        errors.push(`Rule group "${group.name}" must have at least one rule`);
+        errors.push(tValidation('ruleGroupRulesRequired', { name: group.name }));
       }
     });
 
@@ -197,22 +203,22 @@ export default function CreatePlaybookPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Failed to create playbook');
+        throw new Error(result.error || tMessages('createError'));
       }
 
-      toast.success(t('messages.createSuccess'));
+      toast.success(tMessages('createSuccess'));
       router.push('/dashboard/playbooks');
       
     } catch (error) {
       console.error('Error creating playbook:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to create playbook');
+      toast.error(error instanceof Error ? error.message : tMessages('createError'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const getRuleGroupIcon = (type: string) => {
-    const groupType = RULE_GROUP_TYPES.find(t => t.value === type);
+    const groupType = ruleGroupTypes.find(t => t.value === type);
     if (!groupType) return <BookOpen className="h-4 w-4" />;
     const Icon = groupType.icon;
     return <Icon className="h-4 w-4" />;
@@ -223,7 +229,7 @@ export default function CreatePlaybookPage() {
       case 'entryRules': return t('examples.entryRules');
       case 'exitRules': return t('examples.exitRules');
       case 'marketCondition': return t('examples.marketCondition');
-      default: return 'Enter your trading rule...';
+      default: return tCreate('rulePlaceholderDefault');
     }
   };
 
@@ -234,13 +240,13 @@ export default function CreatePlaybookPage() {
         <Link href="/dashboard/playbooks">
           <Button variant="ghost" size="sm">
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Playbooks
+            {tCreate('backToPlaybooks')}
           </Button>
         </Link>
         <div className="flex-1">
-          <h1 className="text-3xl font-bold tracking-tight">{t('create')}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('createButton')}</h1>
           <p className="text-muted-foreground">
-            Create a comprehensive trading strategy with organized rules
+            {tCreate('subtitle')}
           </p>
         </div>
       </div>
@@ -265,7 +271,7 @@ export default function CreatePlaybookPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
-              Basic Information
+              {tCreate('basicInformation')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -279,7 +285,7 @@ export default function CreatePlaybookPage() {
                 maxLength={100}
               />
               <p className="text-xs text-muted-foreground">
-                {name.length}/100 characters
+                {tCreate('charactersCount', { count: name.length, max: 100 })}
               </p>
             </div>
 
@@ -294,7 +300,7 @@ export default function CreatePlaybookPage() {
                 maxLength={500}
               />
               <p className="text-xs text-muted-foreground">
-                {description.length}/500 characters
+                {tCreate('charactersCount', { count: description.length, max: 500 })}
               </p>
             </div>
           </CardContent>
@@ -309,7 +315,7 @@ export default function CreatePlaybookPage() {
                 {t('tradingRules')}
               </CardTitle>
               <div className="flex gap-2">
-                {RULE_GROUP_TYPES.slice(0, 3).map(type => (
+                {ruleGroupTypes.slice(0, 3).map(type => (
                   <Button
                     key={type.value}
                     variant="outline"
@@ -328,7 +334,7 @@ export default function CreatePlaybookPage() {
                   className="text-xs"
                 >
                   <Plus className="h-4 w-4 mr-1" />
-                  More
+                  {tCreate('more')}
                 </Button>
               </div>
             </div>
@@ -337,18 +343,18 @@ export default function CreatePlaybookPage() {
             {ruleGroups.length === 0 ? (
               <div className="text-center py-8">
                 <Target className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-lg font-medium mb-2">No rule groups yet</p>
+                <p className="text-lg font-medium mb-2">{tCreate('noRuleGroupsYet')}</p>
                 <p className="text-muted-foreground mb-4">
-                  Add rule groups to organize your trading strategy
+                  {tCreate('addRuleGroupsDescription')}
                 </p>
                 <div className="flex justify-center gap-2">
                   <Button onClick={() => addRuleGroup('entryRules')} variant="outline">
                     <Target className="h-4 w-4 mr-2" />
-                    Entry Rules
+                    {t('ruleGroups.entryRules')}
                   </Button>
                   <Button onClick={() => addRuleGroup('exitRules')} variant="outline">
                     <ArrowUpRight className="h-4 w-4 mr-2" />
-                    Exit Rules
+                    {t('ruleGroups.exitRules')}
                   </Button>
                 </div>
               </div>
@@ -364,11 +370,11 @@ export default function CreatePlaybookPage() {
                             <Input
                               value={group.name}
                               onChange={(e) => updateRuleGroup(group.id, { name: e.target.value })}
-                              placeholder="Group name..."
+                              placeholder={tCreate('groupNamePlaceholder')}
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label>Group Type</Label>
+                            <Label>{tCreate('groupType')}</Label>
                             <Select 
                               value={group.type} 
                               onValueChange={(value) => updateRuleGroup(group.id, { type: value as RuleGroup['type'] })}
@@ -377,7 +383,7 @@ export default function CreatePlaybookPage() {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {RULE_GROUP_TYPES.map((type) => (
+                                {ruleGroupTypes.map((type) => (
                                   <SelectItem key={type.value} value={type.value}>
                                     <div className="flex items-center gap-2">
                                       {React.createElement(type.icon, { className: "h-4 w-4" })}

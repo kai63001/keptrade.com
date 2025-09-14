@@ -381,10 +381,33 @@
     "addTrade": "Add Trade",
     "modal": {
       "title": "Add New Trade",
+      "sections": {
+        "basicInfo": "Basic Info",
+        "targetsAndSL": "Targets & SL",
+        "playbookRules": "Playbook Rules",
+        "journal": "Journal"
+      },
+      "portfolio": {
+        "addingTradeTo": "Adding trade to",
+        "noActiveSelected": "No active portfolio selected. Please select a portfolio first."
+      },
+      "errors": {
+        "fixErrors": "Please fix the following errors:"
+      },
+      "messages": {
+        "createSuccess": "Trade created successfully!",
+        "createError": "Failed to create trade"
+      },
+      "symbol": {
+        "contractSize": "Contract Size",
+        "lotRange": "Lot Range",
+        "pipSize": "Pip Size"
+      },
       "tabs": {
         "basic": "Basic Info",
         "entries": "Entries",
         "targets": "Targets",
+        "playbook": "Playbook",
         "psychology": "Psychology",
         "journal": "Journal"
       },
@@ -398,6 +421,11 @@
         "short": "Short",
         "fee": "Fee (Optional)",
         "feePlaceholder": "Enter fee amount",
+        "entryPrice": "Entry Price",
+        "entryPricePlaceholder": "0.00000",
+        "quantity": "Quantity",
+        "quantityPlaceholder": "1.00",
+        "executionTime": "Execution Time",
         "stopLoss": "Stop Loss",
         "stopLossPrice": "Stop Loss Price",
         "stopLossDateTime": "Stop Loss Date & Time"
@@ -486,7 +514,7 @@
   "playbook": {
     "title": "Trading Playbooks",
     "subtitle": "Create and manage your trading strategies",
-    "create": "Create Playbook",
+    "createButton": "Create Playbook",
     "edit": "Edit Playbook",
     "delete": "Delete Playbook",
     "name": "Playbook Name",
@@ -512,6 +540,44 @@
       "exitRules": "Examples: 3:1 Risk Reward, Stop loss at support, Take profit at 2%",
       "marketCondition": "Examples: High volume, Trending market, Low volatility"
     },
+    "create": {
+      "backToPlaybooks": "Back to Playbooks",
+      "subtitle": "Create a comprehensive trading strategy with organized rules",
+      "basicInformation": "Basic Information",
+      "charactersCount": "{{count}}/{{max}} characters",
+      "noRuleGroupsYet": "No rule groups yet",
+      "addRuleGroupsDescription": "Add rule groups to organize your trading strategy",
+      "groupType": "Group Type",
+      "groupNamePlaceholder": "Group name...",
+      "rulePlaceholderDefault": "Enter your trading rule...",
+      "more": "More",
+      "ruleGroupTypes": {
+        "entryRules": {
+          "label": "Entry Rules",
+          "description": "Conditions to enter a trade"
+        },
+        "exitRules": {
+          "label": "Exit Rules",
+          "description": "Conditions to exit a trade"
+        },
+        "riskManagement": {
+          "label": "Risk Management",
+          "description": "Position sizing and risk rules"
+        },
+        "marketCondition": {
+          "label": "Market Conditions",
+          "description": "Market environment requirements"
+        },
+        "timeframe": {
+          "label": "Timeframe Rules",
+          "description": "Time-based trading rules"
+        },
+        "custom": {
+          "label": "Custom Rules",
+          "description": "Other custom rules"
+        }
+      }
+    },
     "performance": {
       "winRate": "Win Rate",
       "avgPnl": "Avg P&L",
@@ -519,9 +585,25 @@
       "totalTrades": "Total Trades",
       "noData": "N/A"
     },
+    "selector": {
+      "placeholder": "Select a playbook...",
+      "searchPlaceholder": "Search playbooks...",
+      "noPlaybooksFound": "No playbooks found",
+      "createFirst": "Create your first playbook",
+      "createNew": "Create new playbook",
+      "yourPlaybooks": "Your Playbooks",
+      "winRate": "win rate",
+      "avg": "avg",
+      "uses": "uses",
+      "rulesPreview": "Rules Preview:",
+      "groupsAndRules": "{{groups}} groups • {{rules}} rules",
+      "rulesConfigured": "Trading rules configured",
+      "failedToLoad": "Failed to load playbooks"
+    },
     "ruleChecklist": {
       "title": "Playbook Rules Checklist",
       "selectPlaybook": "Select Playbook",
+      "selectPlaybooks": "Select Playbooks",
       "noPlaybookSelected": "No playbook selected",
       "noActivePlaybooks": "No active playbooks available",
       "createPlaybook": "Create your first playbook",
@@ -542,17 +624,53 @@
       "didNotFollow": "I did not follow the rules",
       "ruleComplianceNote": "Note any deviations from the playbook"
     },
+    "stats": {
+      "totalPlaybooks": "Total Playbooks",
+      "active": "Active",
+      "totalUsage": "Total Usage",
+      "avgWinRate": "Avg Win Rate"
+    },
+    "search": {
+      "placeholder": "Search playbooks..."
+    },
+    "empty": {
+      "noPlaybooks": "No playbooks found",
+      "adjustSearch": "Try adjusting your search terms",
+      "createFirst": "Create your first trading playbook to get started"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "activated": "activated",
+      "deactivated": "deactivated"
+    },
     "actions": {
+      "title": "Actions",
       "save": "Save Playbook",
       "cancel": "Cancel",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
       "creating": "Creating...",
       "updating": "Updating..."
     },
+    "validation": {
+      "nameRequired": "Playbook name is required",
+      "nameMaxLength": "Playbook name must be 100 characters or less",
+      "descriptionMaxLength": "Description must be 500 characters or less",
+      "ruleGroupRequired": "At least one rule group is required",
+      "ruleGroupNameRequired": "Rule group {{index}} must have a name",
+      "ruleGroupRulesRequired": "Rule group \"{{name}}\" must have at least one rule"
+    },
     "messages": {
       "createSuccess": "Playbook created successfully!",
+      "createError": "Failed to create playbook",
       "updateSuccess": "Playbook updated successfully!",
+      "updateError": "Failed to update playbook",
+      "deleteConfirm": "Are you sure you want to delete this playbook? This action cannot be undone.",
       "deleteSuccess": "Playbook deleted successfully!",
-      "deleteConfirm": "Are you sure you want to delete this playbook?"
+      "deleteError": "Failed to delete playbook",
+      "toggleSuccess": "Playbook {{status}} successfully!",
+      "toggleError": "Failed to update playbook status"
     }
   }
 }

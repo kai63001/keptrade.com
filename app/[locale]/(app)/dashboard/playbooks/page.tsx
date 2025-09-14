@@ -139,11 +139,11 @@ export default function PlaybooksPage() {
 
       if (!response.ok) throw new Error('Failed to update playbook');
       
-      toast.success(`Playbook ${playbook.isActive ? 'deactivated' : 'activated'}`);
+      toast.success(t('messages.toggleSuccess', { status: playbook.isActive ? t('status.deactivated') : t('status.activated') }));
       fetchPlaybooks();
     } catch (error) {
       console.error('Error toggling playbook:', error);
-      toast.error('Failed to update playbook');
+      toast.error(t('messages.toggleError'));
     }
   };
 
@@ -198,7 +198,7 @@ export default function PlaybooksPage() {
         <Link href="/dashboard/playbooks/create">
           <Button size="lg">
             <Plus className="h-4 w-4 mr-2" />
-            {t('create')}
+            {t('createButton')}
           </Button>
         </Link>
       </div>
@@ -207,7 +207,7 @@ export default function PlaybooksPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Playbooks</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.totalPlaybooks')}</CardTitle>
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -216,7 +216,7 @@ export default function PlaybooksPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.active')}</CardTitle>
             <Target className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -225,7 +225,7 @@ export default function PlaybooksPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Usage</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.totalUsage')}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -234,7 +234,7 @@ export default function PlaybooksPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Win Rate</CardTitle>
+            <CardTitle className="text-sm font-medium">{t('stats.avgWinRate')}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -249,7 +249,7 @@ export default function PlaybooksPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search playbooks..."
+              placeholder={t('search.placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -280,15 +280,15 @@ export default function PlaybooksPage() {
         <Card>
           <CardContent className="p-8 text-center">
             <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-lg font-medium">No playbooks found</p>
+            <p className="text-lg font-medium">{t('empty.noPlaybooks')}</p>
             <p className="text-muted-foreground mb-4">
-              {searchQuery ? 'Try adjusting your search terms' : 'Create your first trading playbook to get started'}
+              {searchQuery ? t('empty.adjustSearch') : t('empty.createFirst')}
             </p>
             {!searchQuery && (
               <Link href="/dashboard/playbooks/create">
                 <Button>
                   <Plus className="h-4 w-4 mr-2" />
-                  {t('create')}
+                  {t('createButton')}
                 </Button>
               </Link>
             )}
@@ -311,7 +311,7 @@ export default function PlaybooksPage() {
                       <CardTitle className="text-lg truncate flex items-center gap-2">
                         {playbook.name}
                         {!playbook.isActive && (
-                          <Badge variant="secondary" className="text-xs">Inactive</Badge>
+                          <Badge variant="secondary" className="text-xs">{t('status.inactive')}</Badge>
                         )}
                       </CardTitle>
                       {playbook.description && (
@@ -327,7 +327,7 @@ export default function PlaybooksPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('actions.title')}</DropdownMenuLabel>
                         <Link href={`/dashboard/playbooks/${playbook.id}/edit`}>
                           <DropdownMenuItem>
                             <Edit className="h-4 w-4 mr-2" />
@@ -335,7 +335,7 @@ export default function PlaybooksPage() {
                           </DropdownMenuItem>
                         </Link>
                         <DropdownMenuItem onClick={() => toggleActive(playbook)}>
-                          {playbook.isActive ? 'Deactivate' : 'Activate'}
+                          {playbook.isActive ? t('actions.deactivate') : t('actions.activate')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem 

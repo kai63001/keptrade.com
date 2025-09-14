@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { MultiSelect } from '@/components/ui/multi-select';
 import {
   Collapsible,
   CollapsibleContent,
@@ -65,8 +66,8 @@ interface RuleCompletionData {
 
 interface PlaybookRuleChecklistProps {
   playbooks: Playbook[];
-  selectedPlaybookId?: string;
-  onPlaybookSelect: (playbookId: string | undefined) => void;
+  selectedPlaybookIds?: string[];
+  onPlaybookSelect: (playbookIds: string[]) => void;
   ruleCompletionData?: RuleCompletionData[];
   onRuleCompletionChange?: (data: RuleCompletionData[]) => void;
   overallCompliance?: 'all' | 'partial' | 'none';
@@ -75,6 +76,8 @@ interface PlaybookRuleChecklistProps {
   onComplianceNotesChange?: (notes: string) => void;
   readOnly?: boolean;
   showProgress?: boolean;
+  showCompliance?: boolean;
+  allowMultiple?: boolean;
   className?: string;
 }
 
@@ -89,7 +92,7 @@ const ruleGroupTypes = [
 
 export function PlaybookRuleChecklist({
   playbooks,
-  selectedPlaybookId,
+  selectedPlaybookIds = [],
   onPlaybookSelect,
   ruleCompletionData = [],
   onRuleCompletionChange,
@@ -99,26 +102,42 @@ export function PlaybookRuleChecklist({
   onComplianceNotesChange,
   readOnly = false,
   showProgress = true,
+  showCompliance = true,
+  allowMultiple = false,
   className,
 }: PlaybookRuleChecklistProps) {
   const t = useTranslations('playbook.ruleChecklist');
   
   const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({});
 
-  const selectedPlaybook = React.useMemo(() => {
-    return playbooks.find(p => p.id === selectedPlaybookId);
-  }, [playbooks, selectedPlaybookId]);
+  const selectedPlaybooks = React.useMemo(() => {
+    return playbooks.filter(p => selectedPlaybookIds.includes(p.id));
+  }, [playbooks, selectedPlaybookIds]);
 
   const ruleGroups = React.useMemo((): RuleGroup[] => {
-    if (!selectedPlaybook?.tradingRules) return [];
+    const allRuleGroups: RuleGroup[] = [];
     
-    try {
-      const parsed = JSON.parse(selectedPlaybook.tradingRules);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [selectedPlaybook]);
+    selectedPlaybooks.forEach(playbook => {
+      if (playbook.tradingRules) {
+        try {
+          const parsed = JSON.parse(playbook.tradingRules);
+          if (Array.isArray(parsed)) {
+            // Add playbook name to group names to avoid conflicts
+            const prefixedGroups = parsed.map(group => ({
+              ...group,
+              id: `${playbook.id}-${group.id}`,
+              name: `[${playbook.name}] ${group.name}`
+            }));
+            allRuleGroups.push(...prefixedGroups);
+          }
+        } catch {
+          // Ignore parsing errors
+        }
+      }
+    });
+    
+    return allRuleGroups;
+  }, [selectedPlaybooks]);
 
   const progressStats = React.useMemo(() => {
     const totalRules = ruleGroups.reduce((sum, group) => sum + group.rules.length, 0);
@@ -207,35 +226,53 @@ export function PlaybookRuleChecklist({
       <CardContent className="space-y-4">
         {/* Playbook Selector */}
         <div className="space-y-2">
-          <Label>{t('selectPlaybook')}</Label>
-          <Select 
-            value={selectedPlaybookId || ''} 
-            onValueChange={(value) => onPlaybookSelect(value || undefined)}
-            disabled={readOnly}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder={t('noPlaybookSelected')} />
-            </SelectTrigger>
-            <SelectContent>
-              {activePlaybooks.map((playbook) => (
-                <SelectItem key={playbook.id} value={playbook.id}>
-                  <div className="flex items-center gap-2">
-                    <Target className="h-4 w-4" />
-                    <div>
-                      <div className="font-medium">{playbook.name}</div>
-                      {playbook.description && (
-                        <div className="text-xs text-muted-foreground">{playbook.description}</div>
-                      )}
+          <Label>{allowMultiple ? t('selectPlaybooks') : t('selectPlaybook')}</Label>
+          {allowMultiple ? (
+            <MultiSelect
+              options={activePlaybooks.map(playbook => ({
+                label: playbook.name,
+                value: playbook.id,
+                description: playbook.description,
+                icon: <Target className="h-4 w-4" />,
+              }))}
+              selected={selectedPlaybookIds}
+              onChange={onPlaybookSelect}
+              placeholder={t('noPlaybookSelected')}
+              searchPlaceholder={t('selectPlaybooks')}
+              emptyMessage={t('noActivePlaybooks')}
+              disabled={readOnly}
+              maxItems={10}
+            />
+          ) : (
+            <Select 
+              value={selectedPlaybookIds[0] || ''} 
+              onValueChange={(value) => onPlaybookSelect(value ? [value] : [])}
+              disabled={readOnly}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={t('noPlaybookSelected')} />
+              </SelectTrigger>
+              <SelectContent>
+                {activePlaybooks.map((playbook) => (
+                  <SelectItem key={playbook.id} value={playbook.id}>
+                    <div className="flex items-center gap-2">
+                      <Target className="h-4 w-4" />
+                      <div>
+                        <div className="font-medium">{playbook.name}</div>
+                        {playbook.description && (
+                          <div className="text-xs text-muted-foreground">{playbook.description}</div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* Progress Overview */}
-        {selectedPlaybook && showProgress && (
+        {selectedPlaybooks.length > 0 && showProgress && (
           <div className="space-y-3 p-3 bg-muted/20 rounded-lg">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">{t('progress')}</span>
@@ -258,7 +295,7 @@ export function PlaybookRuleChecklist({
         )}
 
         {/* Rule Groups */}
-        {selectedPlaybook && ruleGroups.length > 0 ? (
+        {selectedPlaybooks.length > 0 && ruleGroups.length > 0 ? (
           <div className="space-y-3">
             {ruleGroups.map((group) => {
               const isExpanded = expandedGroups[group.id] ?? true;
@@ -349,15 +386,15 @@ export function PlaybookRuleChecklist({
               );
             })}
           </div>
-        ) : selectedPlaybook ? (
+        ) : selectedPlaybooks.length > 0 ? (
           <div className="text-center py-6 text-muted-foreground">
             <BookOpen className="h-8 w-8 mx-auto mb-2" />
-            <p className="text-sm">This playbook has no rules defined.</p>
+            <p className="text-sm">Selected playbooks have no rules defined.</p>
           </div>
         ) : null}
 
         {/* Overall Compliance */}
-        {selectedPlaybook && !readOnly && onOverallComplianceChange && (
+        {selectedPlaybooks.length > 0 && !readOnly && showCompliance && onOverallComplianceChange && (
           <div className="space-y-3 pt-3 border-t">
             <Label>Rule Compliance</Label>
             <Select 
@@ -393,7 +430,7 @@ export function PlaybookRuleChecklist({
         )}
 
         {/* Read-only compliance display */}
-        {selectedPlaybook && readOnly && overallCompliance !== 'none' && (
+        {selectedPlaybooks.length > 0 && readOnly && showCompliance && overallCompliance !== 'none' && (
           <div className="space-y-2 pt-3 border-t">
             <div className="flex items-center gap-2">
               <Badge 

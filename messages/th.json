@@ -382,10 +382,33 @@
     "addTrade": "เพิ่มการเทรด",
     "modal": {
       "title": "เพิ่มการเทรดใหม่",
+      "sections": {
+        "basicInfo": "ข้อมูลพื้นฐาน",
+        "targetsAndSL": "เป้าหมายและ SL",
+        "playbookRules": "กฎเพลย์บุ๊ก",
+        "journal": "บันทึก"
+      },
+      "portfolio": {
+        "addingTradeTo": "เพิ่มการเทรดไปยัง",
+        "noActiveSelected": "ยังไม่ได้เลือกพอร์ตโฟลิโอที่ใช้งาน กรุณาเลือกพอร์ตโฟลิโอก่อน"
+      },
+      "errors": {
+        "fixErrors": "กรุณาแก้ไขข้อผิดพลาดต่อไปนี้:"
+      },
+      "messages": {
+        "createSuccess": "สร้างการเทรดสำเร็จ!",
+        "createError": "ไม่สามารถสร้างการเทรดได้"
+      },
+      "symbol": {
+        "contractSize": "ขนาดสัญญา",
+        "lotRange": "ช่วงล็อต",
+        "pipSize": "ขนาดพิพ"
+      },
       "tabs": {
         "basic": "ข้อมูลพื้นฐาน",
         "entries": "รายการเข้าสู่ตำแหน่ง",
         "targets": "เป้าหมาย",
+        "playbook": "แผนเทรดดิ้ง",
         "psychology": "จิตวิทยา",
         "journal": "บันทึก"
       },
@@ -395,13 +418,18 @@
         "portfolio": "พอร์ตโฟลิโอ",
         "portfolioPlaceholder": "เลือกพอร์ตโฟลิโอ",
         "tradeType": "ประเภทการเทรด",
-        "long": "Long",
-        "short": "Short",
+        "long": "ล่อง",
+        "short": "ชอร์ต",
         "fee": "ค่าธรรมเนียม (ไม่บังคับ)",
         "feePlaceholder": "ป้อนจำนวนค่าธรรมเนียม",
-        "stopLoss": "Stop Loss",
-        "stopLossPrice": "ราคา Stop Loss",
-        "stopLossDateTime": "วันที่และเวลา Stop Loss"
+        "entryPrice": "ราคาเข้า",
+        "entryPricePlaceholder": "0.00000",
+        "quantity": "ปริมาณ",
+        "quantityPlaceholder": "1.00",
+        "executionTime": "เวลาทำรายการ",
+        "stopLoss": "สต็อปลอส",
+        "stopLossPrice": "ราคาสต็อปลอส",
+        "stopLossDateTime": "วันที่และเวลาสต็อปลอส"
       },
       "entries": {
         "title": "รายการเข้าสู่ตำแหน่ง",
@@ -482,36 +510,75 @@
         "save": "บันทึกการเทรด",
         "saving": "กำลังบันทึก..."
       }
+    }
+  },
+  "playbook": {
+    "title": "แผนเทรดดิ้ง",
+    "subtitle": "สร้างและจัดการกลยุทธ์การเทรดของคุณ",
+    "createButton": "สร้างแผนเทรดดิ้ง",
+    "edit": "แก้ไขแผนเทรดดิ้ง",
+    "delete": "ลบแผนเทรดดิ้ง",
+    "name": "ชื่อแผนเทรดดิ้ง",
+    "namePlaceholder": "เช่น กลยุทธ์เบรกเอาท์",
+    "description": "คำอธิบาย",
+    "descriptionPlaceholder": "คำอธิบายสั้นๆ เกี่ยวกับกลยุทธ์นี้...",
+    "tradingRules": "กฎการเทรด",
+    "addRuleGroup": "เพิ่มกลุ่มกฎ",
+    "ruleGroups": {
+      "entryRules": "กฎการเข้า",
+      "exitRules": "กฎการออก",
+      "riskManagement": "การจัดการความเสี่ยง",
+      "marketCondition": "สภาวะตลาด",
+      "timeframe": "กฎเกี่ยวกับช่วงเวลา",
+      "custom": "กฎที่กำหนดเอง"
     },
-    "playbook": {
-      "title": "แผนเทรดดิ้ง",
-      "subtitle": "สร้างและจัดการกลยุทธ์การเทรดของคุณ",
-      "create": "สร้างแผนเทรดดิ้ง",
-      "edit": "แก้ไขแผนเทรดดิ้ง",
-      "delete": "ลบแผนเทรดดิ้ง",
-      "name": "ชื่อแผนเทรดดิ้ง",
-      "namePlaceholder": "เช่น กลยุทธ์เบรกเอาท์",
-      "description": "คำอธิบาย",
-      "descriptionPlaceholder": "คำอธิบายสั้นๆ เกี่ยวกับกลยุทธ์นี้...",
-      "tradingRules": "กฎการเทรด",
-      "addRuleGroup": "เพิ่มกลุ่มกฎ",
-      "ruleGroups": {
-        "entryRules": "กฎการเข้า",
-        "exitRules": "กฎการออก",
-        "riskManagement": "การจัดการความเสี่ยง",
-        "marketCondition": "สภาวะตลาด",
-        "timeframe": "กฎเกี่ยวกับช่วงเวลา",
-        "custom": "กฎที่กำหนดเอง"
-      },
-      "groupName": "ชื่อกลุ่ม",
-      "addRule": "เพิ่มกฎ",
-      "rule": "กฎ",
-      "rulePlaceholder": "ป้อนกฎการเทรด...",
-      "examples": {
-        "entryRules": "ตัวอย่าง: เบรกเอาท์เหนือแนวต้าน, ปริมาณ > 1M, RSI < 30",
-        "exitRules": "ตัวอย่าง: อัตราส่วนความเสี่ยงต่อผลตอบแทน 3:1, สต็อปลอสที่แนวรับ, เทคโปรฟิต 2%",
-        "marketCondition": "ตัวอย่าง: ปริมาณการซื้อขายสูง, ตลาดมีแนวโน้ม, ความผันผวนต่ำ"
-      },
+    "groupName": "ชื่อกลุ่ม",
+    "addRule": "เพิ่มกฎ",
+    "rule": "กฎ",
+    "rulePlaceholder": "ป้อนกฎการเทรด...",
+    "examples": {
+      "entryRules": "ตัวอย่าง: เบรกเอาท์เหนือแนวต้าน, ปริมาณ > 1M, RSI < 30",
+      "exitRules": "ตัวอย่าง: อัตราส่วนความเสี่ยงต่อผลตอบแทน 3:1, สต็อปลอสที่แนวรับ, เทคโปรฟิต 2%",
+      "marketCondition": "ตัวอย่าง: ปริมาณการซื้อขายสูง, ตลาดมีแนวโน้ม, ความผันผวนต่ำ"
+    },
+    "create": {
+      "backToPlaybooks": "กลับไปยังแผนเทรดดิ้ง",
+      "subtitle": "สร้างกลยุทธ์การเทรดที่ครบครันพร้อมกฎที่จัดระเบียบ",
+      "basicInformation": "ข้อมูลพื้นฐาน",
+      "charactersCount": "{{count}}/{{max}} ตัวอักษร",
+      "noRuleGroupsYet": "ยังไม่มีกลุ่มกฎ",
+      "addRuleGroupsDescription": "เพิ่มกลุ่มกฎเพื่อจัดระเบียบกลยุทธ์การเทรดของคุณ",
+      "groupType": "ประเภทกลุ่ม",
+      "groupNamePlaceholder": "ชื่อกลุ่ม...",
+      "rulePlaceholderDefault": "ป้อนกฎการเทรดของคุณ...",
+      "more": "เพิ่มเติม",
+      "ruleGroupTypes": {
+        "entryRules": {
+          "label": "กฎการเข้า",
+          "description": "เงื่อนไขการเข้าเทรด"
+        },
+        "exitRules": {
+          "label": "กฎการออก",
+          "description": "เงื่อนไขการออกจากการเทรด"
+        },
+        "riskManagement": {
+          "label": "การจัดการความเสี่ยง",
+          "description": "กฎการกำหนดขนาดตำแหน่งและความเสี่ยง"
+        },
+        "marketCondition": {
+          "label": "สภาวะตลาด",
+          "description": "ข้อกำหนดสภาพแวดล้อมของตลาด"
+        },
+        "timeframe": {
+          "label": "กฎเกี่ยวกับช่วงเวลา",
+          "description": "กฎการเทรดตามเวลา"
+        },
+        "custom": {
+          "label": "กฎที่กำหนดเอง",
+          "description": "กฎอื่นๆ ที่กำหนดเอง"
+        }
+      }
+    },
     "performance": {
       "winRate": "อัตราชนะ",
       "avgPnl": "P&L เฉลี่ย",
@@ -522,6 +589,7 @@
     "ruleChecklist": {
       "title": "รายการตรวจสอบกฎเพลย์บุ๊ก",
       "selectPlaybook": "เลือกเพลย์บุ๊ก",
+      "selectPlaybooks": "เลือกเพลย์บุ๊กหลายอัน",
       "noPlaybookSelected": "ไม่ได้เลือกเพลย์บุ๊ก",
       "noActivePlaybooks": "ไม่มีเพลย์บุ๊กที่ใช้งานได้",
       "createPlaybook": "สร้างเพลย์บุ๊กแรกของคุณ",
@@ -542,18 +610,68 @@
       "didNotFollow": "ฉันไม่ได้ทำตามกฎ",
       "ruleComplianceNote": "บันทึกการเบี่ยงเบนจากเพลย์บุ๊ก"
     },
-      "actions": {
-        "save": "บันทึกแผนเทรดดิ้ง",
-        "cancel": "ยกเลิก",
-        "creating": "กำลังสร้าง...",
-        "updating": "กำลังอัพเดต..."
-      },
-      "messages": {
-        "createSuccess": "สร้างแผนเทรดดิ้งสำเร็จ!",
-        "updateSuccess": "อัพเดตแผนเทรดดิ้งสำเร็จ!",
-        "deleteSuccess": "ลบแผนเทรดดิ้งสำเร็จ!",
-        "deleteConfirm": "คุณแน่ใจหรือไม่ว่าต้องการลบแผนเทรดดิ้งนี้?"
-      }
+    "selector": {
+      "placeholder": "เลือกแผนเทรดดิ้ง...",
+      "searchPlaceholder": "ค้นหาแผนเทรดดิ้ง...",
+      "noPlaybooksFound": "ไม่พบแผนเทรดดิ้ง",
+      "createFirst": "สร้างแผนเทรดดิ้งแรกของคุณ",
+      "createNew": "สร้างแผนเทรดดิ้งใหม่",
+      "yourPlaybooks": "แผนเทรดดิ้งของคุณ",
+      "winRate": "อัตราชนะ",
+      "avg": "เฉลี่ย",
+      "uses": "ครั้ง",
+      "rulesPreview": "ตัวอย่างกฎ:",
+      "groupsAndRules": "{{groups}} กลุ่ม • {{rules}} กฎ",
+      "rulesConfigured": "กำหนดกฎการเทรดแล้ว",
+      "failedToLoad": "ไม่สามารถโหลดแผนเทรดดิ้งได้"
+    },
+    "stats": {
+      "totalPlaybooks": "เพลย์บุ๊กทั้งหมด",
+      "active": "ใช้งานอยู่",
+      "totalUsage": "การใช้งานทั้งหมด",
+      "avgWinRate": "อัตราชนะเฉลี่ย"
+    },
+    "search": {
+      "placeholder": "ค้นหาเพลย์บุ๊ก..."
+    },
+    "empty": {
+      "noPlaybooks": "ไม่พบเพลย์บุ๊ก",
+      "adjustSearch": "ลองปรับคำค้นหาของคุณ",
+      "createFirst": "สร้างเพลย์บุ๊กการเทรดแรกของคุณเพื่อเริ่มต้น"
+    },
+    "status": {
+      "active": "ใช้งานอยู่",
+      "inactive": "ไม่ได้ใช้งาน",
+      "activated": "เปิดใช้งานแล้ว",
+      "deactivated": "ปิดใช้งานแล้ว"
+    },
+    "actions": {
+      "title": "การดำเนินการ",
+      "save": "บันทึกแผนเทรดดิ้ง",
+      "cancel": "ยกเลิก",
+      "activate": "เปิดใช้งาน",
+      "deactivate": "ปิดใช้งาน",
+      "creating": "กำลังสร้าง...",
+      "updating": "กำลังอัพเดต..."
+    },
+    "validation": {
+      "nameRequired": "จำเป็นต้องระบุชื่อแผนเทรดดิ้ง",
+      "nameMaxLength": "ชื่อแผนเทรดดิ้งต้องมีความยาวไม่เกิน 100 ตัวอักษร",
+      "descriptionMaxLength": "คำอธิบายต้องมีความยาวไม่เกิน 500 ตัวอักษร",
+      "ruleGroupRequired": "จำเป็นต้องมีกลุ่มกฎอย่างน้อย 1 กลุ่ม",
+      "ruleGroupNameRequired": "กลุ่มกฎ {{index}} ต้องมีชื่อ",
+      "ruleGroupRulesRequired": "กลุ่มกฎ \"{{name}}\" ต้องมีกฎอย่างน้อย 1 กฎ"
+    },
+    "messages": {
+      "createSuccess": "สร้างแผนเทรดดิ้งสำเร็จ!",
+      "createError": "ไม่สามารถสร้างแผนเทรดดิ้งได้",
+      "updateSuccess": "อัพเดตแผนเทรดดิ้งสำเร็จ!",
+      "updateError": "ไม่สามารถอัพเดตแผนเทรดดิ้งได้",
+      "deleteConfirm": "คุณแน่ใจหรือไม่ว่าต้องการลบแผนเทรดดิ้งนี้? การดำเนินการนี้ไม่สามารถยกเลิกได้",
+      "deleteSuccess": "ลบแผนเทรดดิ้งสำเร็จ!",
+      "deleteError": "ไม่สามารถลบแผนเทรดดิ้งได้",
+      "toggleSuccess": "{{status}} แผนเทรดดิ้งสำเร็จ!",
+      "toggleError": "ไม่สามารถอัพเดตสถานะแผนเทรดดิ้งได้"
     }
   }
 }

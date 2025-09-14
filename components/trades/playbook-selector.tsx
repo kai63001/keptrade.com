@@ -44,7 +44,8 @@ export function PlaybookSelector({
   placeholder = "Select a playbook...",
   className,
 }: PlaybookSelectorProps) {
-  const t = useTranslations('trades.playbook');
+  const t = useTranslations('playbook');
+  const tSelector = useTranslations('playbook.selector');
   const router = useRouter();
   
   const [open, setOpen] = React.useState(false);
@@ -62,7 +63,7 @@ export function PlaybookSelector({
       setPlaybooks(data.playbooks || []);
     } catch (error) {
       console.error('Error fetching playbooks:', error);
-      toast.error('Failed to load playbooks');
+      toast.error(tSelector('failedToLoad'));
       setPlaybooks([]);
     } finally {
       setIsLoading(false);
@@ -141,7 +142,7 @@ export function PlaybookSelector({
                         </Badge>
                       )}
                       <Badge variant="secondary" className="text-xs">
-                        {selectedPlaybook.usageCount} uses
+                        {selectedPlaybook.usageCount} {tSelector('uses')}
                       </Badge>
                     </div>
                   </div>
@@ -153,8 +154,8 @@ export function PlaybookSelector({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[400px] p-0" align="start">
-          <Command>
-            <CommandInput placeholder="Search playbooks..." />
+            <Command>
+            <CommandInput placeholder={tSelector('searchPlaceholder')} />
             <CommandList>
               {isLoading ? (
                 <div className="p-2 space-y-2">
@@ -168,7 +169,7 @@ export function PlaybookSelector({
                     <div className="text-center py-4">
                       <BookOpen className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                       <p className="text-sm text-muted-foreground mb-3">
-                        No playbooks found
+                        {tSelector('noPlaybooksFound')}
                       </p>
                       {onCreateNew && (
                         <Button 
@@ -177,14 +178,14 @@ export function PlaybookSelector({
                           onClick={handleCreateNew}
                         >
                           <Plus className="h-4 w-4 mr-2" />
-                          Create your first playbook
+                          {tSelector('createFirst')}
                         </Button>
                       )}
                     </div>
                   </CommandEmpty>
 
                   {playbooks.length > 0 && (
-                    <CommandGroup heading="Your Playbooks">
+                    <CommandGroup heading={tSelector('yourPlaybooks')}>
                       {playbooks.map((playbook) => (
                         <CommandItem
                           key={playbook.id}
@@ -213,7 +214,7 @@ export function PlaybookSelector({
                             <div className="flex items-center gap-2 mt-2">
                               {playbook.successRate && (
                                 <Badge variant="outline" className="text-xs">
-                                  {formatSuccessRate(playbook.successRate)} win rate
+                                  {formatSuccessRate(playbook.successRate)} {tSelector('winRate')}
                                 </Badge>
                               )}
                               {playbook.avgPnl && (
@@ -221,11 +222,11 @@ export function PlaybookSelector({
                                   variant={parseFloat(playbook.avgPnl) >= 0 ? "default" : "destructive"} 
                                   className="text-xs"
                                 >
-                                  {formatAvgPnl(playbook.avgPnl)} avg
+                                  {formatAvgPnl(playbook.avgPnl)} {tSelector('avg')}
                                 </Badge>
                               )}
                               <Badge variant="secondary" className="text-xs">
-                                {playbook.usageCount} uses
+                                {playbook.usageCount} {tSelector('uses')}
                               </Badge>
                             </div>
                           </div>
@@ -254,7 +255,7 @@ export function PlaybookSelector({
                           className="flex items-center gap-3 p-3 cursor-pointer text-muted-foreground"
                         >
                           <Plus className="h-4 w-4" />
-                          <span>Create new playbook</span>
+                          <span>{tSelector('createNew')}</span>
                         </CommandItem>
                       </CommandGroup>
                     </>
@@ -268,15 +269,15 @@ export function PlaybookSelector({
 
       {selectedPlaybook && selectedPlaybook.tradingRules && (
         <div className="text-xs text-muted-foreground bg-muted/50 rounded-md p-2">
-          <div className="font-medium mb-1">Rules Preview:</div>
+          <div className="font-medium mb-1">{tSelector('rulesPreview')}</div>
           <div className="line-clamp-2">
             {(() => {
               try {
                 const ruleGroups = JSON.parse(selectedPlaybook.tradingRules);
                 const totalRules = ruleGroups.reduce((sum: number, group: any) => sum + group.rules.length, 0);
-                return `${ruleGroups.length} groups • ${totalRules} rules`;
+                return tSelector('groupsAndRules', { groups: ruleGroups.length, rules: totalRules });
               } catch {
-                return 'Trading rules configured';
+                return tSelector('rulesConfigured');
               }
             })()}
           </div>
