@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, tradeEntries, portfolios, takeProfitLevels, manualCloses } from '@/lib/db/schema';
+import { trades, portfolios } from '@/lib/db/schema';
 import { eq, and, gte, lte, desc } from 'drizzle-orm';
 import { startOfDay, endOfDay, parseISO } from 'date-fns';
 

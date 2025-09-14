@@ -974,7 +974,11 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           {activeSection === 'playbook' && (
             <div className="space-y-6">
               <PlaybookRuleChecklist
-                playbooks={playbooks}
+                playbooks={playbooks.map(p => ({ 
+                  ...p, 
+                  description: p.description ?? undefined,
+                  tradingRules: p.tradingRules ?? undefined
+                }))}
                 selectedPlaybookIds={selectedPlaybookIds}
                 onPlaybookSelect={setSelectedPlaybookIds}
                 ruleCompletionData={ruleCompletionData}

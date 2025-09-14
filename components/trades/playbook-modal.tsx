@@ -43,11 +43,7 @@ export function PlaybookModal({
   const [formData, setFormData] = React.useState({
     name: '',
     description: '',
-    setup: '',
-    entryRules: '',
-    exitRules: '',
-    riskManagement: '',
-    notes: '',
+    tradingRules: '',
     isActive: true,
   });
 
@@ -57,22 +53,14 @@ export function PlaybookModal({
       setFormData({
         name: playbook.name || '',
         description: playbook.description || '',
-        setup: playbook.setup || '',
-        entryRules: playbook.entryRules || '',
-        exitRules: playbook.exitRules || '',
-        riskManagement: playbook.riskManagement || '',
-        notes: playbook.notes || '',
+        tradingRules: playbook.tradingRules || '',
         isActive: playbook.isActive ?? true,
       });
     } else {
       setFormData({
         name: '',
         description: '',
-        setup: '',
-        entryRules: '',
-        exitRules: '',
-        riskManagement: '',
-        notes: '',
+        tradingRules: '',
         isActive: true,
       });
     }
@@ -129,11 +117,7 @@ export function PlaybookModal({
         body: JSON.stringify({
           name: formData.name.trim(),
           description: formData.description.trim() || null,
-          setup: formData.setup.trim() || null,
-          entryRules: formData.entryRules.trim() || null,
-          exitRules: formData.exitRules.trim() || null,
-          riskManagement: formData.riskManagement.trim() || null,
-          notes: formData.notes.trim() || null,
+          tradingRules: formData.tradingRules.trim() || null,
           isActive: formData.isActive,
         }),
       });
@@ -240,105 +224,28 @@ export function PlaybookModal({
 
           <Separator />
 
-          {/* Setup & Entry */}
+          {/* Trading Rules */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-muted-foreground" />
-              <h3 className="font-semibold">Setup & Entry</h3>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="setup" className="text-sm font-medium">
-                  Market Setup
-                </Label>
-                <Textarea
-                  id="setup"
-                  value={formData.setup}
-                  onChange={(e) => handleInputChange('setup', e.target.value)}
-                  placeholder="Describe the market conditions and setup requirements..."
-                  rows={3}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="entryRules" className="text-sm font-medium">
-                  Entry Rules
-                </Label>
-                <Textarea
-                  id="entryRules"
-                  value={formData.entryRules}
-                  onChange={(e) => handleInputChange('entryRules', e.target.value)}
-                  placeholder="Specific conditions that must be met to enter a trade..."
-                  rows={3}
-                  className="w-full"
-                />
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Exit & Risk Management */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Shield className="h-4 w-4 text-muted-foreground" />
-              <h3 className="font-semibold">Exit & Risk Management</h3>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="exitRules" className="text-sm font-medium">
-                  Exit Rules
-                </Label>
-                <Textarea
-                  id="exitRules"
-                  value={formData.exitRules}
-                  onChange={(e) => handleInputChange('exitRules', e.target.value)}
-                  placeholder="When and how to exit trades (take profit, stop loss criteria)..."
-                  rows={3}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="riskManagement" className="text-sm font-medium">
-                  Risk Management
-                </Label>
-                <Textarea
-                  id="riskManagement"
-                  value={formData.riskManagement}
-                  onChange={(e) => handleInputChange('riskManagement', e.target.value)}
-                  placeholder="Position sizing, risk-reward ratios, maximum loss limits..."
-                  rows={3}
-                  className="w-full"
-                />
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          {/* Additional Notes */}
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Lightbulb className="h-4 w-4 text-muted-foreground" />
-              <h3 className="font-semibold">Additional Notes</h3>
+              <h3 className="font-semibold">Trading Rules (JSON)</h3>
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="notes" className="text-sm font-medium">
-                Notes & Tips
+              <Label htmlFor="tradingRules" className="text-sm font-medium">
+                Trading Rules JSON
               </Label>
               <Textarea
-                id="notes"
-                value={formData.notes}
-                onChange={(e) => handleInputChange('notes', e.target.value)}
-                placeholder="Any additional notes, tips, or lessons learned about this strategy..."
-                rows={3}
-                className="w-full"
+                id="tradingRules"
+                value={formData.tradingRules}
+                onChange={(e) => handleInputChange('tradingRules', e.target.value)}
+                placeholder="Enter trading rules as JSON or plain text..."
+                rows={6}
+                className="w-full font-mono text-sm"
               />
+              <p className="text-xs text-muted-foreground">
+                Note: Use the Create Playbook page for a structured rule editor.
+              </p>
             </div>
           </div>
 

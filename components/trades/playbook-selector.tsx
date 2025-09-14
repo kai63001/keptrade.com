@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, Plus, BookOpen, Settings, Trash2, Edit3, TrendingUp } from 'lucide-react';
+import { Check, Plus, BookOpen, Edit3, TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -44,7 +44,6 @@ export function PlaybookSelector({
   placeholder = "Select a playbook...",
   className,
 }: PlaybookSelectorProps) {
-  const t = useTranslations('playbook');
   const tSelector = useTranslations('playbook.selector');
   const router = useRouter();
   
@@ -68,7 +67,7 @@ export function PlaybookSelector({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [tSelector]);
 
   React.useEffect(() => {
     fetchPlaybooks();
@@ -274,7 +273,7 @@ export function PlaybookSelector({
             {(() => {
               try {
                 const ruleGroups = JSON.parse(selectedPlaybook.tradingRules);
-                const totalRules = ruleGroups.reduce((sum: number, group: any) => sum + group.rules.length, 0);
+                const totalRules = ruleGroups.reduce((sum: number, group: { rules: unknown[] }) => sum + group.rules.length, 0);
                 return tSelector('groupsAndRules', { groups: ruleGroups.length, rules: totalRules });
               } catch {
                 return tSelector('rulesConfigured');

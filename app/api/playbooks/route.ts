@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const playbooksWithStats = userPlaybooks.map(playbook => {
       const relatedTrades = playbook.tradePsychology || [];
       const completedTrades = relatedTrades.filter(tp => 
-        tp.trade && (tp.trade.status === 'COMPLETED' || tp.trade.status === 'CLOSED')
+        tp.trade && tp.trade.status === 'COMPLETED'
       );
       
       let successRate = null;

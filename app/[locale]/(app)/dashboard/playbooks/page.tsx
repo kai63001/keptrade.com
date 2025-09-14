@@ -12,7 +12,6 @@ import {
   Shield,
   MoreHorizontal,
   Search,
-  Filter,
   ArrowUpRight
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';

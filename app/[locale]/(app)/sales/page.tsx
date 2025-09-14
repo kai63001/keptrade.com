@@ -1,10 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { format, isToday, isYesterday, subDays, startOfWeek, endOfWeek } from 'date-fns';
+import { format, isToday, isYesterday, startOfWeek, endOfWeek } from 'date-fns';
 import { 
   Search, 
-  Filter, 
   Plus, 
   MoreHorizontal, 
   Printer, 
@@ -21,7 +20,6 @@ import {
   SortDesc,
   ArrowUpDown
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -49,12 +47,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -96,7 +88,6 @@ const PAYMENT_STATUS_CONFIG = {
 };
 
 export default function SalesPage() {
-  const t = useTranslations('sales');
   
   const [orders, setOrders] = React.useState<Order[]>([]);
   const [filteredOrders, setFilteredOrders] = React.useState<Order[]>([]);
@@ -113,8 +104,6 @@ export default function SalesPage() {
   const [sortDirection, setSortDirection] = React.useState<SortDirection>('asc');
   
   // UI state
-  const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
-  const [showOrderModal, setShowOrderModal] = React.useState(false);
 
   // Fetch orders
   const fetchOrders = React.useCallback(async () => {
@@ -155,7 +144,6 @@ export default function SalesPage() {
 
     // Date filter
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     
     if (dateFilter !== 'all') {
       filtered = filtered.filter(order => {
@@ -186,16 +174,16 @@ export default function SalesPage() {
 
     // Sorting
     filtered.sort((a, b) => {
-      let aValue: any = a[sortField];
-      let bValue: any = b[sortField];
+      let aValue: string | number | Date = a[sortField];
+      let bValue: string | number | Date = b[sortField];
 
       if (sortField === 'totalAmount') {
-        aValue = parseFloat(aValue);
-        bValue = parseFloat(bValue);
+        aValue = parseFloat(String(aValue));
+        bValue = parseFloat(String(bValue));
       } else if (sortField === 'createdAt') {
-        aValue = new Date(aValue);
-        bValue = new Date(bValue);
-      } else if (typeof aValue === 'string') {
+        aValue = new Date(String(aValue));
+        bValue = new Date(String(bValue));
+      } else if (typeof aValue === 'string' && typeof bValue === 'string') {
         aValue = aValue.toLowerCase();
         bValue = bValue.toLowerCase();
       }
@@ -235,9 +223,9 @@ export default function SalesPage() {
     }
   };
 
-  const handleEdit = (order: Order) => {
-    setSelectedOrder(order);
-    setShowOrderModal(true);
+  const handleEdit = (_order: Order) => {
+    // TODO: Implement edit functionality
+    console.log('Edit functionality not implemented yet');
   };
 
   const handleDelete = async (order: Order) => {
@@ -391,7 +379,6 @@ export default function SalesPage() {
 
               <Select value={statusFilter} onValueChange={setStatusFilter}>
                 <SelectTrigger className="w-32">
-                  <Filter className="h-4 w-4 mr-2" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -474,12 +461,6 @@ export default function SalesPage() {
               </TableHeader>
               <TableBody>
                 {filteredOrders.map((order) => {
-                  let items;
-                  try {
-                    items = JSON.parse(order.items);
-                  } catch {
-                    items = [];
-                  }
                   
                   return (
                     <TableRow key={order.id} className="group">

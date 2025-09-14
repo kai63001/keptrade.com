@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { trades, takeProfitLevels } from '@/lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 export async function POST(
   request: NextRequest,
@@ -22,7 +22,7 @@ export async function POST(
     }
 
     const body = await request.json();
-    const { takeProfitLevels: tpLevelsData, executionTime, notes } = body;
+    const { takeProfitLevels: tpLevelsData, executionTime } = body;
 
     // Validate TP levels
     if (!tpLevelsData || !Array.isArray(tpLevelsData) || tpLevelsData.length === 0) {
@@ -109,11 +109,10 @@ export async function POST(
           // Update existing TP level
           await tx.update(takeProfitLevels)
             .set({
-              price: parseFloat(tpLevel.price),
-              percentage: parseFloat(tpLevel.percentage),
+              price: tpLevel.price,
+              quantity: ((parseFloat(trade.currentQuantity.toString()) * parseFloat(tpLevel.percentage)) / 100).toFixed(8),
               isHit: true,
               hitTime: new Date(executionTime),
-              updatedAt: new Date(),
             })
             .where(eq(takeProfitLevels.id, existingTp.id));
         } else {
@@ -121,8 +120,8 @@ export async function POST(
           await tx.insert(takeProfitLevels).values({
             tradeId,
             level: tpLevel.level,
-            price: parseFloat(tpLevel.price),
-            percentage: parseFloat(tpLevel.percentage),
+            price: tpLevel.price,
+            quantity: ((parseFloat(trade.currentQuantity.toString()) * parseFloat(tpLevel.percentage)) / 100).toFixed(8),
             isHit: true,
             hitTime: new Date(executionTime),
           });

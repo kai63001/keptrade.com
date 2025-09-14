@@ -252,7 +252,7 @@ export function SlCloseModal({
               This will close the entire trade at the stop loss price and mark it as CANCELLED.
               {slData.stopLossPrice !== (currentStopLoss || '') && (
                 <span className="block mt-2 text-blue-600">
-                  The trade's stop loss will be updated before closing.
+                  The trade&apos;s stop loss will be updated before closing.
                 </span>
               )}
             </AlertDescription>

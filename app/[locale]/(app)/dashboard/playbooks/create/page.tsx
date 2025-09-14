@@ -29,7 +29,6 @@ import {
 } from '@/components/ui/select';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
@@ -45,7 +44,7 @@ interface RuleGroup {
   rules: TradingRule[];
 }
 
-const getRuleGroupTypes = (t: any) => [
+const getRuleGroupTypes = (t: ReturnType<typeof useTranslations>) => [
   { value: 'entryRules', label: t('ruleGroupTypes.entryRules.label'), icon: Target, description: t('ruleGroupTypes.entryRules.description') },
   { value: 'exitRules', label: t('ruleGroupTypes.exitRules.label'), icon: ArrowUpRight, description: t('ruleGroupTypes.exitRules.description') },
   { value: 'riskManagement', label: t('ruleGroupTypes.riskManagement.label'), icon: Shield, description: t('ruleGroupTypes.riskManagement.description') },
@@ -360,7 +359,7 @@ export default function CreatePlaybookPage() {
               </div>
             ) : (
               <div className="space-y-6">
-                {ruleGroups.map((group, groupIndex) => (
+                {ruleGroups.map((group) => (
                   <div key={group.id} className="border rounded-lg p-4 space-y-4">
                     <div className="flex items-start gap-4">
                       <div className="flex-1 space-y-3">
@@ -428,7 +427,7 @@ export default function CreatePlaybookPage() {
                         {getExampleText(group.type)}
                       </div>
 
-                      {group.rules.map((rule, ruleIndex) => (
+                      {group.rules.map((rule) => (
                         <div key={rule.id} className="flex gap-2">
                           <div className="flex-1">
                             <Input

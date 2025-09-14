@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -107,13 +107,7 @@ export default function TradeDetailPage() {
     tags: ''
   });
 
-  useEffect(() => {
-    if (tradeId) {
-      fetchTradeDetail();
-    }
-  }, [tradeId]);
-
-  const fetchTradeDetail = async () => {
+  const fetchTradeDetail = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -144,7 +138,13 @@ export default function TradeDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [tradeId]);
+
+  useEffect(() => {
+    if (tradeId) {
+      fetchTradeDetail();
+    }
+  }, [tradeId, fetchTradeDetail]);
 
   const handleEditToggle = () => {
     if (isEditing) {

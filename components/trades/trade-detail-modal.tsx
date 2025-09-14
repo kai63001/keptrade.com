@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { 
   Calendar,
@@ -103,14 +103,7 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
   const [error, setError] = useState<string | null>(null);
   const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
 
-  useEffect(() => {
-    if (open && tradeId) {
-      fetchTradeDetail();
-      fetchPlaybooks();
-    }
-  }, [tradeId, open]);
-
-  const fetchPlaybooks = async () => {
+  const fetchPlaybooks = useCallback(async () => {
     try {
       const response = await fetch('/api/playbooks');
       if (response.ok) {
@@ -120,9 +113,9 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
     } catch (error) {
       console.error('Error fetching playbooks:', error);
     }
-  };
+  }, []);
 
-  const fetchTradeDetail = async () => {
+  const fetchTradeDetail = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -146,7 +139,14 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
     } finally {
       setLoading(false);
     }
-  };
+  }, [tradeId]);
+
+  useEffect(() => {
+    if (open && tradeId) {
+      fetchTradeDetail();
+      fetchPlaybooks();
+    }
+  }, [tradeId, open, fetchTradeDetail, fetchPlaybooks]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -518,15 +518,15 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
 
             return (
               <PlaybookRuleChecklist
-                playbooks={playbooks}
-                selectedPlaybookId={trade.psychology?.playbookId}
+                playbooks={playbooks.map(p => ({ 
+                  ...p, 
+                  description: p.description ?? undefined,
+                  tradingRules: p.tradingRules ?? undefined
+                }))}
+                selectedPlaybookIds={trade.psychology?.playbookId ? [trade.psychology.playbookId] : []}
                 onPlaybookSelect={() => {}} // Read-only in detail view
                 ruleCompletionData={ruleCompletionData}
-                overallCompliance={overallCompliance}
-                complianceNotes={complianceNotes}
-                readOnly={true}
-                showProgress={true}
-                className=""
+                onRuleCompletionChange={() => {}}
               />
             );
           })()
