@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { type Playbook } from '@/lib/db/schema';
+import { useRouter } from 'next/navigation';
 
 interface PlaybookSelectorProps {
   value?: string;
@@ -44,6 +45,7 @@ export function PlaybookSelector({
   className,
 }: PlaybookSelectorProps) {
   const t = useTranslations('trades.playbook');
+  const router = useRouter();
   
   const [open, setOpen] = React.useState(false);
   const [playbooks, setPlaybooks] = React.useState<Playbook[]>([]);
@@ -84,13 +86,13 @@ export function PlaybookSelector({
 
   const handleCreateNew = () => {
     setOpen(false);
-    onCreateNew?.();
+    router.push('/dashboard/playbooks/create');
   };
 
   const handleEdit = (playbookId: string, event: React.MouseEvent) => {
     event.stopPropagation();
     setOpen(false);
-    onEdit?.(playbookId);
+    router.push(`/dashboard/playbooks/${playbookId}/edit`);
   };
 
   const formatSuccessRate = (rate: string | null) => {
@@ -264,10 +266,20 @@ export function PlaybookSelector({
         </PopoverContent>
       </Popover>
 
-      {selectedPlaybook && selectedPlaybook.setup && (
+      {selectedPlaybook && selectedPlaybook.tradingRules && (
         <div className="text-xs text-muted-foreground bg-muted/50 rounded-md p-2">
-          <div className="font-medium mb-1">Setup:</div>
-          <div className="line-clamp-2">{selectedPlaybook.setup}</div>
+          <div className="font-medium mb-1">Rules Preview:</div>
+          <div className="line-clamp-2">
+            {(() => {
+              try {
+                const ruleGroups = JSON.parse(selectedPlaybook.tradingRules);
+                const totalRules = ruleGroups.reduce((sum: number, group: any) => sum + group.rules.length, 0);
+                return `${ruleGroups.length} groups • ${totalRules} rules`;
+              } catch {
+                return 'Trading rules configured';
+              }
+            })()}
+          </div>
         </div>
       )}
     </div>

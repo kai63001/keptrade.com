@@ -35,7 +35,6 @@ import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
 import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
 import { PlaybookSelector } from './playbook-selector';
-import { PlaybookModal } from './playbook-modal';
 import { EmotionTracker } from './emotion-tracker';
 import { type SymbolData } from '@/lib/data/symbols';
 import { type Playbook } from '@/lib/db/schema';
@@ -119,8 +118,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   
   // Playbook system
   const [selectedPlaybookId, setSelectedPlaybookId] = React.useState<string | undefined>();
-  const [showPlaybookModal, setShowPlaybookModal] = React.useState(false);
-  const [editingPlaybook, setEditingPlaybook] = React.useState<Playbook | null>(null);
   
   // Emotional tracking
   const [emotionBefore, setEmotionBefore] = React.useState('');
@@ -194,33 +191,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     setUploadedImages(uploadedImages.filter((_, i) => i !== index));
   };
 
-  // Playbook handlers
-  const handleCreatePlaybook = () => {
-    setEditingPlaybook(null);
-    setShowPlaybookModal(true);
-  };
-
-  const handleEditPlaybook = (playbookId: string) => {
-    // Fetch playbook data for editing
-    fetch(`/api/playbooks/${playbookId}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.playbook) {
-          setEditingPlaybook(data.playbook);
-          setShowPlaybookModal(true);
-        }
-      })
-      .catch(error => {
-        console.error('Error fetching playbook:', error);
-        toast.error('Failed to load playbook for editing');
-      });
-  };
-
-  const handlePlaybookSuccess = () => {
-    // The PlaybookSelector will automatically refresh its data
-    setShowPlaybookModal(false);
-    setEditingPlaybook(null);
-  };
 
   // Validation function
   const validateForm = (): string[] => {
@@ -974,8 +944,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 <PlaybookSelector
                   value={selectedPlaybookId}
                   onValueChange={setSelectedPlaybookId}
-                  onCreateNew={handleCreatePlaybook}
-                  onEdit={handleEditPlaybook}
                   placeholder="Select a trading playbook..."
                 />
               </div>
@@ -1086,13 +1054,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           </div>
         </div>
 
-        {/* Playbook Modal */}
-        <PlaybookModal
-          open={showPlaybookModal}
-          onOpenChange={setShowPlaybookModal}
-          playbook={editingPlaybook}
-          onSuccess={handlePlaybookSuccess}
-        />
       </DialogContent>
     </Dialog>
   );

@@ -481,5 +481,53 @@
         "saving": "Saving..."
       }
     }
+  },
+  "playbook": {
+    "title": "Trading Playbooks",
+    "subtitle": "Create and manage your trading strategies",
+    "create": "Create Playbook",
+    "edit": "Edit Playbook",
+    "delete": "Delete Playbook",
+    "name": "Playbook Name",
+    "namePlaceholder": "e.g., Breakout Strategy",
+    "description": "Description",
+    "descriptionPlaceholder": "Brief description of this strategy...",
+    "tradingRules": "Trading Rules",
+    "addRuleGroup": "Add Rule Group",
+    "ruleGroups": {
+      "entryRules": "Entry Rules",
+      "exitRules": "Exit Rules",
+      "riskManagement": "Risk Management",
+      "marketCondition": "Market Conditions",
+      "timeframe": "Timeframe Rules",
+      "custom": "Custom Rules"
+    },
+    "groupName": "Group Name",
+    "addRule": "Add Rule",
+    "rule": "Rule",
+    "rulePlaceholder": "Enter trading rule...",
+    "examples": {
+      "entryRules": "Examples: Breakout above resistance, Volume > 1M, RSI < 30",
+      "exitRules": "Examples: 3:1 Risk Reward, Stop loss at support, Take profit at 2%",
+      "marketCondition": "Examples: High volume, Trending market, Low volatility"
+    },
+    "performance": {
+      "winRate": "Win Rate",
+      "avgPnl": "Avg P&L",
+      "usageCount": "Times Used",
+      "noData": "No data yet"
+    },
+    "actions": {
+      "save": "Save Playbook",
+      "cancel": "Cancel",
+      "creating": "Creating...",
+      "updating": "Updating..."
+    },
+    "messages": {
+      "createSuccess": "Playbook created successfully!",
+      "updateSuccess": "Playbook updated successfully!",
+      "deleteSuccess": "Playbook deleted successfully!",
+      "deleteConfirm": "Are you sure you want to delete this playbook?"
+    }
   }
 }

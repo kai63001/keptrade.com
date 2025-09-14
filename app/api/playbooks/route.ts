@@ -46,11 +46,7 @@ export async function POST(request: NextRequest) {
     const { 
       name, 
       description, 
-      setup, 
-      entryRules, 
-      exitRules, 
-      riskManagement, 
-      notes, 
+      tradingRules,
       isActive 
     } = body;
 
@@ -86,11 +82,7 @@ export async function POST(request: NextRequest) {
       userId,
       name: name.trim(),
       description: description?.trim() || null,
-      setup: setup?.trim() || null,
-      entryRules: entryRules?.trim() || null,
-      exitRules: exitRules?.trim() || null,
-      riskManagement: riskManagement?.trim() || null,
-      notes: notes?.trim() || null,
+      tradingRules: body.tradingRules || null,
       isActive: isActive ?? true,
       usageCount: 0,
       successRate: null,

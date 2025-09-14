@@ -112,11 +112,7 @@ export const playbooks = pgTable('playbooks', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
-  setup: text('setup'), // Entry criteria/setup description
-  entryRules: text('entry_rules'), // Specific entry rules
-  exitRules: text('exit_rules'), // Specific exit rules
-  riskManagement: text('risk_management'), // Risk management rules
-  notes: text('notes'), // Additional notes
+  tradingRules: text('trading_rules'), // JSON string of grouped rules
   isActive: boolean('is_active').notNull().default(true),
   usageCount: integer('usage_count').notNull().default(0), // Track how often it's used
   successRate: decimal('success_rate', { precision: 5, scale: 2 }), // Calculated success rate

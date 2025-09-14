@@ -69,11 +69,7 @@ export async function PUT(
     const { 
       name, 
       description, 
-      setup, 
-      entryRules, 
-      exitRules, 
-      riskManagement, 
-      notes, 
+      tradingRules, 
       isActive 
     } = body;
 
@@ -109,11 +105,7 @@ export async function PUT(
       .set({
         name: name.trim(),
         description: description?.trim() || null,
-        setup: setup?.trim() || null,
-        entryRules: entryRules?.trim() || null,
-        exitRules: exitRules?.trim() || null,
-        riskManagement: riskManagement?.trim() || null,
-        notes: notes?.trim() || null,
+        tradingRules: tradingRules || null,
         isActive: isActive ?? true,
         updatedAt: new Date(),
       })

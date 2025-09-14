@@ -16,6 +16,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { UserButton } from '@clerk/nextjs';
@@ -35,6 +36,11 @@ const getMenuItems = () => [
     titleKey: 'sidebar.journal',
     icon: BookOpen,
     href: '/dashboard/journal',
+  },
+  {
+    titleKey: 'sidebar.playbooks',
+    icon: Target,
+    href: '/dashboard/playbooks',
   },
   {
     titleKey: 'sidebar.analytics',
