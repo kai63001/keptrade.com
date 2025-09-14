@@ -17,7 +17,9 @@ import {
   Tag,
   BarChart3,
   Edit,
-  X
+  X,
+  MoreVertical,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +29,16 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { CloseTradeModal } from '@/components/trades/close-trade-modal';
+import { SlCloseModal } from '@/components/trades/sl-close-modal';
+import { TpCloseModal } from '@/components/trades/tp-close-modal';
 
 interface TradeDetail {
   id: string;
@@ -85,6 +97,10 @@ export default function TradeDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [closeModalOpen, setCloseModalOpen] = useState(false);
+  const [slCloseModalOpen, setSlCloseModalOpen] = useState(false);
+  const [tpCloseModalOpen, setTpCloseModalOpen] = useState(false);
+  const [closeType, setCloseType] = useState<'manual' | 'tp' | 'sl' | null>(null);
   const [editForm, setEditForm] = useState({
     stopLoss: '',
     notes: '',
@@ -176,6 +192,61 @@ export default function TradeDetailPage() {
     } catch (err) {
       console.error('Error updating trade:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to update trade');
+    }
+  };
+
+  const handleDeleteTrade = async () => {
+    if (!trade) return;
+    
+    const confirmed = window.confirm(
+      `Are you sure you want to delete the ${trade.symbol} trade? This action cannot be undone.`
+    );
+    
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`/api/trades/${tradeId}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete trade');
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        toast.success('Trade deleted successfully!');
+        router.back(); // Navigate back to trades list
+      } else {
+        throw new Error(result.error || 'Failed to delete trade');
+      }
+    } catch (err) {
+      console.error('Error deleting trade:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to delete trade');
+    }
+  };
+
+  const handleCloseTradeComplete = () => {
+    setCloseModalOpen(false);
+    setSlCloseModalOpen(false);
+    setTpCloseModalOpen(false);
+    setCloseType(null);
+    fetchTradeDetail(); // Refresh trade data
+  };
+
+  const handleCloseTypeSelect = (type: 'manual' | 'tp' | 'sl') => {
+    setCloseType(type);
+    switch (type) {
+      case 'manual':
+        setCloseModalOpen(true);
+        break;
+      case 'sl':
+        setSlCloseModalOpen(true);
+        break;
+      case 'tp':
+        setTpCloseModalOpen(true);
+        break;
     }
   };
 
@@ -316,16 +387,49 @@ export default function TradeDetailPage() {
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={handleEditToggle}>
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Trade
-              </Button>
               {trade.status === 'PENDING' && (
-                <Button variant="outline">
-                  <X className="w-4 h-4 mr-2" />
-                  Close Trade
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <X className="w-4 h-4 mr-2" />
+                      Close Trade
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
+                      Manual Close
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
+                      Take Profit Hit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
+                      Stop Loss Hit
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={handleEditToggle}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Trade
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={handleDeleteTrade}
+                    className="text-red-600 focus:text-red-600"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete Trade
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
         </div>
@@ -616,6 +720,33 @@ export default function TradeDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Close Trade Modal */}
+      <CloseTradeModal
+        tradeId={tradeId}
+        open={closeModalOpen}
+        onOpenChange={setCloseModalOpen}
+        onClose={handleCloseTradeComplete}
+      />
+
+      {/* Stop Loss Close Modal */}
+      <SlCloseModal
+        tradeId={tradeId}
+        currentStopLoss={trade?.stopLoss || null}
+        open={slCloseModalOpen}
+        onOpenChange={setSlCloseModalOpen}
+        onClose={handleCloseTradeComplete}
+      />
+
+      {/* Take Profit Close Modal */}
+      <TpCloseModal
+        tradeId={tradeId}
+        currentTpLevels={trade?.takeProfitLevels || []}
+        currentQuantity={trade?.currentQuantity || '0'}
+        open={tpCloseModalOpen}
+        onOpenChange={setTpCloseModalOpen}
+        onClose={handleCloseTradeComplete}
+      />
     </div>
   );
 }
