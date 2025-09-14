@@ -34,7 +34,11 @@ import { toast } from 'sonner';
 import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
 import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
+import { PlaybookSelector } from './playbook-selector';
+import { PlaybookModal } from './playbook-modal';
+import { EmotionTracker } from './emotion-tracker';
 import { type SymbolData } from '@/lib/data/symbols';
+import { type Playbook } from '@/lib/db/schema';
 
 interface AddTradeModalProps {
   open: boolean;
@@ -64,10 +68,6 @@ interface ManualClose {
   isPending: boolean;
 }
 
-// Emotional states for tracking
-const EMOTIONAL_STATES = [
-  'Confident', 'Anxious', 'Excited', 'Fearful', 'Greedy', 'Patient', 'Impulsive', 'Calm', 'Stressed', 'Focused'
-];
 
 export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
@@ -116,13 +116,20 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
   const [journal, setJournal] = React.useState('');
   const [notes, setNotes] = React.useState('');
-  const [strategy, setStrategy] = React.useState('');
+  
+  // Playbook system
+  const [selectedPlaybookId, setSelectedPlaybookId] = React.useState<string | undefined>();
+  const [showPlaybookModal, setShowPlaybookModal] = React.useState(false);
+  const [editingPlaybook, setEditingPlaybook] = React.useState<Playbook | null>(null);
+  
+  // Emotional tracking
   const [emotionBefore, setEmotionBefore] = React.useState('');
   const [emotionAfter, setEmotionAfter] = React.useState('');
   const [confidenceLevel, setConfidenceLevel] = React.useState('5');
   const [wasPlanned, setWasPlanned] = React.useState('true');
   const [followedRules, setFollowedRules] = React.useState('true');
   const [marketCondition, setMarketCondition] = React.useState('');
+  const [sessionNotes, setSessionNotes] = React.useState('');
 
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
@@ -185,6 +192,34 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   // Remove uploaded image
   const removeImage = (index: number) => {
     setUploadedImages(uploadedImages.filter((_, i) => i !== index));
+  };
+
+  // Playbook handlers
+  const handleCreatePlaybook = () => {
+    setEditingPlaybook(null);
+    setShowPlaybookModal(true);
+  };
+
+  const handleEditPlaybook = (playbookId: string) => {
+    // Fetch playbook data for editing
+    fetch(`/api/playbooks/${playbookId}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.playbook) {
+          setEditingPlaybook(data.playbook);
+          setShowPlaybookModal(true);
+        }
+      })
+      .catch(error => {
+        console.error('Error fetching playbook:', error);
+        toast.error('Failed to load playbook for editing');
+      });
+  };
+
+  const handlePlaybookSuccess = () => {
+    // The PlaybookSelector will automatically refresh its data
+    setShowPlaybookModal(false);
+    setEditingPlaybook(null);
   };
 
   // Validation function
@@ -323,7 +358,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         }));
 
       // Prepare tags (could be enhanced to allow custom tags)
-      const tags = strategy ? [strategy] : [];
+      const tags: string[] = [];
 
       // Prepare stop loss data with datetime information
       const stopLossData = stopLoss.price ? {
@@ -343,7 +378,17 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         manualCloses: manualClosesData,
         executionTime: executionTime.toISOString(),
         notes: notes.trim() || null,
-        tags: tags
+        tags: tags,
+        psychology: {
+          playbookId: selectedPlaybookId || null,
+          emotionBefore: emotionBefore || null,
+          emotionAfter: emotionAfter || null,
+          confidenceLevel: parseInt(confidenceLevel),
+          wasPlanned: wasPlanned === 'true',
+          followedRules: followedRules === 'true',
+          marketCondition: marketCondition || null,
+          sessionNotes: sessionNotes.trim() || null
+        }
       };
 
       const response = await fetch('/api/trades', {
@@ -376,13 +421,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setManualCloses([]);
       setJournal('');
       setNotes('');
-      setStrategy('');
+      setSelectedPlaybookId(undefined);
       setEmotionBefore('');
       setEmotionAfter('');
       setConfidenceLevel('5');
       setWasPlanned('true');
       setFollowedRules('true');
       setMarketCondition('');
+      setSessionNotes('');
       setUploadedImages([]);
 
       onSuccess?.();
@@ -923,17 +969,67 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           {/* Journal Section */}
           {activeSection === 'journal' && (
             <div className="space-y-6">
+              {/* Playbook Selection */}
+              <div className="space-y-4">
+                <PlaybookSelector
+                  value={selectedPlaybookId}
+                  onValueChange={setSelectedPlaybookId}
+                  onCreateNew={handleCreatePlaybook}
+                  onEdit={handleEditPlaybook}
+                  placeholder="Select a trading playbook..."
+                />
+              </div>
+
+              {/* Emotional Tracking - New Component */}
+              <EmotionTracker
+                emotionBefore={emotionBefore}
+                onEmotionBeforeChange={setEmotionBefore}
+                emotionAfter={emotionAfter}
+                onEmotionAfterChange={setEmotionAfter}
+                confidenceLevel={confidenceLevel}
+                onConfidenceLevelChange={setConfidenceLevel}
+                wasPlanned={wasPlanned}
+                onWasPlannedChange={setWasPlanned}
+                followedRules={followedRules}
+                onFollowedRulesChange={setFollowedRules}
+                marketCondition={marketCondition}
+                onMarketConditionChange={setMarketCondition}
+                sessionNotes={sessionNotes}
+                onSessionNotesChange={setSessionNotes}
+              />
+
+              {/* Trade Notes */}
+              <div className="space-y-3">
+                <Label htmlFor="tradeNotes" className="text-sm font-medium">
+                  Trade Notes
+                </Label>
+                <Textarea
+                  id="tradeNotes"
+                  placeholder="Any specific notes about this trade setup, entry reason, or observations..."
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={4}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Add any trade-specific notes here. Psychology notes go in the section above.
+                </p>
+              </div>
+
               {/* Image Upload */}
               <div className="space-y-3">
-                <Label>Upload Images</Label>
-                <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6">
+                <Label className="text-sm font-medium">Screenshots & Charts</Label>
+                <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
                   <div className="text-center">
-                    <Upload className="mx-auto h-12 w-12 text-neutral-400" />
-                    <div className="mt-4">
+                    <Upload className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
+                    <div>
                       <label htmlFor="file-upload" className="cursor-pointer">
-                        <span className="mt-2 block text-sm font-medium text-neutral-900 dark:text-white">
+                        <span className="text-sm font-medium text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300">
                           Click to upload screenshots
                         </span>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          PNG, JPG up to 10MB each
+                        </p>
                         <input
                           id="file-upload"
                           name="file-upload"
@@ -948,139 +1044,26 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </div>
                 </div>
                 {uploadedImages.length > 0 && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {uploadedImages.map((file, index) => (
-                      <div key={index} className="relative">
+                      <div key={index} className="relative group">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={URL.createObjectURL(file)}
                           alt={`Upload ${index + 1}`}
-                          className="w-full h-24 object-cover rounded-lg"
+                          className="w-full h-20 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
                         />
                         <button
                           onClick={() => removeImage(index)}
-                          className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1"
+                          className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
-
-              {/* Journal & Notes */}
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-2">
-                  <Label>Notes</Label>
-                  <Textarea
-                    placeholder="Quick notes..."
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    rows={10}
-                  />
-                </div>
-              </div>
-
-              {/* Strategy */}
-              <div className="space-y-2">
-                <Label>Strategy</Label>
-                <Input
-                  placeholder="e.g., Breakout, Scalping, Swing Trading"
-                  value={strategy}
-                  onChange={(e) => setStrategy(e.target.value)}
-                />
-              </div>
-
-              {/* Emotional Tracking */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">Emotional Tracking</h3>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Emotion Before Trade</Label>
-                    <Select value={emotionBefore} onValueChange={setEmotionBefore}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select emotion" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EMOTIONAL_STATES.map((emotion) => (
-                          <SelectItem key={emotion} value={emotion.toLowerCase()}>
-                            {emotion}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Emotion After Trade</Label>
-                    <Select value={emotionAfter} onValueChange={setEmotionAfter}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select emotion" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {EMOTIONAL_STATES.map((emotion) => (
-                          <SelectItem key={emotion} value={emotion.toLowerCase()}>
-                            {emotion}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Confidence Level (1-10)</Label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="10"
-                    value={confidenceLevel}
-                    onChange={(e) => setConfidenceLevel(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Was Planned?</Label>
-                    <Select value={wasPlanned} onValueChange={setWasPlanned}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="true">Yes</SelectItem>
-                        <SelectItem value="false">No</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Followed Rules?</Label>
-                    <Select value={followedRules} onValueChange={setFollowedRules}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="true">Yes</SelectItem>
-                        <SelectItem value="false">No</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Market Condition</Label>
-                  <Select value={marketCondition} onValueChange={setMarketCondition}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select condition" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="trending">Trending</SelectItem>
-                      <SelectItem value="ranging">Ranging</SelectItem>
-                      <SelectItem value="volatile">Volatile</SelectItem>
-                      <SelectItem value="calm">Calm</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
             </div>
           )}
@@ -1102,6 +1085,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             </Button>
           </div>
         </div>
+
+        {/* Playbook Modal */}
+        <PlaybookModal
+          open={showPlaybookModal}
+          onOpenChange={setShowPlaybookModal}
+          playbook={editingPlaybook}
+          onSuccess={handlePlaybookSuccess}
+        />
       </DialogContent>
     </Dialog>
   );

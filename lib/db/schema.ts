@@ -106,17 +106,36 @@ export const takeProfitLevels = pgTable('take_profit_levels', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+// Playbooks table - User-created trading strategies/setups
+export const playbooks = pgTable('playbooks', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  description: text('description'),
+  setup: text('setup'), // Entry criteria/setup description
+  entryRules: text('entry_rules'), // Specific entry rules
+  exitRules: text('exit_rules'), // Specific exit rules
+  riskManagement: text('risk_management'), // Risk management rules
+  notes: text('notes'), // Additional notes
+  isActive: boolean('is_active').notNull().default(true),
+  usageCount: integer('usage_count').notNull().default(0), // Track how often it's used
+  successRate: decimal('success_rate', { precision: 5, scale: 2 }), // Calculated success rate
+  avgPnl: decimal('avg_pnl', { precision: 15, scale: 2 }), // Average P&L when using this playbook
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // Trade psychology/emotion tracking - Enhanced
 export const tradePsychology = pgTable('trade_psychology', {
   id: uuid('id').defaultRandom().primaryKey(),
   tradeId: uuid('trade_id').notNull().references(() => trades.id, { onDelete: 'cascade' }),
+  playbookId: uuid('playbook_id').references(() => playbooks.id), // Replace strategy with playbook reference
   emotionBefore: text('emotion_before'), // confident, anxious, excited, fearful, greedy, patient, etc.
   emotionAfter: text('emotion_after'),
   confidenceLevel: integer('confidence_level'), // 1-10 scale
   wasPlanned: boolean('was_planned').notNull().default(true),
   followedRules: boolean('followed_rules').notNull().default(true),
   marketCondition: text('market_condition'), // trending, ranging, volatile, calm
-  strategy: text('strategy'), // breakout, scalping, swing_trading, etc.
   sessionNotes: text('session_notes'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -199,6 +218,28 @@ export const storageUsage = pgTable('storage_usage', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+// Orders table for sales management
+export const orders = pgTable('orders', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  orderNumber: text('order_number').notNull().unique(), // Generated order number
+  customerName: text('customer_name').notNull(),
+  customerEmail: text('customer_email'),
+  customerPhone: text('customer_phone'),
+  items: text('items').notNull(), // JSON string of ordered items
+  totalAmount: decimal('total_amount', { precision: 10, scale: 2 }).notNull(),
+  currency: currencyEnum('currency').notNull().default('USD'),
+  status: text('status').notNull().default('pending'), // pending, processing, completed, cancelled
+  paymentStatus: text('payment_status').notNull().default('unpaid'), // unpaid, paid, refunded
+  notes: text('notes'),
+  queue: integer('queue').notNull().default(0), // For sorting by queue
+  canReprint: boolean('can_reprint').notNull().default(true),
+  lastPrintedAt: timestamp('last_printed_at'),
+  printCount: integer('print_count').notNull().default(0),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
 // User preferences
 export const userPreferences = pgTable('user_preferences', {
   id: uuid('id').defaultRandom().primaryKey(),
@@ -220,6 +261,8 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   subscription: one(subscriptions),
   storageUsage: many(storageUsage),
   preferences: one(userPreferences),
+  playbooks: many(playbooks),
+  orders: many(orders),
 }));
 
 export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
@@ -266,10 +309,22 @@ export const takeProfitLevelsRelations = relations(takeProfitLevels, ({ one }) =
   }),
 }));
 
+export const playbooksRelations = relations(playbooks, ({ one, many }) => ({
+  user: one(users, {
+    fields: [playbooks.userId],
+    references: [users.id],
+  }),
+  tradePsychology: many(tradePsychology),
+}));
+
 export const tradePsychologyRelations = relations(tradePsychology, ({ one }) => ({
   trade: one(trades, {
     fields: [tradePsychology.tradeId],
     references: [trades.id],
+  }),
+  playbook: one(playbooks, {
+    fields: [tradePsychology.playbookId],
+    references: [playbooks.id],
   }),
 }));
 
@@ -327,6 +382,13 @@ export const storageUsageRelations = relations(storageUsage, ({ one }) => ({
   }),
 }));
 
+export const ordersRelations = relations(orders, ({ one }) => ({
+  user: one(users, {
+    fields: [orders.userId],
+    references: [users.id],
+  }),
+}));
+
 export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
   user: one(users, {
     fields: [userPreferences.userId],
@@ -347,6 +409,8 @@ export type TradeEntry = typeof tradeEntries.$inferSelect;
 export type NewTradeEntry = typeof tradeEntries.$inferInsert;
 export type TakeProfitLevel = typeof takeProfitLevels.$inferSelect;
 export type NewTakeProfitLevel = typeof takeProfitLevels.$inferInsert;
+export type Playbook = typeof playbooks.$inferSelect;
+export type NewPlaybook = typeof playbooks.$inferInsert;
 export type TradePsychology = typeof tradePsychology.$inferSelect;
 export type NewTradePsychology = typeof tradePsychology.$inferInsert;
 export type TradeJournal = typeof tradeJournal.$inferSelect;
@@ -361,5 +425,7 @@ export type Goal = typeof goals.$inferSelect;
 export type NewGoal = typeof goals.$inferInsert;
 export type StorageUsage = typeof storageUsage.$inferSelect;
 export type NewStorageUsage = typeof storageUsage.$inferInsert;
+export type Order = typeof orders.$inferSelect;
+export type NewOrder = typeof orders.$inferInsert;
 export type UserPreferences = typeof userPreferences.$inferSelect;
 export type NewUserPreferences = typeof userPreferences.$inferInsert;
