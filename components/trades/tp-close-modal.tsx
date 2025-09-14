@@ -363,7 +363,7 @@ export function TpCloseModal({
           <Alert>
             <Target className="h-4 w-4" />
             <AlertDescription>
-              Only checked "Hit" take profit levels will be executed. The trade will be partially or fully closed based on the total quantity of hit TP levels.
+              Only checked &quot;Hit&quot; take profit levels will be executed. The trade will be partially or fully closed based on the total quantity of hit TP levels.
             </AlertDescription>
           </Alert>
         </div>

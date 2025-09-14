@@ -452,7 +452,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             {[
               { id: 'basic', label: 'Basic Info' },
               { id: 'targets', label: 'Targets & SL' },
-              { id: 'psychology', label: 'Psychology' },
+              { id: 'journal', label: 'Journal' },
             ].map((section) => (
               <button
                 key={section.id}
@@ -920,8 +920,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             </div>
           )}
 
-          {/* Psychology Section */}
-          {activeSection === 'psychology' && (
+          {/* Journal Section */}
+          {activeSection === 'journal' && (
             <div className="space-y-6">
               {/* Image Upload */}
               <div className="space-y-3">
@@ -970,23 +970,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               </div>
 
               {/* Journal & Notes */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Journal</Label>
-                  <Textarea
-                    placeholder="Detailed trade analysis..."
-                    value={journal}
-                    onChange={(e) => setJournal(e.target.value)}
-                    rows={4}
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
                   <Label>Notes</Label>
                   <Textarea
                     placeholder="Quick notes..."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    rows={4}
+                    rows={10}
                   />
                 </div>
               </div>
