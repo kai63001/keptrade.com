@@ -126,16 +126,19 @@ export function PlaybookRuleChecklist({
             const prefixedGroups = parsed.map(group => ({
               ...group,
               id: `${playbook.id}-${group.id}`,
-              name: `[${playbook.name}] ${group.name}`
+              name: `[${playbook.name}] ${group.name}`,
+              rules: group.rules?.map((rule: TradingRule) => ({
+                ...rule,
+                id: `${playbook.id}-${group.id}-${rule.id}`
+              })) || []
             }));
             allRuleGroups.push(...prefixedGroups);
           }
-        } catch {
-          // Ignore parsing errors
+        } catch (error) {
+          console.error('Error parsing trading rules for', playbook.name, ':', error);
         }
       }
     });
-    
     return allRuleGroups;
   }, [selectedPlaybooks]);
 

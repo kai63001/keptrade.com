@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
       
       return {
         ...playbookData,
+        usageCount: relatedTrades.length, // Total number of trades using this playbook
         successRate,
         avgPnl,
         totalTrades: completedTrades.length,

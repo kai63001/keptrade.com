@@ -218,6 +218,33 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     setUploadedImages(uploadedImages.filter((_, i) => i !== index));
   };
 
+  // Convert rule completion data from component format to API format
+  const convertRuleCompletionDataForAPI = (playbookIds: string[], ruleData: RuleCompletionData[]) => {
+    return playbookIds.map(playbookId => {
+      // Find all rule completions for this playbook
+      // The ruleId format from PlaybookRuleChecklist is: `${playbookId}-${groupId}-${ruleId}`
+      const playbookRules = ruleData.filter(rule => rule.ruleId.startsWith(playbookId + '-'));
+      
+      // Convert to API format
+      const completions: Record<string, boolean> = {};
+      playbookRules.forEach(rule => {
+        completions[rule.ruleId] = rule.completed;
+      });
+      
+      // Calculate overall compliance
+      const overallCompliance = playbookRules.length > 0 ? playbookRules.every(rule => rule.completed) : null;
+      
+      // Get notes from first rule with a note
+      const notes = playbookRules.find(rule => rule.note)?.note || null;
+      
+      return {
+        playbookId,
+        completions,
+        overallCompliance,
+        notes
+      };
+    });
+  };
 
   // Validation function
   const validateForm = (): string[] => {
@@ -374,7 +401,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         executionTime: executionTime.toISOString(),
         notes: notes.trim() || null,
         selectedPlaybookIds: selectedPlaybookIds,
-        ruleCompletionData: ruleCompletionData,
+        ruleCompletionData: convertRuleCompletionDataForAPI(selectedPlaybookIds, ruleCompletionData),
         psychology: {
           emotionBefore: emotionBefore || null,
           emotionAfter: emotionAfter || null,

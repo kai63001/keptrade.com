@@ -152,7 +152,7 @@ export function MultiSelect({
                   return (
                     <CommandItem
                       key={option.value}
-                      value={option.value}
+                      value={option.label}
                       onSelect={() => handleSelect(option.value)}
                     >
                       <div className="flex items-center gap-2 flex-1">

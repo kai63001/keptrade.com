@@ -14,12 +14,17 @@ import {
   Target,
   Shield,
   FileText,
-  Tag,
   BarChart3,
   Edit,
   X,
   MoreVertical,
-  Trash2
+  Trash2,
+  BookOpen,
+  Brain,
+  Activity,
+  Plus,
+  CheckCircle,
+  Circle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +44,51 @@ import {
 import { CloseTradeModal } from '@/components/trades/close-trade-modal';
 import { SlCloseModal } from '@/components/trades/sl-close-modal';
 import { TpCloseModal } from '@/components/trades/tp-close-modal';
+import { PlaybookRuleChecklist } from '@/components/trades/playbook-rule-checklist';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
+
+interface TradePlaybook {
+  id: string;
+  ruleCompletions: string | null;
+  overallCompliance: boolean | null;
+  complianceNotes: string | null;
+  playbook: {
+    id: string;
+    name: string;
+    description: string | null;
+    tradingRules: string | null;
+    isActive: boolean;
+    usageCount: number;
+    successRate: string | null;
+    avgPnl: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+}
+
+interface Playbook {
+  id: string;
+  name: string;
+  description: string | null;
+  tradingRules: string | null;
+  isActive: boolean;
+  usageCount: number;
+  successRate: string | null;
+  avgPnl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface RuleCompletionData {
+  ruleId: string;
+  completed: boolean;
+  note?: string;
+}
 
 interface TradeDetail {
   id: string;
@@ -54,7 +104,6 @@ interface TradeDetail {
   unrealizedPnl: string | null;
   totalFees: string | null;
   notes: string | null;
-  tags: string | null;
   openTime: string;
   closeTime: string | null;
   entries: Array<{
@@ -83,9 +132,107 @@ interface TradeDetail {
     wasPlanned: boolean | null;
     followedRules: boolean | null;
     marketCondition: string | null;
-    strategy: string | null;
-    sessionNotes: string | null;
   };
+  tradePlaybooks?: TradePlaybook[];
+}
+
+// Component to display rule completions in a readable format
+function RuleCompletionDisplay({ 
+  ruleCompletions, 
+  playbook 
+}: { 
+  ruleCompletions: string;
+  playbook: {
+    tradingRules: string | null;
+    name: string;
+  };
+}) {
+  try {
+    const completions = JSON.parse(ruleCompletions);
+    const entries = Object.entries(completions);
+    
+    if (entries.length === 0) {
+      return <p className="text-sm text-muted-foreground">No rules completed</p>;
+    }
+
+    // Parse playbook rules to get rule names
+    const ruleMap: Record<string, string> = {};
+    const ruleTextMap: Record<string, string> = {}; // Map rule IDs to rule text
+    
+    if (playbook.tradingRules) {
+      try {
+        const parsed = JSON.parse(playbook.tradingRules);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(group => {
+            if (group.rules && Array.isArray(group.rules)) {
+              group.rules.forEach((rule: { id: string; rule: string }) => {
+                // Store the rule text with just the rule ID as key
+                ruleTextMap[rule.id] = rule.rule;
+                // Also try various combinations of IDs that might be stored
+                ruleMap[rule.id] = rule.rule;
+                ruleMap[`${group.id}-${rule.id}`] = rule.rule;
+                ruleMap[`${playbook.name}-${group.id}-${rule.id}`] = rule.rule;
+              });
+            }
+          });
+        }
+      } catch (e) {
+        console.error('Error parsing trading rules:', e);
+      }
+    }
+    
+    return (
+      <div className="space-y-2">
+        {entries.map(([ruleId, completed]) => {
+          // Try to find the rule name from various mappings
+          let ruleName = ruleMap[ruleId]; // Direct match
+          
+          if (!ruleName) {
+            // Try to find by the last part of the rule ID
+            const ruleIdParts = ruleId.split('-');
+            const lastPart = ruleIdParts[ruleIdParts.length - 1];
+            ruleName = ruleTextMap[lastPart] || ruleMap[lastPart];
+          }
+          
+          if (!ruleName) {
+            // Try to find by searching for partial matches
+            const foundEntry = Object.entries(ruleMap).find(([key]) => 
+              key.includes(ruleId) || ruleId.includes(key.split('-').pop() || '')
+            );
+            if (foundEntry) {
+              ruleName = foundEntry[1];
+            }
+          }
+          
+          // Fallback to showing just the rule ID portion
+          if (!ruleName) {
+            const ruleIdParts = ruleId.split('-');
+            const displayId = ruleIdParts[ruleIdParts.length - 1] || ruleId;
+            ruleName = `Rule ${displayId}`;
+          }
+          
+          return (
+            <div key={ruleId} className="flex items-center gap-2 text-sm">
+              {completed ? (
+                <CheckCircle className="w-4 h-4 text-green-600" />
+              ) : (
+                <Circle className="w-4 h-4 text-muted-foreground" />
+              )}
+              <span className={completed ? 'text-green-600' : 'text-muted-foreground'}>
+                {ruleName}: {completed ? 'Completed' : 'Not Completed'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  } catch (error) {
+    return (
+      <div className="text-sm text-red-600">
+        Error displaying rule completions: {error instanceof Error ? error.message : 'Unknown error'}
+      </div>
+    );
+  }
 }
 
 export default function TradeDetailPage() {
@@ -97,15 +244,30 @@ export default function TradeDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [isPlaybookEditing, setIsPlaybookEditing] = useState(false);
+  const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
+  const [selectedPlaybookIds, setSelectedPlaybookIds] = useState<string[]>([]);
+  const [ruleCompletionData, setRuleCompletionData] = useState<RuleCompletionData[]>([]);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
   const [slCloseModalOpen, setSlCloseModalOpen] = useState(false);
   const [tpCloseModalOpen, setTpCloseModalOpen] = useState(false);
-  const [closeType, setCloseType] = useState<'manual' | 'tp' | 'sl' | null>(null);
+  const [activeTab, setActiveTab] = useState('overview');
   const [editForm, setEditForm] = useState({
     stopLoss: '',
-    notes: '',
-    tags: ''
+    notes: ''
   });
+
+  const fetchPlaybooks = useCallback(async () => {
+    try {
+      const response = await fetch('/api/playbooks');
+      if (response.ok) {
+        const data = await response.json();
+        setPlaybooks(data.playbooks || []);
+      }
+    } catch (error) {
+      console.error('Error fetching playbooks:', error);
+    }
+  }, []);
 
   const fetchTradeDetail = useCallback(async () => {
     try {
@@ -129,9 +291,34 @@ export default function TradeDetailPage() {
       // Update edit form with current trade data
       setEditForm({
         stopLoss: result.trade.stopLoss || '',
-        notes: result.trade.notes || '',
-        tags: result.trade.tags ? formatTags(result.trade.tags).join(', ') : ''
+        notes: result.trade.notes || ''
       });
+
+      // Update playbook data
+      if (result.trade.tradePlaybooks) {
+        const playbookIds = result.trade.tradePlaybooks.map((tp: TradePlaybook) => tp.playbook.id);
+        setSelectedPlaybookIds(playbookIds);
+        
+        // Extract rule completion data - flatten to individual rule completions
+        const completionData: RuleCompletionData[] = [];
+        result.trade.tradePlaybooks.forEach((tp: TradePlaybook) => {
+          if (tp.ruleCompletions) {
+            try {
+              const completions = JSON.parse(tp.ruleCompletions);
+              Object.entries(completions).forEach(([ruleId, completed]) => {
+                completionData.push({
+                  ruleId,
+                  completed: Boolean(completed),
+                  note: tp.complianceNotes || undefined
+                });
+              });
+            } catch (e) {
+              console.error('Error parsing rule completions:', e);
+            }
+          }
+        });
+        setRuleCompletionData(completionData);
+      }
     } catch (err) {
       console.error('Error fetching trade details:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch trade details');
@@ -143,8 +330,9 @@ export default function TradeDetailPage() {
   useEffect(() => {
     if (tradeId) {
       fetchTradeDetail();
+      fetchPlaybooks();
     }
-  }, [tradeId, fetchTradeDetail]);
+  }, [tradeId, fetchTradeDetail, fetchPlaybooks]);
 
   const handleEditToggle = () => {
     if (isEditing) {
@@ -152,8 +340,7 @@ export default function TradeDetailPage() {
       if (trade) {
         setEditForm({
           stopLoss: trade.stopLoss || '',
-          notes: trade.notes || '',
-          tags: trade.tags ? formatTags(trade.tags).join(', ') : ''
+          notes: trade.notes || ''
         });
       }
     }
@@ -171,8 +358,7 @@ export default function TradeDetailPage() {
         },
         body: JSON.stringify({
           stopLoss: editForm.stopLoss || null,
-          notes: editForm.notes || null,
-          tags: editForm.tags ? editForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : null
+          notes: editForm.notes || null
         }),
       });
 
@@ -192,6 +378,89 @@ export default function TradeDetailPage() {
     } catch (err) {
       console.error('Error updating trade:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to update trade');
+    }
+  };
+
+  const handlePlaybookEditToggle = () => {
+    if (isPlaybookEditing) {
+      // Reset playbook selections when canceling
+      if (trade?.tradePlaybooks) {
+        const playbookIds = trade.tradePlaybooks.map(tp => tp.playbook.id);
+        setSelectedPlaybookIds(playbookIds);
+        
+        // Reset rule completion data when canceling edit
+        const completionData: RuleCompletionData[] = [];
+        trade.tradePlaybooks.forEach(tp => {
+          if (tp.ruleCompletions) {
+            try {
+              const completions = JSON.parse(tp.ruleCompletions);
+              Object.entries(completions).forEach(([ruleId, completed]) => {
+                completionData.push({
+                  ruleId,
+                  completed: Boolean(completed),
+                  note: tp.complianceNotes || undefined
+                });
+              });
+            } catch (e) {
+              console.error('Error parsing rule completions:', e);
+            }
+          }
+        });
+        setRuleCompletionData(completionData);
+      }
+    }
+    setIsPlaybookEditing(!isPlaybookEditing);
+  };
+
+  const handleSavePlaybooks = async () => {
+    if (!trade) return;
+
+    try {
+      // Convert rule completion data back to the format expected by the API
+      const playbookCompletions = selectedPlaybookIds.map(playbookId => {
+        const playbookRules = ruleCompletionData.filter(r => r.ruleId.startsWith(playbookId + '-'));
+        const completions: Record<string, boolean> = {};
+        playbookRules.forEach(rule => {
+          completions[rule.ruleId] = rule.completed;
+        });
+        
+        return {
+          playbookId,
+          completions,
+          overallCompliance: playbookRules.length > 0 ? playbookRules.every(r => r.completed) : null,
+          notes: playbookRules.find(r => r.note)?.note || null
+        };
+      });
+      
+      // Create API call to update playbook associations
+      // This would need a new API endpoint to handle playbook updates
+      const response = await fetch(`/api/trades/${tradeId}/playbooks`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          selectedPlaybookIds,
+          playbookCompletions
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update playbooks');
+      }
+
+      const result = await response.json();
+      
+      if (result.success) {
+        toast.success('Playbooks updated successfully!');
+        fetchTradeDetail(); // Refresh trade data
+        setIsPlaybookEditing(false);
+      } else {
+        throw new Error(result.error || 'Failed to update playbooks');
+      }
+    } catch (err) {
+      console.error('Error updating playbooks:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update playbooks');
     }
   };
 
@@ -231,12 +500,10 @@ export default function TradeDetailPage() {
     setCloseModalOpen(false);
     setSlCloseModalOpen(false);
     setTpCloseModalOpen(false);
-    setCloseType(null);
     fetchTradeDetail(); // Refresh trade data
   };
 
   const handleCloseTypeSelect = (type: 'manual' | 'tp' | 'sl') => {
-    setCloseType(type);
     switch (type) {
       case 'manual':
         setCloseModalOpen(true);
@@ -293,15 +560,6 @@ export default function TradeDetailPage() {
     );
   };
 
-  const formatTags = (tags: string | null): string[] => {
-    if (!tags) return [];
-    try {
-      const parsed = JSON.parse(tags);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return tags.split(',').map(tag => tag.trim()).filter(Boolean);
-    }
-  };
 
   if (loading) {
     return (
@@ -435,8 +693,29 @@ export default function TradeDetailPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Basic Trade Information */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview">
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="entries">
+            <Activity className="w-4 h-4 mr-2" />
+            Entries
+          </TabsTrigger>
+          <TabsTrigger value="playbooks">
+            <BookOpen className="w-4 h-4 mr-2" />
+            Playbooks
+          </TabsTrigger>
+          <TabsTrigger value="psychology">
+            <Brain className="w-4 h-4 mr-2" />
+            Psychology
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Basic Trade Information */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -532,194 +811,300 @@ export default function TradeDetailPage() {
           </CardContent>
         </Card>
 
-        {/* Notes and Tags */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-4 h-4" />
-              Notes & Tags
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="notes" className="text-sm font-medium text-muted-foreground mb-2">Notes</Label>
-              {isEditing ? (
-                <Textarea
-                  id="notes"
-                  placeholder="Enter trade notes..."
-                  value={editForm.notes}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
-                  className="mt-1"
-                  rows={3}
-                />
-              ) : trade.notes ? (
-                <p className="text-sm mt-1">{trade.notes}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground mt-1">No notes</p>
-              )}
-            </div>
-            
-            <div>
-              <Label htmlFor="tags" className="text-sm font-medium text-muted-foreground mb-2">Tags</Label>
-              {isEditing ? (
-                <Input
-                  id="tags"
-                  placeholder="Enter tags separated by commas..."
-                  value={editForm.tags}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, tags: e.target.value }))}
-                  className="mt-1"
-                />
-              ) : trade.tags && formatTags(trade.tags).length > 0 ? (
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {formatTags(trade.tags).map((tag, index) => (
-                    <Badge key={index} variant="outline" className="text-xs">
-                      <Tag className="w-3 h-3 mr-1" />
-                      {tag}
-                    </Badge>
+            {/* Notes */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  Trade Notes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <Label htmlFor="notes" className="text-sm font-medium text-muted-foreground mb-2">Notes</Label>
+                  {isEditing ? (
+                    <Textarea
+                      id="notes"
+                      placeholder="Enter trade notes..."
+                      value={editForm.notes}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
+                      className="mt-1"
+                      rows={4}
+                    />
+                  ) : trade.notes ? (
+                    <p className="text-sm mt-1 whitespace-pre-wrap">{trade.notes}</p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">No notes added</p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Take Profit Levels */}
+          {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Target className="w-4 h-4" />
+                  Take Profit Levels
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {trade.takeProfitLevels.map((tp) => (
+                    <div key={tp.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Badge variant="outline">TP {tp.level}</Badge>
+                        <div>
+                          <p className="font-medium">${parseFloat(tp.price).toFixed(2)}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Quantity: {parseFloat(tp.quantity).toString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        {tp.isHit ? (
+                          <Badge variant="default" className="bg-green-600">
+                            Hit at ${parseFloat(tp.actualPrice || tp.price).toFixed(2)}
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">Pending</Badge>
+                        )}
+                        {tp.hitTime && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {format(new Date(tp.hitTime), 'MMM dd, HH:mm')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground mt-1">No tags</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-      {/* Take Profit Levels */}
-      {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="w-4 h-4" />
-              Take Profit Levels
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {trade.takeProfitLevels.map((tp) => (
-                <div key={tp.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <Badge variant="outline">TP {tp.level}</Badge>
-                    <div>
-                      <p className="font-medium">${parseFloat(tp.price).toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Quantity: {parseFloat(tp.quantity).toString()}
-                      </p>
+        <TabsContent value="entries" className="space-y-6">
+          {/* Trade Entries History */}
+          {trade.entries && trade.entries.length > 0 ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="w-4 h-4" />
+                  Trade Entry & Exit History
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {trade.entries.map((entry) => (
+                    <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Badge variant={entry.type === 'ENTRY' ? 'default' : 'secondary'}>
+                          {entry.type}
+                        </Badge>
+                        <div>
+                          <p className="font-medium">
+                            {parseFloat(entry.quantity).toString()} @ ${parseFloat(entry.price).toFixed(2)}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {format(new Date(entry.executionTime), 'MMM dd, yyyy HH:mm')}
+                          </p>
+                          {entry.notes && (
+                            <p className="text-sm text-muted-foreground italic">{entry.notes}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        {entry.pnl && parseFloat(entry.pnl) !== 0 && (
+                          <p className={`font-medium ${parseFloat(entry.pnl) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {parseFloat(entry.pnl) > 0 ? '+' : ''}${parseFloat(entry.pnl).toFixed(2)}
+                          </p>
+                        )}
+                        {entry.fees && parseFloat(entry.fees) > 0 && (
+                          <p className="text-sm text-muted-foreground">
+                            Fees: ${parseFloat(entry.fees).toFixed(2)}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    {tp.isHit ? (
-                      <Badge variant="default" className="bg-green-600">
-                        Hit at ${parseFloat(tp.actualPrice || tp.price).toFixed(2)}
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">Pending</Badge>
-                    )}
-                    {tp.hitTime && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {format(new Date(tp.hitTime), 'MMM dd, HH:mm')}
-                      </p>
-                    )}
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-8 text-muted-foreground">
+                No trade entries recorded
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-      {/* Trade Entries History */}
-      {trade.entries && trade.entries.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="w-4 h-4" />
-              Trade History
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {trade.entries.map((entry) => (
-                <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <Badge variant={entry.type === 'ENTRY' ? 'default' : 'secondary'}>
-                      {entry.type}
-                    </Badge>
-                    <div>
-                      <p className="font-medium">
-                        {parseFloat(entry.quantity).toString()} @ ${parseFloat(entry.price).toFixed(2)}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {format(new Date(entry.executionTime), 'MMM dd, yyyy HH:mm')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {entry.pnl && parseFloat(entry.pnl) !== 0 && (
-                      <p className={`font-medium ${parseFloat(entry.pnl) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {parseFloat(entry.pnl) > 0 ? '+' : ''}${parseFloat(entry.pnl).toFixed(2)}
-                      </p>
-                    )}
-                    {entry.fees && parseFloat(entry.fees) > 0 && (
-                      <p className="text-sm text-muted-foreground">
-                        Fees: ${parseFloat(entry.fees).toFixed(2)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Psychology Data */}
-      {trade.psychology && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4" />
-              Trade Psychology
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {trade.psychology.emotionBefore && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Emotion Before</p>
-                  <p>{trade.psychology.emotionBefore}</p>
-                </div>
-              )}
-              {trade.psychology.emotionAfter && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Emotion After</p>
-                  <p>{trade.psychology.emotionAfter}</p>
-                </div>
-              )}
-              {trade.psychology.confidenceLevel && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Confidence Level</p>
-                  <p>{trade.psychology.confidenceLevel}/10</p>
-                </div>
-              )}
-              {trade.psychology.strategy && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Strategy</p>
-                  <p>{trade.psychology.strategy}</p>
-                </div>
-              )}
-            </div>
-            
-            {trade.psychology.sessionNotes && (
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">Session Notes</p>
-                <p className="text-sm">{trade.psychology.sessionNotes}</p>
+        <TabsContent value="playbooks" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <BookOpen className="w-5 h-5" />
+              Associated Playbooks
+            </h3>
+            {isPlaybookEditing ? (
+              <div className="flex gap-2">
+                <Button onClick={handleSavePlaybooks} size="sm">
+                  Save Changes
+                </Button>
+                <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
+                  Cancel
+                </Button>
               </div>
+            ) : (
+              <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Playbooks
+              </Button>
             )}
-          </CardContent>
-        </Card>
-      )}
+          </div>
+
+          {isPlaybookEditing ? (
+            <div className="space-y-4">
+              <PlaybookRuleChecklist
+                playbooks={playbooks.map(p => ({ 
+                  ...p, 
+                  description: p.description ?? undefined,
+                  tradingRules: p.tradingRules ?? undefined
+                }))}
+                selectedPlaybookIds={selectedPlaybookIds}
+                onPlaybookSelect={setSelectedPlaybookIds}
+                ruleCompletionData={ruleCompletionData}
+                onRuleCompletionChange={setRuleCompletionData}
+                showProgress={true}
+                showCompliance={false}
+                allowMultiple={true}
+                className=""
+              />
+            </div>
+          ) : trade.tradePlaybooks && trade.tradePlaybooks.length > 0 ? (
+            <div className="space-y-4">
+              {trade.tradePlaybooks.map((tradePlaybook) => (
+                <Card key={tradePlaybook.id}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <BookOpen className="w-4 h-4" />
+                        {tradePlaybook.playbook.name}
+                      </CardTitle>
+                      <div className="flex items-center gap-2">
+                        {tradePlaybook.overallCompliance !== null && (
+                          <Badge variant={tradePlaybook.overallCompliance ? 'default' : 'destructive'}>
+                            {tradePlaybook.overallCompliance ? 'Compliant' : 'Non-Compliant'}
+                          </Badge>
+                        )}
+                        <Badge variant="outline">
+                          {tradePlaybook.playbook.successRate ? `${tradePlaybook.playbook.successRate}% Win Rate` : 'No Data'}
+                        </Badge>
+                      </div>
+                    </div>
+                    {tradePlaybook.playbook.description && (
+                      <p className="text-sm text-muted-foreground">
+                        {tradePlaybook.playbook.description}
+                      </p>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    {tradePlaybook.complianceNotes && (
+                      <div className="mb-4">
+                        <p className="text-sm font-medium text-muted-foreground mb-1">Compliance Notes</p>
+                        <p className="text-sm">{tradePlaybook.complianceNotes}</p>
+                      </div>
+                    )}
+                    {tradePlaybook.ruleCompletions && (
+                      <div>
+                        <p className="text-sm font-medium text-muted-foreground mb-2">Rule Completions</p>
+                        <RuleCompletionDisplay 
+                          ruleCompletions={tradePlaybook.ruleCompletions}
+                          playbook={{
+                            tradingRules: tradePlaybook.playbook.tradingRules,
+                            name: tradePlaybook.playbook.name
+                          }}
+                        />
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-8">
+                <p className="text-muted-foreground mb-4">No playbooks associated with this trade</p>
+                <Button variant="outline" onClick={handlePlaybookEditToggle}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Playbooks
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="psychology" className="space-y-6">
+          {/* Psychology Data */}
+          {trade.psychology ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Brain className="w-4 h-4" />
+                  Trading Psychology Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {trade.psychology.emotionBefore && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Emotion Before</p>
+                      <Badge variant="outline" className="mt-1">{trade.psychology.emotionBefore}</Badge>
+                    </div>
+                  )}
+                  {trade.psychology.emotionAfter && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Emotion After</p>
+                      <Badge variant="outline" className="mt-1">{trade.psychology.emotionAfter}</Badge>
+                    </div>
+                  )}
+                  {trade.psychology.confidenceLevel && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Confidence Level</p>
+                      <p className="font-medium">{trade.psychology.confidenceLevel}/10</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Was Planned</p>
+                    <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="mt-1">
+                      {trade.psychology.wasPlanned ? 'Yes' : 'No'}
+                    </Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Followed Rules</p>
+                    <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="mt-1">
+                      {trade.psychology.followedRules ? 'Yes' : 'No'}
+                    </Badge>
+                  </div>
+                  {trade.psychology.marketCondition && (
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">Market Condition</p>
+                      <Badge variant="outline" className="mt-1">{trade.psychology.marketCondition}</Badge>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-8 text-muted-foreground">
+                No psychology data recorded for this trade
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Close Trade Modal */}
       <CloseTradeModal
