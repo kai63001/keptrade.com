@@ -99,7 +99,7 @@ interface TradeDetail {
   averageEntryPrice: string | null;
   averageExitPrice: string | null;
   stopLoss: string | null;
-  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  status: 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'PARTIAL';
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   totalFees: string | null;
@@ -124,6 +124,16 @@ interface TradeDetail {
     isHit: boolean;
     hitTime: string | null;
     actualPrice: string | null;
+  }>;
+  manualCloses?: Array<{
+    id: string;
+    price: string;
+    quantity: string;
+    pnl: string | null;
+    fees: string | null;
+    executionTime: string;
+    reason: string | null;
+    notes: string | null;
   }>;
   psychology?: {
     emotionBefore: string | null;
@@ -525,6 +535,8 @@ export default function TradeDetailPage() {
         return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
       case 'CANCELLED':
         return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />SL Hit</Badge>;
+      case 'PARTIAL':
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -874,6 +886,53 @@ export default function TradeDetailPage() {
                         {tp.hitTime && (
                           <p className="text-xs text-muted-foreground mt-1">
                             {format(new Date(tp.hitTime), 'MMM dd, HH:mm')}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Manual Closes */}
+          {trade.manualCloses && trade.manualCloses.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <X className="w-4 h-4" />
+                  Manual Closes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {trade.manualCloses.map((mc, index) => (
+                    <div key={mc.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Badge variant="outline" className="border-blue-600 text-blue-600">MC {index + 1}</Badge>
+                        <div>
+                          <p className="font-medium">${parseFloat(mc.price).toFixed(2)}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Quantity: {parseFloat(mc.quantity).toString()}
+                          </p>
+                          {mc.reason && (
+                            <p className="text-sm text-muted-foreground italic">{mc.reason}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <Badge variant="default" className="bg-blue-600">
+                          Closed
+                        </Badge>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {format(new Date(mc.executionTime), 'MMM dd, HH:mm')}
+                        </p>
+                        {mc.pnl && parseFloat(mc.pnl) !== 0 && (
+                          <p className={`text-xs font-medium mt-1 ${
+                            parseFloat(mc.pnl) > 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}${parseFloat(mc.pnl).toFixed(2)}
                           </p>
                         )}
                       </div>

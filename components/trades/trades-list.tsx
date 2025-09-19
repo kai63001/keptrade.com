@@ -48,16 +48,26 @@ interface Trade {
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   totalFees: string | null;
-  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  status: 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'PARTIAL';
   openTime: string;
   closeTime: string | null;
   portfolioName?: string;
   stopLoss: string | null;
   notes: string | null;
   tags: string | null;
+  manualCloses?: Array<{
+    id: string;
+    price: string;
+    quantity: string;
+    executionTime: string;
+  }>;
+  takeProfitLevels?: Array<{
+    id: string;
+    isHit: boolean;
+  }>;
 }
 
-type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL';
+type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL' | 'MANUAL';
 type TradeType = 'ALL' | 'BUY' | 'SELL';
 type SortField = 'openTime' | 'symbol' | 'pnl' | 'quantity';
 type SortOrder = 'asc' | 'desc';
@@ -144,6 +154,8 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
             return trade.status === 'COMPLETED';
           case 'SL':
             return trade.status === 'CANCELLED';
+          case 'MANUAL':
+            return trade.status === 'PARTIAL';
           default:
             return true;
         }
@@ -211,8 +223,30 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   }, [statusFilter, typeFilter, searchQuery, sortField, sortOrder]);
 
 
-  // Get status badge
-  const getStatusBadge = (status: string) => {
+  // Get status badge - Now with intelligent detection of close type
+  const getStatusBadge = (status: string, trade: Trade) => {
+    // Determine actual close type based on data, not just status
+    const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
+    const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
+    
+    if (status === 'COMPLETED' || status === 'PARTIAL') {
+      // Check what type of close actually occurred
+      if (hasManualCloses && !hasHitTakeProfits) {
+        // Only manual closes, no TP hits
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+      } else if (!hasManualCloses && hasHitTakeProfits) {
+        // Only TP hits, no manual closes
+        return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
+      } else if (hasManualCloses && hasHitTakeProfits) {
+        // Both - show as mixed, prioritize manual close
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+      } else if (status === 'PARTIAL') {
+        // PARTIAL without clear close data - assume manual close
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+      }
+    }
+    
+    // Default status display
     switch (status) {
       case 'PENDING':
         return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
@@ -220,6 +254,8 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
         return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
       case 'CANCELLED':
         return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />SL Hit</Badge>;
+      case 'PARTIAL':
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -313,6 +349,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                   <SelectItem value="PENDING">Pending</SelectItem>
                   <SelectItem value="TP">TP Hit</SelectItem>
                   <SelectItem value="SL">SL Hit</SelectItem>
+                  <SelectItem value="MANUAL">Manual Close</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -397,7 +434,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                       <TableCell>
                         {trade.averageEntryPrice && !isNaN(parseFloat(trade.averageEntryPrice)) ? `$${parseFloat(trade.averageEntryPrice).toFixed(2)}` : 'N/A'}
                       </TableCell>
-                      <TableCell>{getStatusBadge(trade.status)}</TableCell>
+                      <TableCell>{getStatusBadge(trade.status, trade)}</TableCell>
                       <TableCell>{getPnLDisplay(trade)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(trade.openTime), 'MMM dd, yyyy HH:mm')}

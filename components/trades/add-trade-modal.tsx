@@ -115,7 +115,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     { id: '1', price: '', amount: '', datetime: new Date(), isPending: true }
   ]);
 
-  // Multi-manual close system
+  // Multi-manual close system - Manual closes are never pending, they represent actual executed closes
   const [manualCloses, setManualCloses] = React.useState<ManualClose[]>([]);
 
   // Journal and emotional tracking
@@ -190,7 +190,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       price: '',
       amount: '',
       datetime: new Date(),
-      isPending: true
+      isPending: false  // Manual closes are always executed, never pending
     };
     setManualCloses([...manualCloses, newManualClose]);
   };
@@ -276,7 +276,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
     // Validate take profit targets
     const totalQuantity = parseFloat(quantity) || 0;
-    let totalTPQuantity = 0;
+    let totalExecutedTPQuantity = 0;
 
     targets.forEach((target, index) => {
       if (target.price && !target.amount) {
@@ -295,20 +295,31 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         if (isNaN(targetAmount) || targetAmount <= 0) {
           errors.push(`Take Profit ${index + 1}: Amount must be a valid positive number`);
         }
-
-        totalTPQuantity += targetAmount;
+        
+        // Only count executed (non-pending) TPs for validation
+        // Pending TPs are just planned and don't count against the quantity
+        if (!target.isPending) {
+          totalExecutedTPQuantity += targetAmount;
+        }
       }
     });
 
-    // Check if total TP quantity exceeds trade quantity
-    if (totalTPQuantity > totalQuantity) {
-      errors.push(`Total Take Profit quantity (${totalTPQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    // Only check executed TP quantities (pending TPs don't count)
+    if (totalExecutedTPQuantity > totalQuantity) {
+      errors.push(`Total executed Take Profit quantity (${totalExecutedTPQuantity}) cannot exceed trade quantity (${totalQuantity})`);
     }
 
-    // Validate manual closes
+    // Validate manual closes (manual closes are always executed, never pending)
     let totalManualCloseQuantity = 0;
 
     manualCloses.forEach((close, index) => {
+      // Manual close MUST have datetime since it's an executed action
+      if (close.price || close.amount) {
+        if (!close.datetime) {
+          errors.push(`Manual Close ${index + 1}: Date/time is required`);
+        }
+      }
+      
       if (close.price && !close.amount) {
         errors.push(`Manual Close ${index + 1}: Amount is required when price is set`);
       }
@@ -326,13 +337,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           errors.push(`Manual Close ${index + 1}: Amount must be a valid positive number`);
         }
 
+        // Manual closes are always executed (not pending)
         totalManualCloseQuantity += closeAmount;
       }
     });
 
-    // Check if total manual close quantity plus TP quantity exceeds trade quantity
-    if (totalTPQuantity + totalManualCloseQuantity > totalQuantity) {
-      errors.push(`Total closed quantity (${totalTPQuantity + totalManualCloseQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    // Check if executed quantities exceed trade quantity
+    // Only executed TPs and all manual closes count (pending TPs don't count)
+    if (totalExecutedTPQuantity + totalManualCloseQuantity > totalQuantity) {
+      errors.push(`Total closed quantity (${totalExecutedTPQuantity + totalManualCloseQuantity}) cannot exceed trade quantity (${totalQuantity})`);
     }
 
     return errors;
@@ -760,6 +773,96 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </Button>
                 </div>
 
+                {/* Quantity Allocation Summary */}
+                {quantity && parseFloat(quantity) > 0 && (
+                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">Quantity Allocation</h4>
+                    <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
+                      <div className="flex justify-between">
+                        <span>Total Trade Quantity:</span>
+                        <span className="font-medium">{parseFloat(quantity).toFixed(2)}</span>
+                      </div>
+                      {(() => {
+                        const totalQuantity = parseFloat(quantity) || 0;
+                        let pendingTPQty = 0;
+                        let executedTPQty = 0;
+                        let manualCloseQty = 0;
+                        
+                        targets.forEach(t => {
+                          if (t.price && t.amount) {
+                            const amt = parseFloat(t.amount) || 0;
+                            if (t.isPending) {
+                              pendingTPQty += amt;
+                            } else {
+                              executedTPQty += amt;
+                            }
+                          }
+                        });
+                        
+                        // Manual closes are always executed (never pending)
+                        manualCloses.forEach(c => {
+                          if (c.price && c.amount) {
+                            const amt = parseFloat(c.amount) || 0;
+                            manualCloseQty += amt;
+                          }
+                        });
+                        
+                        // Only executed amounts count against the quantity
+                        const totalExecuted = executedTPQty + manualCloseQty;
+                        const remaining = totalQuantity - totalExecuted;
+                        
+                        return (
+                          <>
+                            {(pendingTPQty > 0 || executedTPQty > 0) && (
+                              <>
+                                <div className="border-t border-blue-200 dark:border-blue-700 my-1" />
+                                {pendingTPQty > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Take Profit (Pending):</span>
+                                    <span className="text-amber-600 dark:text-amber-400">{pendingTPQty.toFixed(2)} <span className="text-[10px]">(not counted)</span></span>
+                                  </div>
+                                )}
+                                {executedTPQty > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Take Profit (Executed):</span>
+                                    <span className="text-green-600 dark:text-green-400">{executedTPQty.toFixed(2)}</span>
+                                  </div>
+                                )}
+                              </>
+                            )}
+                            {manualCloseQty > 0 && (
+                              <>
+                                {(pendingTPQty === 0 && executedTPQty === 0) && <div className="border-t border-blue-200 dark:border-blue-700 my-1" />}
+                                <div className="flex justify-between">
+                                  <span>Manual Close (Executed):</span>
+                                  <span className="text-green-600 dark:text-green-400">{manualCloseQty.toFixed(2)}</span>
+                                </div>
+                              </>
+                            )}
+                            <div className="border-t border-blue-200 dark:border-blue-700 my-1" />
+                            <div className="flex justify-between font-medium">
+                              <span>Remaining:</span>
+                              <span className={remaining < 0 ? "text-red-600 dark:text-red-400" : ""}>
+                                {remaining.toFixed(2)}
+                              </span>
+                            </div>
+                            {remaining < 0 && (
+                              <div className="mt-2 text-red-600 dark:text-red-400">
+                                ⚠️ Over-allocated by {Math.abs(remaining).toFixed(2)}
+                              </div>
+                            )}
+                            {pendingTPQty > 0 && (
+                              <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-900/20 rounded text-[11px] text-amber-700 dark:text-amber-300">
+                                ℹ️ Pending TPs are planned targets that don&apos;t count against current quantity
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                )}
+
                 {targets.length > 0 && targets.map((target, index) => (
                   <div key={target.id} className="p-4 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
@@ -913,73 +1016,60 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>{t('manualClose.dateTime')}</Label>
-                        <div className="flex flex-col sm:flex-row gap-2">
-                          {!manualClose.isPending && (
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className={cn(
-                                    "flex-1 justify-start text-left font-normal",
-                                    !manualClose.datetime && "text-muted-foreground"
-                                  )}
-                                >
-                                  <CalendarIcon className="mr-2 h-4 w-4" />
-                                  {manualClose.datetime ? format(manualClose.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0">
-                                <div className="p-3">
-                                  <CalendarComponent
-                                    mode="single"
-                                    selected={manualClose.datetime || undefined}
-                                    onSelect={(date) => {
-                                      if (date) {
-                                        const currentDateTime = manualClose.datetime || new Date();
-                                        const newDateTime = new Date(date);
-                                        newDateTime.setHours(currentDateTime.getHours());
-                                        newDateTime.setMinutes(currentDateTime.getMinutes());
-                                        updateManualClose(manualClose.id, 'datetime', newDateTime);
-                                      }
+                        <Label>{t('manualClose.dateTime')} <span className="text-red-500">*</span></Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !manualClose.datetime && "text-muted-foreground"
+                              )}
+                            >
+                              <CalendarIcon className="mr-2 h-4 w-4" />
+                              {manualClose.datetime ? format(manualClose.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <div className="p-3">
+                              <CalendarComponent
+                                mode="single"
+                                selected={manualClose.datetime || undefined}
+                                onSelect={(date) => {
+                                  if (date) {
+                                    const currentDateTime = manualClose.datetime || new Date();
+                                    const newDateTime = new Date(date);
+                                    newDateTime.setHours(currentDateTime.getHours());
+                                    newDateTime.setMinutes(currentDateTime.getMinutes());
+                                    updateManualClose(manualClose.id, 'datetime', newDateTime);
+                                  }
+                                }}
+                                initialFocus
+                              />
+                              <div className="border-t pt-3 mt-3">
+                                <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
+                                <div className="flex gap-2 mt-2">
+                                  <Input
+                                    type="time"
+                                    value={manualClose.datetime ? format(manualClose.datetime, "HH:mm") : "09:00"}
+                                    onChange={(e) => {
+                                      const [hours, minutes] = e.target.value.split(':').map(Number);
+                                      const newDateTime = new Date(manualClose.datetime || new Date());
+                                      newDateTime.setHours(hours);
+                                      newDateTime.setMinutes(minutes);
+                                      updateManualClose(manualClose.id, 'datetime', newDateTime);
                                     }}
-                                    initialFocus
+                                    className="flex-1"
                                   />
-                                  <div className="border-t pt-3 mt-3">
-                                    <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
-                                    <div className="flex gap-2 mt-2">
-                                      <Input
-                                        type="time"
-                                        value={manualClose.datetime ? format(manualClose.datetime, "HH:mm") : "09:00"}
-                                        onChange={(e) => {
-                                          const [hours, minutes] = e.target.value.split(':').map(Number);
-                                          const newDateTime = new Date(manualClose.datetime || new Date());
-                                          newDateTime.setHours(hours);
-                                          newDateTime.setMinutes(minutes);
-                                          updateManualClose(manualClose.id, 'datetime', newDateTime);
-                                        }}
-                                        className="flex-1"
-                                      />
-                                    </div>
-                                  </div>
                                 </div>
-                              </PopoverContent>
-                            </Popover>
-                          )}
-                          <Button
-                            variant={manualClose.isPending ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => updateManualClose(manualClose.id, 'isPending', !manualClose.isPending)}
-                            className="flex-shrink-0 whitespace-nowrap"
-                          >
-                            <Clock className="h-4 w-4 mr-2" />
-                            {manualClose.isPending ? t('entries.pending') : t('dateTime.setPending')}
-                          </Button>
-                        </div>
-                        {manualClose.isPending && (
-                          <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
-                        )}
+                              </div>
+                            </div>
+                          </PopoverContent>
+                        </Popover>
+                        <p className="text-xs text-muted-foreground">
+                          {t('manualClose.dateTimeDescription')}
+                        </p>
                       </div>
                     </div>
                   </div>

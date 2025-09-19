@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, manualCloses } from '@/lib/db/schema';
+import { trades, manualCloses as manualClosesTable } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
 export async function POST(
@@ -72,7 +72,7 @@ export async function POST(
     }
 
     // Create manual close record
-    const [manualClose] = await db.insert(manualCloses).values({
+    const [manualClose] = await db.insert(manualClosesTable).values({
       tradeId: tradeId,
       price: parseFloat(price).toString(),
       quantity: parseFloat(quantity).toString(),
@@ -90,11 +90,11 @@ export async function POST(
       : (entryPrice - closePrice) * closeQuantity;
 
     // Update manual close with calculated P&L
-    await db.update(manualCloses)
+    await db.update(manualClosesTable)
       .set({ 
         pnl: pnl.toFixed(2)
       })
-      .where(eq(manualCloses.id, manualClose.id));
+      .where(eq(manualClosesTable.id, manualClose.id));
 
     // Update trade quantities and status
     const newCurrentQuantity = currentQuantity - closeQuantity;
@@ -106,7 +106,7 @@ export async function POST(
       realizedPnl: string;
       totalFees: string;
       updatedAt: Date;
-      status?: 'COMPLETED';
+      status?: 'COMPLETED' | 'PARTIAL';
       closeTime?: Date;
       averageExitPrice?: string;
     } = {
@@ -121,6 +121,9 @@ export async function POST(
       updateData.status = 'COMPLETED';
       updateData.closeTime = new Date(executionTime);
       updateData.averageExitPrice = closePrice.toString();
+    } else {
+      // Partially closed via manual close
+      updateData.status = 'PARTIAL';
     }
 
     // Update the trade

@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
@@ -254,8 +254,21 @@ export async function POST(request: Request) {
       }
 
       if (currentQuantity === 0) {
-        // Fully closed through TP/manual closes
-        tradeStatus = 'COMPLETED';
+        // Fully closed - determine if via TP or manual close
+        if (hitTakeProfits.length > 0 && executedManualCloses.length === 0) {
+          // Closed only via Take Profit
+          tradeStatus = 'COMPLETED';
+        } else if (executedManualCloses.length > 0 && hitTakeProfits.length === 0) {
+          // Closed only via Manual Close
+          tradeStatus = 'PARTIAL'; // We'll use PARTIAL to represent manual close completion
+        } else if (executedManualCloses.length > 0 && hitTakeProfits.length > 0) {
+          // Mixed: both TP and manual close - prioritize manual close status
+          tradeStatus = 'PARTIAL';
+        } else {
+          // Fallback - shouldn't happen but default to completed
+          tradeStatus = 'COMPLETED';
+        }
+        
         closeTime = latestCloseTime;
         // Calculate PnL using proper forex calculation
         if (averageExitPrice !== null) {
@@ -385,57 +398,66 @@ export async function POST(request: Request) {
       await db.insert(tradeEntries).values(tpExitEntries);
     }
 
-    // Create manual closes if provided
+    // Create manual closes if provided  
     if (manualCloses && manualCloses.length > 0) {
-      const manualClosesData = manualCloses.map((close: ManualCloseRequest) => ({
-        tradeId: newTrade.id,
-        price: parseFloat(close.price).toString(),
-        quantity: parseFloat(close.quantity).toString(),
-        fees: close.fees ? parseFloat(close.fees).toString() : '0',
-        executionTime: close.executionTime ? new Date(close.executionTime) : new Date(),
-        reason: close.reason?.trim() || null,
-        notes: close.notes?.trim() || null,
-        createdAt: new Date(),
-      }));
+      // Filter out any invalid manual closes
+      const validManualCloses = manualCloses.filter((close: ManualCloseRequest) => 
+        close.price && close.quantity && parseFloat(close.price) > 0 && parseFloat(close.quantity) > 0
+      );
 
-      await db.insert(manualCloses).values(manualClosesData);
+      if (validManualCloses.length > 0) {
+        const manualClosesData = validManualCloses.map((close: ManualCloseRequest) => ({
+          tradeId: newTrade.id,
+          price: parseFloat(close.price).toString(),
+          quantity: parseFloat(close.quantity).toString(),
+          fees: close.fees ? parseFloat(close.fees).toString() : '0',
+          executionTime: close.executionTime ? new Date(close.executionTime) : new Date(),
+          reason: close.reason?.trim() || null,
+          notes: close.notes?.trim() || null,
+          createdAt: new Date(),
+        }));
 
-      // Create exit entries for executed manual closes
-      if (executedManualCloses.length > 0) {
-        const mcExitEntries = executedManualCloses.map((mc: ManualCloseRequest) => {
-          const mcQuantity = parseFloat(mc.quantity);
-          const mcPrice = parseFloat(mc.price);
-          // Calculate PnL using proper forex calculation
-          let exitPnl: number;
-          try {
-            const pnlResult = PnLCalculator.calculatePnL({
-              symbol: symbol.toUpperCase().trim(),
-              tradeType: type,
-              lotSize: mcQuantity,
-              entryPrice: parsedEntryPrice,
-              exitPrice: mcPrice,
-              fees: mc.fees ? parseFloat(mc.fees) : 0
-            });
-            exitPnl = pnlResult.pnl;
-          } catch (error) {
-            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
-            exitPnl = (mcPrice - parsedEntryPrice) * mcQuantity * (type === 'BUY' ? 1 : -1);
-          }
+        await db.insert(manualClosesTable).values(manualClosesData);
+        
+        // Create exit entries for executed manual closes  
+        // Use validManualCloses which have executionTime (executed closes)
+        const executedCloses = validManualCloses.filter((mc: ManualCloseRequest) => mc.executionTime);
+        if (executedCloses.length > 0) {
+          const mcExitEntries = executedCloses.map((mc: ManualCloseRequest) => {
+            const mcQuantity = parseFloat(mc.quantity);
+            const mcPrice = parseFloat(mc.price);
+            // Calculate PnL using proper forex calculation
+            let exitPnl: number;
+            try {
+              const pnlResult = PnLCalculator.calculatePnL({
+                symbol: symbol.toUpperCase().trim(),
+                tradeType: type,
+                lotSize: mcQuantity,
+                entryPrice: parsedEntryPrice,
+                exitPrice: mcPrice,
+                fees: mc.fees ? parseFloat(mc.fees) : 0
+              });
+              exitPnl = pnlResult.pnl;
+            } catch (error) {
+              console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+              exitPnl = (mcPrice - parsedEntryPrice) * mcQuantity * (type === 'BUY' ? 1 : -1);
+            }
 
-          return {
-            tradeId: newTrade.id,
-            type: 'EXIT' as const,
-            quantity: mcQuantity.toString(),
-            price: mcPrice.toString(),
-            fees: mc.fees ? parseFloat(mc.fees).toString() : '0',
-            pnl: exitPnl.toString(),
-            executionTime: new Date(mc.executionTime!),
-            notes: mc.reason || 'Manual close',
-            createdAt: new Date(),
-          };
-        });
+            return {
+              tradeId: newTrade.id,
+              type: 'EXIT' as const,
+              quantity: mcQuantity.toString(),
+              price: mcPrice.toString(),
+              fees: mc.fees ? parseFloat(mc.fees).toString() : '0',
+              pnl: exitPnl.toString(),
+              executionTime: new Date(mc.executionTime!),
+              notes: mc.reason || 'Manual close',
+              createdAt: new Date(),
+            };
+          });
 
-        await db.insert(tradeEntries).values(mcExitEntries);
+          await db.insert(tradeEntries).values(mcExitEntries);
+        }
       }
     }
 
