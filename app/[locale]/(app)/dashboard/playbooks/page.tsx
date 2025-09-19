@@ -203,7 +203,7 @@ export default function PlaybooksPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.totalPlaybooks')}</CardTitle>
@@ -231,7 +231,7 @@ export default function PlaybooksPage() {
             <div className="text-2xl font-bold">{stats.totalUsage}</div>
           </CardContent>
         </Card>
-        <Card>
+        {/* <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.avgWinRate')}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -239,7 +239,7 @@ export default function PlaybooksPage() {
           <CardContent>
             <div className="text-2xl font-bold">{stats.avgWinRate.toFixed(1)}%</div>
           </CardContent>
-        </Card>
+        </Card> */}
       </div>
 
       {/* Search */}
