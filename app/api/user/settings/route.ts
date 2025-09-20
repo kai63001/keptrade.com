@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { users, userPreferences } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { DEFAULT_BREAKEVEN_SETTINGS, isValidBreakevenType } from '@/lib/utils/breakeven';
 
 // GET - Get user settings
 export async function GET() {
@@ -51,6 +52,13 @@ export async function GET() {
       tradeReminders: user.preferences?.tradeReminders ?? true,
       weekendMode: user.preferences?.weekendMode ?? false,
       autoBackup: user.preferences?.autoBackup ?? true,
+      breakevenType: user.preferences?.breakevenType || DEFAULT_BREAKEVEN_SETTINGS.type,
+      breakevenFrom: user.preferences?.breakevenFrom !== undefined && user.preferences?.breakevenFrom !== null
+        ? Number(user.preferences.breakevenFrom)
+        : DEFAULT_BREAKEVEN_SETTINGS.from,
+      breakevenTo: user.preferences?.breakevenTo !== undefined && user.preferences?.breakevenTo !== null
+        ? Number(user.preferences.breakevenTo)
+        : DEFAULT_BREAKEVEN_SETTINGS.to,
       plan: user.plan,
       storageUsed: user.storageUsed,
       storageLimit: user.storageLimit,
@@ -90,8 +98,15 @@ export async function PUT(request: Request) {
       pushNotifications,
       tradeReminders,
       weekendMode,
-      autoBackup
+      autoBackup,
+      breakevenType,
+      breakevenFrom,
+      breakevenTo
     } = body;
+
+    if (breakevenType !== undefined && !isValidBreakevenType(breakevenType)) {
+      return Response.json({ error: 'Invalid breakeven type' }, { status: 400 });
+    }
 
     // Validate timezone
     const validTimezones = [
@@ -138,6 +153,38 @@ export async function PUT(request: Request) {
       return Response.json({ error: 'User not found' }, { status: 404 });
     }
 
+    const currentPreferences = existingUser.preferences;
+
+    const currentBreakevenFrom = currentPreferences?.breakevenFrom !== undefined && currentPreferences?.breakevenFrom !== null
+      ? Number(currentPreferences.breakevenFrom)
+      : DEFAULT_BREAKEVEN_SETTINGS.from;
+    const currentBreakevenTo = currentPreferences?.breakevenTo !== undefined && currentPreferences?.breakevenTo !== null
+      ? Number(currentPreferences.breakevenTo)
+      : DEFAULT_BREAKEVEN_SETTINGS.to;
+
+    let parsedBreakevenFrom: number | undefined;
+    if (breakevenFrom !== undefined) {
+      parsedBreakevenFrom = Number(breakevenFrom);
+      if (!Number.isFinite(parsedBreakevenFrom)) {
+        return Response.json({ error: 'Invalid breakeven from value' }, { status: 400 });
+      }
+    }
+
+    let parsedBreakevenTo: number | undefined;
+    if (breakevenTo !== undefined) {
+      parsedBreakevenTo = Number(breakevenTo);
+      if (!Number.isFinite(parsedBreakevenTo)) {
+        return Response.json({ error: 'Invalid breakeven to value' }, { status: 400 });
+      }
+    }
+
+    const finalBreakevenFrom = parsedBreakevenFrom ?? currentBreakevenFrom;
+    const finalBreakevenTo = parsedBreakevenTo ?? currentBreakevenTo;
+
+    if (finalBreakevenFrom > finalBreakevenTo) {
+      return Response.json({ error: 'Breakeven from cannot be greater than breakeven to' }, { status: 400 });
+    }
+
     // Build update object for user table with only provided fields
     const userUpdateData: {
       timezone?: string;
@@ -160,6 +207,9 @@ export async function PUT(request: Request) {
       tradeReminders?: boolean;
       weekendMode?: boolean;
       autoBackup?: boolean;
+      breakevenType?: string;
+      breakevenFrom?: string;
+      breakevenTo?: string;
       updatedAt: Date;
     } = {
       updatedAt: new Date(),
@@ -171,6 +221,9 @@ export async function PUT(request: Request) {
     if (tradeReminders !== undefined) preferencesUpdateData.tradeReminders = tradeReminders;
     if (weekendMode !== undefined) preferencesUpdateData.weekendMode = weekendMode;
     if (autoBackup !== undefined) preferencesUpdateData.autoBackup = autoBackup;
+    if (breakevenType !== undefined) preferencesUpdateData.breakevenType = breakevenType;
+    if (parsedBreakevenFrom !== undefined) preferencesUpdateData.breakevenFrom = parsedBreakevenFrom.toFixed(2);
+    if (parsedBreakevenTo !== undefined) preferencesUpdateData.breakevenTo = parsedBreakevenTo.toFixed(2);
 
     // Update user settings in database
     const [updatedUser] = await db
@@ -218,6 +271,9 @@ export async function PUT(request: Request) {
         tradeReminders: updatedPreferences.tradeReminders,
         weekendMode: updatedPreferences.weekendMode,
         autoBackup: updatedPreferences.autoBackup,
+        breakevenType: updatedPreferences.breakevenType,
+        breakevenFrom: Number(updatedPreferences.breakevenFrom),
+        breakevenTo: Number(updatedPreferences.breakevenTo),
       }
     });
 

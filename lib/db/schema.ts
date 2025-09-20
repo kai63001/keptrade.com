@@ -255,6 +255,9 @@ export const userPreferences = pgTable('user_preferences', {
   tradeReminders: boolean('trade_reminders').notNull().default(true),
   weekendMode: boolean('weekend_mode').notNull().default(false),
   autoBackup: boolean('auto_backup').notNull().default(true),
+  breakevenType: text('breakeven_type').notNull().default('amount'),
+  breakevenFrom: decimal('breakeven_from', { precision: 10, scale: 2 }).notNull().default('-10.00'),
+  breakevenTo: decimal('breakeven_to', { precision: 10, scale: 2 }).notNull().default('10.00'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });

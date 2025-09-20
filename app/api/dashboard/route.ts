@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, takeProfitLevels, manualCloses } from '@/lib/db/schema';
+import { trades, portfolios, takeProfitLevels, manualCloses, userPreferences } from '@/lib/db/schema';
 import { eq, and, desc, sql, gte, sum } from 'drizzle-orm';
 import { subDays, startOfDay } from 'date-fns';
+import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 
 // Function to calculate actual trade status based on quantities and exits
 async function calculateTradeStatus(tradeId: string, initialQuantity: string, currentQuantity: string) {
@@ -53,6 +54,17 @@ export async function GET(request: NextRequest) {
 
     const searchParams = request.nextUrl.searchParams;
     const portfolioId = searchParams.get('portfolioId');
+
+    const preferences = await db.query.userPreferences.findFirst({
+      where: eq(userPreferences.userId, userId),
+      columns: {
+        breakevenType: true,
+        breakevenFrom: true,
+        breakevenTo: true,
+      },
+    });
+
+    const breakevenSettings = normalizeBreakevenSettings(preferences);
 
     // Build the base condition
     const baseCondition = eq(portfolios.userId, userId);
@@ -105,7 +117,7 @@ export async function GET(request: NextRequest) {
       return sum + realizedPnL + unrealizedPnL - fees;
     }, 0);
 
-    const classifyTrades = (tradesList: typeof allTrades) => {
+    const classifyTrades = (tradesList: typeof allTrades, settings = breakevenSettings) => {
       const considered: typeof allTrades = [];
       let wins = 0;
       let losses = 0;
@@ -122,13 +134,21 @@ export async function GET(request: NextRequest) {
         }
 
         considered.push(item);
+        const breakevenCandidate = isClosed && isBreakevenTrade(
+          netPnl,
+          {
+            initialQuantity: trade.initialQuantity,
+            averageEntryPrice: trade.averageEntryPrice,
+          },
+          settings
+        );
 
-        if (netPnl > 0) {
+        if (breakevenCandidate) {
+          breakeven++;
+        } else if (netPnl > 0) {
           wins++;
         } else if (netPnl < 0) {
           losses++;
-        } else if (isClosed) {
-          breakeven++;
         }
       });
 
@@ -140,7 +160,7 @@ export async function GET(request: NextRequest) {
       };
     };
 
-    const overallOutcomes = classifyTrades(allTrades);
+    const overallOutcomes = classifyTrades(allTrades, breakevenSettings);
     const outcomeTradesCount = overallOutcomes.wins + overallOutcomes.losses;
     const winRate = outcomeTradesCount > 0
       ? (overallOutcomes.wins / outcomeTradesCount) * 100
@@ -201,13 +221,13 @@ export async function GET(request: NextRequest) {
     const pnlChange = lastMonthPnL !== 0 ? ((thisMonthPnL - lastMonthPnL) / Math.abs(lastMonthPnL)) * 100 : 0;
 
     // Monthly comparison using trades with realized P&L
-    const lastMonthOutcomes = classifyTrades(lastMonthTrades);
+    const lastMonthOutcomes = classifyTrades(lastMonthTrades, breakevenSettings);
     const lastMonthOutcomeCount = lastMonthOutcomes.wins + lastMonthOutcomes.losses;
     const lastMonthWinRate = lastMonthOutcomeCount > 0
       ? (lastMonthOutcomes.wins / lastMonthOutcomeCount) * 100
       : 0;
 
-    const thisMonthOutcomes = classifyTrades(thisMonthTrades);
+    const thisMonthOutcomes = classifyTrades(thisMonthTrades, breakevenSettings);
     const thisMonthOutcomeCount = thisMonthOutcomes.wins + thisMonthOutcomes.losses;
     const thisMonthWinRate = thisMonthOutcomeCount > 0
       ? (thisMonthOutcomes.wins / thisMonthOutcomeCount) * 100

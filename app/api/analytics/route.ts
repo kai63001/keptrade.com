@@ -6,9 +6,11 @@ import {
   portfolios,
   playbooks,
   tradePlaybooks,
-  tradePsychology
+  tradePsychology,
+  userPreferences
 } from '@/lib/db/schema';
 import { eq, and, gte, sql, desc, count, sum, avg } from 'drizzle-orm';
+import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 
 // Cache configuration for performance
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
@@ -130,12 +132,113 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Portfolio not found' }, { status: 404 });
     }
 
-  const { startDate } = getDateRange(timeframe);
+    const preferences = await db.query.userPreferences.findFirst({
+      where: eq(userPreferences.userId, clerkUser.id),
+      columns: {
+        breakevenType: true,
+        breakevenFrom: true,
+        breakevenTo: true,
+      },
+    });
+
+    const breakevenSettings = normalizeBreakevenSettings(preferences);
+
+    const { startDate } = getDateRange(timeframe);
 
     // Build date filter condition
     const dateCondition = startDate
       ? and(eq(trades.portfolioId, portfolioId), gte(trades.createdAt, startDate))
       : eq(trades.portfolioId, portfolioId);
+
+    const tradesForClassification = await db
+      .select({
+        id: trades.id,
+        realizedPnl: trades.realizedPnl,
+        totalFees: trades.totalFees,
+        status: trades.status,
+        initialQuantity: trades.initialQuantity,
+        averageEntryPrice: trades.averageEntryPrice,
+      })
+      .from(trades)
+      .where(dateCondition);
+
+    const tradeOutcomeMap = new Map<string, { outcome: 'win' | 'loss' | 'breakeven' | null; netPnl: number }>();
+    let classifiedWins = 0;
+    let classifiedLosses = 0;
+    let classifiedBreakeven = 0;
+
+    tradesForClassification.forEach(trade => {
+      const netPnl = Number(trade.realizedPnl || '0') - Number(trade.totalFees || '0');
+      const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED';
+      const hasOutcome = isClosed || netPnl !== 0;
+
+      if (!hasOutcome) {
+        tradeOutcomeMap.set(trade.id, { outcome: null, netPnl });
+        return;
+      }
+
+      const breakevenMatch = isClosed && isBreakevenTrade(
+        netPnl,
+        {
+          initialQuantity: trade.initialQuantity,
+          averageEntryPrice: trade.averageEntryPrice,
+        },
+        breakevenSettings
+      );
+
+      if (breakevenMatch) {
+        classifiedBreakeven++;
+        tradeOutcomeMap.set(trade.id, { outcome: 'breakeven', netPnl });
+        return;
+      }
+
+      if (netPnl > 0) {
+        classifiedWins++;
+        tradeOutcomeMap.set(trade.id, { outcome: 'win', netPnl });
+        return;
+      }
+
+      if (netPnl < 0) {
+        classifiedLosses++;
+        tradeOutcomeMap.set(trade.id, { outcome: 'loss', netPnl });
+        return;
+      }
+
+      tradeOutcomeMap.set(trade.id, { outcome: null, netPnl });
+    });
+
+    const playbookAssignments = await db
+      .select({
+        playbookId: tradePlaybooks.playbookId,
+        tradeId: tradePlaybooks.tradeId,
+      })
+      .from(tradePlaybooks)
+      .innerJoin(trades, eq(tradePlaybooks.tradeId, trades.id))
+      .where(dateCondition);
+
+    const playbookOutcomeCounts = new Map<string, { wins: number; losses: number; breakeven: number }>();
+
+    playbookAssignments.forEach(({ playbookId, tradeId }) => {
+      if (!playbookId) {
+        return;
+      }
+
+      const outcomeRecord = tradeOutcomeMap.get(tradeId);
+      if (!outcomeRecord || !outcomeRecord.outcome) {
+        return;
+      }
+
+      const counts = playbookOutcomeCounts.get(playbookId) || { wins: 0, losses: 0, breakeven: 0 };
+      if (outcomeRecord.outcome === 'win') {
+        counts.wins += 1;
+      } else if (outcomeRecord.outcome === 'loss') {
+        counts.losses += 1;
+      } else if (outcomeRecord.outcome === 'breakeven') {
+        counts.breakeven += 1;
+      }
+
+      playbookOutcomeCounts.set(playbookId, counts);
+    });
 
     // 1. Overview Statistics
     const overviewStats = await db
@@ -315,19 +418,9 @@ export async function GET(request: NextRequest) {
     })).sort((a, b) => a.month.localeCompare(b.month));
 
     // Calculate overall win rate
-    const winLossData = await db
-      .select({
-        wins: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END)`,
-        losses: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN 1 END)`,
-        breakeven: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) = 0 THEN 1 END)`
-      })
-      .from(trades)
-      .where(dateCondition)
-      .then(rows => rows[0]);
-
-    const totalOutcomeTrades = Number(winLossData.wins) + Number(winLossData.losses);
+    const totalOutcomeTrades = classifiedWins + classifiedLosses;
     const winRate = totalOutcomeTrades > 0
-      ? (Number(winLossData.wins) * 100) / totalOutcomeTrades
+      ? (classifiedWins * 100) / totalOutcomeTrades
       : 0;
 
     // 8. Playbook Performance Analysis (Fixed)
@@ -617,22 +710,31 @@ export async function GET(request: NextRequest) {
         winLossRatio
       },
       winLossBreakdown: {
-        wins: Number(winLossData.wins),
-        losses: Number(winLossData.losses),
-        breakeven: Number(winLossData.breakeven)
+        wins: classifiedWins,
+        losses: classifiedLosses,
+        breakeven: classifiedBreakeven,
       },
-      playbookPerformance: playbookPerformance.map(p => ({
-        playbookId: p.playbookId,
-        playbookName: p.playbookName || 'Unknown Playbook',
-        totalTrades: Number(p.totalTrades),
-        totalPnl: Number(p.totalPnl) || 0,
-        avgPnl: Number(p.avgPnl) || 0,
-        winRate: Number(p.winRate) || 0,
-        complianceRate: Number(p.complianceRate) || 0,
-        wins: Number(p.wins),
-        losses: Number(p.losses),
-        breakeven: Number(p.breakeven)
-      })),
+      playbookPerformance: playbookPerformance.map(p => {
+        const outcomeCounts = p.playbookId ? playbookOutcomeCounts.get(p.playbookId) : undefined;
+        const wins = outcomeCounts?.wins ?? Number(p.wins);
+        const losses = outcomeCounts?.losses ?? Number(p.losses);
+        const breakeven = outcomeCounts?.breakeven ?? Number(p.breakeven);
+        const outcomeTotal = wins + losses;
+        const adjustedWinRate = outcomeTotal > 0 ? Math.round((wins * 100) / outcomeTotal) : 0;
+
+        return {
+          playbookId: p.playbookId,
+          playbookName: p.playbookName || 'Unknown Playbook',
+          totalTrades: Number(p.totalTrades),
+          totalPnl: Number(p.totalPnl) || 0,
+          avgPnl: Number(p.avgPnl) || 0,
+          winRate: adjustedWinRate,
+          complianceRate: Number(p.complianceRate) || 0,
+          wins,
+          losses,
+          breakeven,
+        };
+      }),
       playbookCompliance: {
         totalTradesWithPlaybooks: Number(playbookComplianceData?.totalTradesWithPlaybooks) || 0,
         compliantTrades: Number(playbookComplianceData?.compliantTrades) || 0,
@@ -641,13 +743,21 @@ export async function GET(request: NextRequest) {
         avgCompliantPnl: Number(playbookComplianceData?.avgCompliantPnl) || 0,
         avgNonCompliantPnl: Number(playbookComplianceData?.avgNonCompliantPnl) || 0
       },
-      mostUsedPlaybooks: mostUsedPlaybooks.map(p => ({
-        playbookId: p.playbookId,
-        playbookName: p.playbookName || 'Unknown Playbook',
-        usageCount: Number(p.usageCount),
-        successRate: Number(p.successRate) || 0,
-        avgPnl: Number(p.avgPnl) || 0
-      })),
+      mostUsedPlaybooks: mostUsedPlaybooks.map(p => {
+        const outcomeCounts = p.playbookId ? playbookOutcomeCounts.get(p.playbookId) : undefined;
+        const wins = outcomeCounts?.wins ?? 0;
+        const losses = outcomeCounts?.losses ?? 0;
+        const attempts = wins + losses;
+        const successRate = attempts > 0 ? Math.round((wins * 100) / attempts) : 0;
+
+        return {
+          playbookId: p.playbookId,
+          playbookName: p.playbookName || 'Unknown Playbook',
+          usageCount: Number(p.usageCount),
+          successRate,
+          avgPnl: Number(p.avgPnl) || 0,
+        };
+      }),
       emotionalAnalysis: {
         emotionsBefore: emotionAnalysis.map(e => ({
           emotion: e.emotionBefore || 'Unknown',

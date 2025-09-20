@@ -71,6 +71,20 @@
       "when": 1757860032416,
       "tag": "0009_outgoing_banshee",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1758350517354,
+      "tag": "0010_balanced_breakeven",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1758352949054,
+      "tag": "0011_premium_psynapse",
+      "breakpoints": true
     }
   ]
 }
