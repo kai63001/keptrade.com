@@ -1,6 +1,3 @@
-import { db } from '@/lib/db';
-import { users, portfolios } from '@/lib/db/schema';
-
 async function seed() {
   try {
     console.log('🌱 Seeding database...');

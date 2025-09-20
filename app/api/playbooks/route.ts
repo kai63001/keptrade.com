@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
       }
       
       // Remove the nested relation data from the response
-      const { tradePlaybooks, ...playbookData } = playbook;
+      const { tradePlaybooks: _ignoredTradePlaybooks, ...playbookData } = playbook;
+      void _ignoredTradePlaybooks;
       
       return {
         ...playbookData,
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest) {
       userId,
       name: name.trim(),
       description: description?.trim() || null,
-      tradingRules: body.tradingRules || null,
+      tradingRules: tradingRules?.trim() || null,
       isActive: isActive ?? true,
       usageCount: 0,
       successRate: null,

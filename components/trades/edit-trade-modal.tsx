@@ -7,10 +7,9 @@ interface EditTradeModalProps {
   tradeId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onClose: () => void;
 }
 
-export function EditTradeModal({ tradeId, open, onOpenChange, onClose }: EditTradeModalProps) {
+export function EditTradeModal({ tradeId, open, onOpenChange }: EditTradeModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { startOfMonth, endOfMonth, format } from 'date-fns';
 import { useActivePortfolio } from '@/store/portfolio-store';
 
@@ -61,7 +61,7 @@ export function useCalendarData(currentMonth: Date): UseCalendarDataReturn {
     };
   }, [currentMonth]);
 
-  const fetchCalendarData = async () => {
+  const fetchCalendarData = useCallback(async () => {
     // Check cache first
     const cached = calendarCache.get(cacheKey);
     if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
@@ -97,7 +97,15 @@ export function useCalendarData(currentMonth: Date): UseCalendarDataReturn {
       }
 
       // Convert date strings back to Date objects
-      const calendarData: CalendarDayData[] = result.data.map((day: any) => ({
+      type ApiCalendarDay = {
+        date: string;
+        profit: number;
+        loss: number;
+        netPnL: number;
+        tradesCount: number;
+      };
+
+      const calendarData: CalendarDayData[] = (result.data as ApiCalendarDay[]).map((day) => ({
         ...day,
         date: new Date(day.date)
       }));
@@ -125,7 +133,7 @@ export function useCalendarData(currentMonth: Date): UseCalendarDataReturn {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activePortfolio?.id, cacheKey, dateRange.endDate, dateRange.startDate]);
 
   const refetch = () => {
     // Clear cache for this key and refetch
@@ -135,7 +143,7 @@ export function useCalendarData(currentMonth: Date): UseCalendarDataReturn {
 
   useEffect(() => {
     fetchCalendarData();
-  }, [cacheKey, dateRange.startDate, dateRange.endDate]);
+  }, [fetchCalendarData]);
 
   // Listen for real-time updates
   useEffect(() => {

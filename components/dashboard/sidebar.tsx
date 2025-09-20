@@ -8,12 +8,9 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
   TrendingUp,
-  BookOpen,
   Settings,
-  Bell,
   BarChart3,
   Wallet,
-  Calendar,
   ChevronLeft,
   ChevronRight,
   Target,

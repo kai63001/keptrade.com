@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { trades, takeProfitLevels } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { incrementPortfolioBalance, BalanceExecutor } from '@/lib/portfolio-balance';
 
 export async function POST(
   request: NextRequest,
@@ -141,6 +142,11 @@ export async function POST(
       await tx.update(trades)
         .set(updateData)
         .where(eq(trades.id, tradeId));
+
+      const balanceDelta = Number((newRealizedPnl - currentRealizedPnl).toFixed(2));
+      if (balanceDelta !== 0) {
+        await incrementPortfolioBalance(tx as BalanceExecutor, trade.portfolio.id, balanceDelta);
+      }
     });
 
     return NextResponse.json({

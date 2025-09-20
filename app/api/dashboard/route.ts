@@ -1,49 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, takeProfitLevels, manualCloses, userPreferences } from '@/lib/db/schema';
-import { eq, and, desc, sql, gte, sum } from 'drizzle-orm';
+import { trades, portfolios, userPreferences } from '@/lib/db/schema';
+import { eq, and, desc, sql, gte } from 'drizzle-orm';
 import { subDays, startOfDay } from 'date-fns';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
-
-// Function to calculate actual trade status based on quantities and exits
-async function calculateTradeStatus(tradeId: string, initialQuantity: string, currentQuantity: string) {
-  // Get take profit hits
-  const tpHits = await db
-    .select({
-      totalTpQuantity: sum(takeProfitLevels.quantity).as('totalTpQuantity')
-    })
-    .from(takeProfitLevels)
-    .where(and(
-      eq(takeProfitLevels.tradeId, tradeId),
-      eq(takeProfitLevels.isHit, true)
-    ));
-
-  // Get manual closes
-  const manualCloseHits = await db
-    .select({
-      totalManualQuantity: sum(manualCloses.quantity).as('totalManualQuantity')
-    })
-    .from(manualCloses)
-    .where(eq(manualCloses.tradeId, tradeId));
-
-  const initialQty = parseFloat(initialQuantity);
-  const currentQty = parseFloat(currentQuantity);
-  const tpQty = parseFloat(tpHits[0]?.totalTpQuantity || '0');
-  const manualQty = parseFloat(manualCloseHits[0]?.totalManualQuantity || '0');
-
-  // Calculate total closed quantity
-  const totalClosedQty = tpQty + manualQty;
-
-  // Determine status
-  if (currentQty === 0 || totalClosedQty >= initialQty) {
-    return 'COMPLETED'; // Fully closed
-  } else if (totalClosedQty > 0) {
-    return 'PARTIAL'; // Partially closed
-  } else {
-    return 'PENDING'; // No exits yet
-  }
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -317,8 +278,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { action, tradeId } = body;
+    await request.json();
 
     // This can be used to trigger real-time updates
     // For now, just return success to indicate the update was received

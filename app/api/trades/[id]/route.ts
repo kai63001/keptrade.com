@@ -1,6 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { trades, userPreferences } from '@/lib/db/schema';
+import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { eq } from 'drizzle-orm';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 
@@ -232,13 +233,20 @@ export async function DELETE(
       return Response.json({ error: 'Access denied' }, { status: 403 });
     }
 
+    const realizedPnl = Number.parseFloat(existingTrade.realizedPnl || '0');
+
     // Delete the trade (cascade will handle related records)
     await db.delete(trades).where(eq(trades.id, id));
+
+    if (Number.isFinite(realizedPnl) && realizedPnl !== 0) {
+      await incrementPortfolioBalance(db, existingTrade.portfolioId, -Number(realizedPnl.toFixed(2)));
+    }
 
     console.log('Trade deleted:', {
       userId: clerkUser.id,
       tradeId: id,
-      symbol: existingTrade.symbol
+      symbol: existingTrade.symbol,
+      realizedPnl,
     });
 
     return Response.json({

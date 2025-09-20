@@ -5,7 +5,6 @@ import { Brain, Heart, Target, TrendingUp, CheckCircle2, XCircle, Calendar, Clou
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import {

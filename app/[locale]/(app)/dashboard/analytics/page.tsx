@@ -660,7 +660,7 @@ const AnalyticsPage = () => {
         ? t('sections.emotional.summary.confidence.best', { level: bestConfidence.level })
         : t('sections.emotional.summary.noConfidence')
     };
-  }, [analyticsMetrics, t]);
+  }, [analyticsMetrics, t, formatCurrency]);
 
   const currentTimeframeLabel = useMemo(
     () => timeframeOptions.find(option => option.value === timeframe)?.label ?? timeframe,
@@ -1120,7 +1120,7 @@ const AnalyticsPage = () => {
                       outerRadius={80}
                       innerRadius={40}
                       label={({ name, value, percent }) => t('charts.winLoss.sliceLabel', {
-                        label: name,
+                        label: typeof name === 'string' ? name : String(name ?? ''),
                         value: formatNumber(value),
                         percent: (Number(percent) * 100).toFixed(1)
                       })}
@@ -1335,7 +1335,7 @@ const AnalyticsPage = () => {
                             outerRadius={60}
                             innerRadius={30}
                             label={({ name, percent }) => t('sections.playbooks.complianceAnalysis.sliceLabel', {
-                              label: name,
+                              label: typeof name === 'string' ? name : String(name ?? ''),
                               percent: (Number(percent) * 100).toFixed(1)
                             })}
                           >
@@ -1648,7 +1648,7 @@ const AnalyticsPage = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {analyticsMetrics.emotional.marketConditions.map((condition, index) => (
+                      {analyticsMetrics.emotional.marketConditions.map((condition) => (
                         <div key={condition.condition} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                           <div className="flex items-center space-x-3">
                             <div className={`w-3 h-3 rounded-full ${
@@ -1692,7 +1692,7 @@ const AnalyticsPage = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {analyticsMetrics.emotional.emotionsAfter.slice(0, 6).map((emotion, index) => (
+                      {analyticsMetrics.emotional.emotionsAfter.slice(0, 6).map((emotion) => (
                         <div key={emotion.emotion} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                           <div className="flex items-center space-x-3">
                             <div className={`text-xl ${

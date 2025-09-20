@@ -4,6 +4,7 @@ import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tr
 import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
+import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -651,6 +652,11 @@ export async function POST(request: Request) {
         },
       }
     });
+
+    const balanceDelta = Number(realizedPnl.toFixed(2));
+    if (balanceDelta !== 0) {
+      await incrementPortfolioBalance(db, portfolioId, balanceDelta);
+    }
 
     return Response.json({
       success: true,

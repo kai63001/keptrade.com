@@ -75,10 +75,12 @@ export function PortfolioTransactionsPanel() {
       return undefined;
     }
 
+    const portfolioId = activePortfolio.id;
+
     async function loadTransactions() {
       setIsLoading(true);
       try {
-        const response = await fetch(`/api/portfolio/${activePortfolio.id}/transactions`);
+        const response = await fetch(`/api/portfolio/${portfolioId}/transactions`);
         if (!response.ok) {
           throw new Error('Failed to load transactions');
         }
@@ -169,6 +171,8 @@ export function PortfolioTransactionsPanel() {
       return;
     }
 
+    const portfolioId = activePortfolio.id;
+
     const amountValue = parseFloat(dialogState.amount);
 
     if (!Number.isFinite(amountValue) || amountValue <= 0) {
@@ -185,7 +189,7 @@ export function PortfolioTransactionsPanel() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(`/api/portfolio/${activePortfolio.id}/transactions`, {
+      const response = await fetch(`/api/portfolio/${portfolioId}/transactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

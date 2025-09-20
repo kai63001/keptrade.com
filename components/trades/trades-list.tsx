@@ -255,7 +255,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
         <CardContent className="flex items-center justify-center p-8">
           <div className="text-center">
             <p className="text-red-600 mb-4">{error}</p>
-            <Button onClick={fetchTrades}>Try Again</Button>
+            <Button onClick={() => fetchTrades(currentPage)}>Try Again</Button>
           </div>
         </CardContent>
       </Card>

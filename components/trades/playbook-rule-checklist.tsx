@@ -12,7 +12,6 @@ import {
   ChevronDown,
   ChevronRight,
   Check,
-  X,
   Info
 } from 'lucide-react';
 

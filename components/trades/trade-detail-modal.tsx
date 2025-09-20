@@ -501,16 +501,12 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
         {trade.psychology?.playbookId && (
           (() => {
             let ruleCompletionData: RuleCompletionData[] = [];
-            let overallCompliance: 'all' | 'partial' | 'none' = 'none';
-            let complianceNotes = '';
 
             // Parse rule completion data if available
             if (trade.psychology.ruleCompletionData) {
               try {
                 const parsed = JSON.parse(trade.psychology.ruleCompletionData);
                 ruleCompletionData = parsed.rules || [];
-                overallCompliance = parsed.overallCompliance || 'none';
-                complianceNotes = parsed.complianceNotes || '';
               } catch {
                 // Ignore parsing errors
               }

@@ -134,6 +134,14 @@ export const usePortfolioStore = create<PortfolioState>()(
         // Create new portfolio
         createPortfolio: async (portfolioData) => {
           try {
+            type NormalizedTransaction = {
+              type: 'DEPOSIT' | 'WITHDRAW';
+              amount: number;
+              occurredAt: string;
+              title?: string;
+              note?: string;
+            };
+
             const payload = {
               name: portfolioData.name,
               description: portfolioData.description,
@@ -151,21 +159,17 @@ export const usePortfolioStore = create<PortfolioState>()(
                     return null;
                   }
 
-                  return {
+                  const normalized: NormalizedTransaction = {
                     type: transaction.type,
                     amount,
                     occurredAt: occurredAt.toISOString(),
                     title: transaction.title,
                     note: transaction.note,
-                  } as const;
+                  };
+
+                  return normalized;
                 })
-                .filter((transaction): transaction is {
-                  type: 'DEPOSIT' | 'WITHDRAW';
-                  amount: number;
-                  occurredAt: string;
-                  title?: string;
-                  note?: string;
-                } => transaction !== null),
+                .filter((transaction): transaction is NormalizedTransaction => transaction !== null),
             };
 
             const response = await fetch('/api/portfolio', {

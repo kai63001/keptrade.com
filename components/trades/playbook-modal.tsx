@@ -1,8 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { BookOpen, Target, Shield, AlertTriangle, FileText, Lightbulb } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { BookOpen, Target, AlertTriangle, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,7 +32,6 @@ export function PlaybookModal({
   playbook = null, 
   onSuccess 
 }: PlaybookModalProps) {
-  const t = useTranslations('trades.playbook');
   const isEditing = Boolean(playbook);
   
   // Form state

@@ -1,11 +1,11 @@
 import { PortfolioTransactionsManager } from '@/components/portfolio/portfolio-transactions-manager';
 
-export default function PortfolioTransactionsPage({
+export default async function PortfolioTransactionsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const { id } = params;
+  const { id } = await params;
 
   return <PortfolioTransactionsManager portfolioId={id} />;
 }

@@ -15,13 +15,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -34,7 +27,6 @@ import { toast } from 'sonner';
 import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
 import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
-import { PlaybookSelector } from './playbook-selector';
 import { EmotionTracker } from './emotion-tracker';
 import { PlaybookRuleChecklist } from './playbook-rule-checklist';
 import { type SymbolData } from '@/lib/data/symbols';
@@ -120,7 +112,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Journal and emotional tracking
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
-  const [journal, setJournal] = React.useState('');
   const [notes, setNotes] = React.useState('');
   
   // Playbook system
@@ -453,7 +444,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setStopLoss({ price: '', datetime: new Date(), isPending: true });
       setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
       setManualCloses([]);
-      setJournal('');
       setNotes('');
       setSelectedPlaybookIds([]);
       setRuleCompletionData([]);
@@ -774,7 +764,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 </div>
 
                 {/* Quantity Allocation Summary */}
-                {quantity && parseFloat(quantity) > 0 && (
+                {/* {quantity && parseFloat(quantity) > 0 && (
                   <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                     <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-100 mb-2">Quantity Allocation</h4>
                     <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
@@ -861,7 +851,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       })()}
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {targets.length > 0 && targets.map((target, index) => (
                   <div key={target.id} className="p-4 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
