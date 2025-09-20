@@ -2,6 +2,22 @@ import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
 import { Portfolio } from '@/lib/db/schema';
 
+const SELECTED_PORTFOLIO_KEY = 'selectedPortfolioId';
+
+const getStoredPortfolioId = () => {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(SELECTED_PORTFOLIO_KEY);
+};
+
+const setStoredPortfolioId = (id: string | null) => {
+  if (typeof window === 'undefined') return;
+  if (id) {
+    window.localStorage.setItem(SELECTED_PORTFOLIO_KEY, id);
+  } else {
+    window.localStorage.removeItem(SELECTED_PORTFOLIO_KEY);
+  }
+};
+
 interface PortfolioState {
   // State
   portfolios: Portfolio[];
@@ -76,14 +92,22 @@ export const usePortfolioStore = create<PortfolioState>()(
             const data = await response.json();
             
             if (data.success) {
-              const portfolios = data.portfolios;
+              const portfolios = data.portfolios as Portfolio[];
               set({ portfolios });
-              
-              // Set active portfolio
-              const active = portfolios.find((p: Portfolio) => p.isActive);
+
+              const storedId = getStoredPortfolioId();
+              const stored = storedId ? portfolios.find(p => p.id === storedId) : null;
+              if (storedId && !stored) {
+                setStoredPortfolioId(null);
+              }
+
+              const active = stored || portfolios.find((p: Portfolio) => p.isActive);
               const portfolioToSet = active || portfolios[0] || null;
+
               set({ activePortfolio: portfolioToSet });
-              
+
+              setStoredPortfolioId(portfolioToSet ? portfolioToSet.id : null);
+
               console.log('📊 Portfolios loaded:', portfolios.length);
               console.log('🎯 Active portfolio:', portfolioToSet?.name);
             } else {
@@ -118,6 +142,8 @@ export const usePortfolioStore = create<PortfolioState>()(
                 activePortfolio: { ...newActive, isActive: true },
                 error: null
               });
+
+              setStoredPortfolioId(portfolioId);
               
               console.log('✅ Portfolio switched in Zustand to:', newActive.name);
               console.log('📊 Active portfolio updated for dashboard');
@@ -247,8 +273,16 @@ export const usePortfolioStore = create<PortfolioState>()(
               throw new Error(error.error || 'Failed to delete portfolio');
             }
 
+            const storedId = getStoredPortfolioId();
+
             // Refresh portfolios to get the latest state
             await get().fetchPortfolios();
+
+            if (storedId === portfolioId) {
+              const { activePortfolio } = get();
+              setStoredPortfolioId(activePortfolio?.id ?? null);
+            }
+
             console.log('✅ Portfolio deleted');
           } catch (error) {
             console.error('❌ Error deleting portfolio:', error);

@@ -1,15 +1,25 @@
-'use client';
+"use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2, MoreVertical } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getPortfolioColorHex } from '@/lib/portfolio-colors';
-import { useActivePortfolio, usePortfolios, useSwitchPortfolio } from '@/store/portfolio-store';
+import { useActivePortfolio, usePortfolios, useSwitchPortfolio, useDeletePortfolio } from '@/store/portfolio-store';
 import { cn } from '@/lib/utils';
 import { PortfolioTransactionsPanel } from '@/components/portfolio/portfolio-transactions-panel';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 function formatBalance(amount: string, currency: string) {
   const numeric = Number.parseFloat(amount);
@@ -35,6 +45,9 @@ export default function PortfolioPage() {
   const portfolios = usePortfolios();
   const activePortfolio = useActivePortfolio();
   const switchPortfolio = useSwitchPortfolio();
+  const deletePortfolio = useDeletePortfolio();
+  const router = useRouter();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const createHref = `/${locale}/dashboard/portfolio/create`;
 
@@ -52,6 +65,23 @@ export default function PortfolioPage() {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       await handleSwitch(portfolioId);
+    }
+  };
+
+  const handleDelete = async (portfolioId: string, name: string) => {
+    if (!window.confirm(t('deleteConfirm'))) {
+      return;
+    }
+
+    setDeletingId(portfolioId);
+    try {
+      await deletePortfolio(portfolioId);
+      toast.success(`${name} removed`);
+    } catch (error) {
+      console.error('Error deleting portfolio:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to delete portfolio');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -118,11 +148,42 @@ export default function PortfolioPage() {
                       {portfolio.name}
                     </CardTitle>
                   </div>
-                  {isActive && (
-                    <span className="text-xs font-medium uppercase text-primary">
-                      {t('currentPortfolio')}
-                    </span>
-                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-neutral-500 hover:text-neutral-700"
+                        onClick={(event) => event.stopPropagation()}
+                        onPointerDown={(event) => event.stopPropagation()}
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                        <span className="sr-only">Actions</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" sideOffset={4} onClick={(event) => event.stopPropagation()}>
+                      <DropdownMenuItem
+                        onSelect={(event) => {
+                          event.preventDefault();
+                          router.push(manageHref);
+                        }}
+                      >
+                        {tPanel('manageButton')}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="text-red-600 focus:text-red-600"
+                        disabled={deletingId === portfolio.id}
+                        onSelect={async (event) => {
+                          event.preventDefault();
+                          await handleDelete(portfolio.id, portfolio.name);
+                        }}
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        {t('delete')}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm text-neutral-600 dark:text-neutral-300">
                   <div className="flex items-center justify-between">
@@ -145,7 +206,7 @@ export default function PortfolioPage() {
                       }).format(new Date(portfolio.createdAt))}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pt-4">
+                  <div className="pt-4">
                     {isActive ? (
                       <Badge className="bg-primary/10 text-primary" variant="outline">
                         {t('currentPortfolio')}
@@ -155,14 +216,6 @@ export default function PortfolioPage() {
                         {t('setCurrent')}
                       </span>
                     )}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <Link href={manageHref}>{tPanel('manageButton')}</Link>
-                    </Button>
                   </div>
                 </CardContent>
               </Card>

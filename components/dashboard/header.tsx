@@ -1,17 +1,15 @@
 'use client';
 
 import * as React from 'react';
-import { Bell, Moon, Sun, Plus } from 'lucide-react';
+import { Moon, Sun, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTheme } from 'next-themes';
-import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { PortfolioSwitcher } from '@/components/portfolio/portfolio-switcher';
 import { AddTradeModal } from '@/components/trades/add-trade-modal';
 
 export function Header() {
   const { theme, setTheme } = useTheme();
-  const t = useTranslations('dashboard');
   const [mounted, setMounted] = React.useState(false);
   const [isAddTradeOpen, setIsAddTradeOpen] = React.useState(false);
 
@@ -67,12 +65,12 @@ export function Header() {
           </Button>
 
           {/* Notifications */}
-          <Button variant="ghost" size="icon" className="relative">
+          {/* <Button variant="ghost" size="icon" className="relative">
             <Bell className="h-4 w-4" />
             <span className="absolute -top-1 -right-1 h-3 w-3 bg-red-500 flex items-center justify-center">
               <span className="text-xs text-white font-bold">{t('header.notifications')}</span>
             </span>
-          </Button>
+          </Button> */}
         </div>
       </div>
 
