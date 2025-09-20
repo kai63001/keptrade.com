@@ -54,7 +54,7 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const { name, description, accountType, balance, currency, isActive } = body;
+    const { name, description, accountType, balance, currency, isActive, color } = body;
 
     // Verify portfolio belongs to user
     const existingPortfolio = await db.query.portfolios.findFirst({
@@ -77,8 +77,12 @@ export async function PUT(
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 
-    if (balance !== undefined && (isNaN(parseFloat(balance)) || parseFloat(balance) < 0)) {
+    if (balance !== undefined && (isNaN(parseFloat(balance)) || !Number.isFinite(parseFloat(balance)))) {
       return Response.json({ error: 'Invalid balance amount' }, { status: 400 });
+    }
+
+    if (color !== undefined && (typeof color !== 'string' || !color.trim())) {
+      return Response.json({ error: 'Invalid color value' }, { status: 400 });
     }
 
     // Build update data
@@ -89,6 +93,7 @@ export async function PUT(
       balance?: string;
       currency?: 'USD' | 'EUR' | 'GBP' | 'THB';
       isActive?: boolean;
+      color?: string;
       updatedAt: Date;
     } = {
       updatedAt: new Date(),
@@ -100,6 +105,7 @@ export async function PUT(
     if (balance !== undefined) updateData.balance = parseFloat(balance).toFixed(2);
     if (currency !== undefined) updateData.currency = currency.toUpperCase() as 'USD' | 'EUR' | 'GBP' | 'THB';
     if (isActive !== undefined) updateData.isActive = isActive;
+    if (color !== undefined) updateData.color = color.trim();
 
     // Update portfolio
     const updatedPortfolio = await db

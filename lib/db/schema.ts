@@ -8,6 +8,7 @@ export const currencyEnum = pgEnum('currency', ['USD', 'EUR', 'GBP', 'THB']);
 export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'PARTIAL', 'COMPLETED', 'CANCELLED']);
 export const tradeTypeEnum = pgEnum('trade_type', ['BUY', 'SELL']);
 export const fileTypeEnum = pgEnum('file_type', ['IMAGE', 'DOCUMENT', 'SCREENSHOT']);
+export const portfolioTransactionTypeEnum = pgEnum('portfolio_transaction_type', ['DEPOSIT', 'WITHDRAW']);
 
 // Users table
 export const users = pgTable('users', {
@@ -51,7 +52,20 @@ export const portfolios = pgTable('portfolios', {
   accountType: accountTypeEnum('account_type').notNull(),
   balance: decimal('balance', { precision: 15, scale: 2 }).notNull(),
   currency: currencyEnum('currency').notNull().default('USD'),
+  color: text('color').notNull().default('blue'),
   isActive: boolean('is_active').notNull().default(false), // Only one active portfolio per user
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const portfolioTransactions = pgTable('portfolio_transactions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  portfolioId: uuid('portfolio_id').notNull().references(() => portfolios.id, { onDelete: 'cascade' }),
+  type: portfolioTransactionTypeEnum('type').notNull(),
+  amount: decimal('amount', { precision: 15, scale: 2 }).notNull(),
+  occurredAt: timestamp('occurred_at').notNull(),
+  title: text('title'),
+  note: text('note'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -288,6 +302,14 @@ export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
   trades: many(trades),
   journalEntries: many(journalEntries),
   goals: many(goals),
+  transactions: many(portfolioTransactions),
+}));
+
+export const portfolioTransactionsRelations = relations(portfolioTransactions, ({ one }) => ({
+  portfolio: one(portfolios, {
+    fields: [portfolioTransactions.portfolioId],
+    references: [portfolios.id],
+  }),
 }));
 
 export const tradesRelations = relations(trades, ({ one, many }) => ({
@@ -419,6 +441,8 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
 export type Portfolio = typeof portfolios.$inferSelect;
 export type NewPortfolio = typeof portfolios.$inferInsert;
+export type PortfolioTransaction = typeof portfolioTransactions.$inferSelect;
+export type NewPortfolioTransaction = typeof portfolioTransactions.$inferInsert;
 export type Trade = typeof trades.$inferSelect;
 export type NewTrade = typeof trades.$inferInsert;
 export type TradeEntry = typeof tradeEntries.$inferSelect;

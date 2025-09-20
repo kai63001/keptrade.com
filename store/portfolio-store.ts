@@ -22,8 +22,15 @@ interface PortfolioState {
     name: string;
     description?: string;
     accountType: 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL';
-    balance: string;
     currency: string;
+    color?: string;
+    transactions?: Array<{
+      type: 'DEPOSIT' | 'WITHDRAW';
+      amount: number;
+      occurredAt: string | Date;
+      title?: string;
+      note?: string;
+    }>;
   }) => Promise<Portfolio>;
   updatePortfolio: (portfolioId: string, updates: Partial<Portfolio>) => Promise<Portfolio>;
   deletePortfolio: (portfolioId: string) => Promise<void>;
@@ -127,12 +134,46 @@ export const usePortfolioStore = create<PortfolioState>()(
         // Create new portfolio
         createPortfolio: async (portfolioData) => {
           try {
+            const payload = {
+              name: portfolioData.name,
+              description: portfolioData.description,
+              accountType: portfolioData.accountType,
+              currency: portfolioData.currency,
+              color: portfolioData.color,
+              transactions: (portfolioData.transactions ?? [])
+                .map((transaction) => {
+                  const amount = typeof transaction.amount === 'number' ? transaction.amount : Number(transaction.amount);
+                  const occurredAt = transaction.occurredAt instanceof Date
+                    ? transaction.occurredAt
+                    : new Date(transaction.occurredAt);
+
+                  if (!Number.isFinite(amount) || amount <= 0 || Number.isNaN(occurredAt.getTime())) {
+                    return null;
+                  }
+
+                  return {
+                    type: transaction.type,
+                    amount,
+                    occurredAt: occurredAt.toISOString(),
+                    title: transaction.title,
+                    note: transaction.note,
+                  } as const;
+                })
+                .filter((transaction): transaction is {
+                  type: 'DEPOSIT' | 'WITHDRAW';
+                  amount: number;
+                  occurredAt: string;
+                  title?: string;
+                  note?: string;
+                } => transaction !== null),
+            };
+
             const response = await fetch('/api/portfolio', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
               },
-              body: JSON.stringify(portfolioData),
+              body: JSON.stringify(payload),
             });
 
             if (!response.ok) {

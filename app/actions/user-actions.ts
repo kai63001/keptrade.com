@@ -58,6 +58,7 @@ export async function ensureUserExists() {
         accountType: 'DEMO',
         balance: '10000.00',
         currency: 'USD',
+        color: 'blue',
         isActive: true,
         createdAt: new Date(),
         updatedAt: new Date(),

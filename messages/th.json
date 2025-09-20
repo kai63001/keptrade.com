@@ -302,25 +302,77 @@
       "manage": "จัดการพอร์ตโฟลิโอ"
     },
     "create": {
-      "title": "สร้างพอร์ตโฟลิโอใหม่",
-      "subtitle": "ตั้งค่าพอร์ตโฟลิโอการเทรดใหม่เพื่อติดตามประสิทธิภาพของคุณ",
-      "details": "รายละเอียดพอร์ตโฟลิโอ",
-      "name": "ชื่อพอร์ตโฟลิโอ",
-      "namePlaceholder": "เช่น Funding Account, Personal Account, Prop Firm, Demo Account, Live Account",
-      "nameRequired": "ชื่อพอร์ตโฟลิโอ *",
-      "description": "คำอธิบาย",
-      "descriptionPlaceholder": "คำอธิบายเพิ่มเติม (ไม่บังคับ)",
-      "accountType": "ประเภทบัญชี",
-      "accountTypeRequired": "ประเภทบัญชี *",
-      "accountTypePlaceholder": "เลือกประเภทบัญชี",
-      "startingBalance": "ยอดเงินเริ่มต้น",
-      "startingBalanceRequired": "ยอดเงินเริ่มต้น *",
-      "currency": "สกุลเงิน",
-      "currencyRequired": "สกุลเงิน *",
-      "creating": "กำลังสร้าง...",
-      "createButton": "สร้างพอร์ตโฟลิโอ",
-      "cancel": "ยกเลิก"
+      "title": "สร้างพอร์ตโฟลิโอแบบแมนนวล",
+      "subtitle": "ติดตามยอดฝากและถอนเพื่อคงยอดคงเหลือให้ถูกต้อง",
+      "form": {
+        "details": "รายละเอียดพอร์ตโฟลิโอ",
+        "detailsHint": "ชื่อ ประเภท และสีจะแสดงทั่วทั้งแดชบอร์ด",
+        "nameLabel": "ชื่อพอร์ตโฟลิโอ",
+        "namePlaceholder": "เช่น พอร์ตโฟลิโอแมนนวล",
+        "descriptionLabel": "คำอธิบาย",
+        "descriptionPlaceholder": "คำอธิบายเพิ่มเติม (ไม่บังคับ)",
+        "accountTypeLabel": "ประเภทบัญชี",
+        "currencyLabel": "สกุลเงิน",
+        "colorLabel": "สีป้าย",
+        "colorHelper": "เลือกสีเพื่อจดจำพอร์ตโฟลิโอนี้ได้ง่าย"
+      },
+      "transactions": {
+        "title": "ธุรกรรมยอดคงเหลือ",
+        "description": "เพิ่มรายการฝากและถอนเพื่อคำนวณยอดคงเหลือของพอร์ตโฟลิโอนี้",
+        "netDeposit": "ยอดสุทธิคงเหลือ",
+        "addButton": "เพิ่มธุรกรรม",
+        "emptyTitle": "ยังไม่มีธุรกรรม",
+        "emptyDescription": "เริ่มด้วยการเพิ่มรายการฝากหรือถอน ระบบจะคำนวณยอดให้อัตโนมัติ",
+        "table": {
+          "index": "#",
+          "type": "ประเภท",
+          "amount": "จำนวนเงิน",
+          "date": "วันที่และเวลา",
+          "title": "หัวข้อ",
+          "actions": "การดำเนินการ",
+          "deposit": "ฝาก",
+          "withdraw": "ถอน"
+        },
+        "dialog": {
+          "titleCreate": "เพิ่มธุรกรรม",
+          "titleEdit": "แก้ไขธุรกรรม",
+          "description": "บันทึกการฝากหรือถอนสำหรับพอร์ตโฟลิโอแมนนวลนี้",
+          "type": "ประเภท",
+          "deposit": "ฝาก",
+          "withdraw": "ถอน",
+          "amount": "จำนวนเงิน",
+          "amountPlaceholder": "เช่น 100.00",
+          "occurredAt": "วันที่และเวลา",
+          "title": "หัวข้อ",
+          "titlePlaceholder": "ชื่อธุรกรรม (ไม่บังคับ)",
+          "note": "บันทึก",
+          "notePlaceholder": "บันทึกเพิ่มเติม (ไม่บังคับ)",
+          "cancel": "ยกเลิก",
+          "save": "บันทึกธุรกรรม"
+        }
+      },
+      "actions": {
+        "cancel": "ยกเลิก",
+      "create": "สร้างพอร์ตโฟลิโอ",
+      "creating": "กำลังสร้าง..."
     },
+    "messages": {
+      "nameRequired": "กรุณากรอกชื่อพอร์ตโฟลิโอ",
+      "invalidAmount": "กรุณากรอกจำนวนเงินที่มากกว่า 0",
+      "invalidDate": "กรุณาเลือกวันและเวลาที่ถูกต้อง",
+      "createSuccess": "สร้างพอร์ตโฟลิโอเรียบร้อยแล้ว",
+      "createError": "ไม่สามารถสร้างพอร์ตโฟลิโอได้",
+      "transactionCreateSuccess": "บันทึกธุรกรรมเรียบร้อยแล้ว",
+      "transactionCreateError": "ไม่สามารถบันทึกธุรกรรมได้",
+      "transactionUpdateSuccess": "อัปเดตธุรกรรมเรียบร้อยแล้ว",
+      "transactionUpdateError": "ไม่สามารถอัปเดตธุรกรรมได้",
+      "transactionDeleteSuccess": "ลบธุรกรรมเรียบร้อยแล้ว",
+      "transactionDeleteError": "ไม่สามารถลบธุรกรรมได้"
+    },
+    "navigation": {
+      "back": "กลับไปยังพอร์ตโฟลิโอ"
+    }
+  },
     "manage": {
       "title": "จัดการพอร์ตโฟลิโอ",
       "subtitle": "ดูและจัดการพอร์ตโฟลิโอการเทรดทั้งหมดของคุณ",
@@ -336,6 +388,41 @@
       "noPortfolios": "ยังไม่มีพอร์ตโฟลิโอ",
       "noPortfoliosDescription": "สร้างพอร์ตโฟลิโอแรกของคุณเพื่อเริ่มติดตามการเทรด",
       "createFirstPortfolio": "สร้างพอร์ตโฟลิโอแรกของคุณ"
+    },
+    "transactionsPanel": {
+      "title": "ธุรกรรมของพอร์ตโฟลิโอ",
+      "subtitle": "ตรวจสอบรายการฝากและถอนสำหรับ {name}",
+      "subtitleDefault": "ตรวจสอบรายการฝากและถอนของพอร์ตโฟลิโอที่ใช้งานอยู่",
+      "balanceLabel": "ยอดปัจจุบัน",
+      "loadError": "ไม่สามารถโหลดธุรกรรมได้ กรุณาลองใหม่อีกครั้ง",
+      "selectPortfolio": "เลือกพอร์ตโฟลิโอเพื่อดูธุรกรรม",
+      "loading": "กำลังโหลดธุรกรรม...",
+      "notesColumn": "บันทึก",
+      "saving": "กำลังบันทึก...",
+      "manageButton": "จัดการธุรกรรม"
+    },
+    "transactionsManager": {
+      "title": "จัดการธุรกรรม",
+      "subtitle": "รายการฝากและถอนสำหรับ {name}",
+      "emptyTitle": "ยังไม่มีธุรกรรม",
+      "emptyDescription": "เพิ่มรายการฝากหรือถอนเพื่อรักษาความถูกต้องของยอดคงเหลือ",
+      "addButton": "เพิ่มธุรกรรม",
+      "editButton": "แก้ไข",
+      "deleteButton": "ลบ",
+      "deleteConfirm": "ต้องการลบธุรกรรมนี้หรือไม่? ระบบจะปรับยอดอัตโนมัติ",
+      "back": "กลับไปยังพอร์ตโฟลิโอ",
+      "updating": "กำลังอัปเดต...",
+      "table": {
+        "index": "#",
+        "type": "ประเภท",
+        "amount": "จำนวนเงิน",
+        "date": "วันที่",
+        "title": "หัวข้อ",
+        "note": "บันทึก",
+        "actions": "การดำเนินการ",
+        "deposit": "ฝาก",
+        "withdraw": "ถอน"
+      }
     },
     "accountTypes": {
       "FTMO": "FTMO Challenge",

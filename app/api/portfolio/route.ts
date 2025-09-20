@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { portfolios } from '@/lib/db/schema';
+import { portfolios, portfolioTransactions } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
 // GET - List all user portfolios
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { name, description, accountType, balance, currency } = body;
+    const { name, description, accountType, currency, color, transactions } = body;
 
     // Validate required fields
     if (!name || !name.trim()) {
@@ -51,37 +51,99 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Invalid account type' }, { status: 400 });
     }
 
-    if (!balance || isNaN(parseFloat(balance)) || parseFloat(balance) < 0) {
-      return Response.json({ error: 'Invalid balance amount' }, { status: 400 });
-    }
-
     if (!currency || !currency.trim()) {
       return Response.json({ error: 'Currency is required' }, { status: 400 });
     }
 
+    const parsedColor = typeof color === 'string' && color.trim().length > 0 ? color.trim() : 'blue';
+
+    const rawTransactions = Array.isArray(transactions) ? transactions : [];
+    const sanitizedTransactions = rawTransactions
+      .map((transaction) => {
+        const type = transaction?.type === 'WITHDRAW' ? 'WITHDRAW' : 'DEPOSIT';
+        const amount = typeof transaction?.amount === 'number' ? transaction.amount : parseFloat(transaction?.amount ?? '0');
+        const occurredAt = new Date(transaction?.occurredAt ?? transaction?.date ?? Date.now());
+        const title = typeof transaction?.title === 'string' ? transaction.title.trim() : null;
+        const note = typeof transaction?.note === 'string' ? transaction.note.trim() : null;
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          return null;
+        }
+
+        if (Number.isNaN(occurredAt.getTime())) {
+          return null;
+        }
+
+        return {
+          type,
+          amount: amount,
+          occurredAt,
+          title: title && title.length > 0 ? title : null,
+          note: note && note.length > 0 ? note : null,
+        };
+      })
+      .filter((transaction): transaction is {
+        type: 'DEPOSIT' | 'WITHDRAW';
+        amount: number;
+        occurredAt: Date;
+        title: string | null;
+        note: string | null;
+      } => transaction !== null);
+
+    const netDeposit = sanitizedTransactions.reduce((total, transaction) => {
+      return transaction.type === 'WITHDRAW' ? total - transaction.amount : total + transaction.amount;
+    }, 0);
+
     // Create the new portfolio
-    const newPortfolio = await db.insert(portfolios).values({
-      userId: clerkUser.id,
-      name: name.trim(),
-      description: description?.trim() || null,
-      accountType,
-      balance: parseFloat(balance).toFixed(2),
-      currency: currency.toUpperCase(),
-      isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    }).returning();
+    const createdAt = new Date();
+    const [newPortfolio] = await db
+      .insert(portfolios)
+      .values({
+        userId: clerkUser.id,
+        name: name.trim(),
+        description: description?.trim() || null,
+        accountType,
+        balance: netDeposit.toFixed(2),
+        currency: currency.toUpperCase(),
+        color: parsedColor,
+        isActive: true,
+        createdAt,
+        updatedAt: createdAt,
+      })
+      .returning();
+
+    if (!newPortfolio) {
+      throw new Error('Failed to create portfolio');
+    }
+
+    if (sanitizedTransactions.length > 0) {
+      await db.insert(portfolioTransactions).values(
+        sanitizedTransactions.map((transaction) => ({
+          portfolioId: newPortfolio.id,
+          type: transaction.type,
+          amount: transaction.amount.toFixed(2),
+          occurredAt: transaction.occurredAt,
+          title: transaction.title,
+          note: transaction.note,
+          createdAt,
+          updatedAt: createdAt,
+        }))
+      );
+    }
 
     console.log('New portfolio created:', {
       userId: clerkUser.id,
-      portfolioId: newPortfolio[0]?.id,
+      portfolioId: newPortfolio.id,
       name: name.trim(),
     });
 
     return Response.json({
       success: true,
       message: 'Portfolio created successfully',
-      portfolio: newPortfolio[0]
+      portfolio: {
+        ...newPortfolio,
+        balance: newPortfolio.balance,
+      }
     });
 
   } catch (error) {
