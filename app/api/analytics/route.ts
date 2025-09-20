@@ -3,7 +3,10 @@ import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { 
   trades, 
-  portfolios
+  portfolios,
+  playbooks,
+  tradePlaybooks,
+  tradePsychology
 } from '@/lib/db/schema';
 import { eq, and, gte, sql, desc, count, sum, avg } from 'drizzle-orm';
 
@@ -293,6 +296,225 @@ export async function GET(request: NextRequest) {
       ? Math.round((winLossData.wins * 100) / (winLossData.wins + winLossData.losses))
       : 0;
 
+    // 8. Playbook Performance Analysis (Fixed)
+    const playbookPerformance = await db
+      .select({
+        playbookId: tradePlaybooks.playbookId,
+        playbookName: playbooks.name,
+        totalTrades: count(),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `,
+        complianceRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN ${tradePlaybooks.overallCompliance} = true THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `,
+        wins: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END)`,
+        losses: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN 1 END)`,
+        breakeven: sql<number>`COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) = 0 THEN 1 END)`
+      })
+      .from(tradePlaybooks)
+      .leftJoin(trades, eq(tradePlaybooks.tradeId, trades.id))
+      .leftJoin(playbooks, eq(tradePlaybooks.playbookId, playbooks.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`
+      ))
+      .groupBy(tradePlaybooks.playbookId, playbooks.name)
+      .orderBy(desc(sql`sum(CAST(${trades.realizedPnl} AS DECIMAL))`));
+
+    // 9. Playbook Compliance Analysis (Fixed)
+    const playbookComplianceData = await db
+      .select({
+        totalTradesWithPlaybooks: count(),
+        compliantTrades: sql<number>`COUNT(CASE WHEN ${tradePlaybooks.overallCompliance} = true THEN 1 END)`,
+        nonCompliantTrades: sql<number>`COUNT(CASE WHEN ${tradePlaybooks.overallCompliance} = false THEN 1 END)`,
+        avgCompliantPnl: sql<number>`AVG(CASE WHEN ${tradePlaybooks.overallCompliance} = true THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`,
+        avgNonCompliantPnl: sql<number>`AVG(CASE WHEN ${tradePlaybooks.overallCompliance} = false THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`
+      })
+      .from(tradePlaybooks)
+      .leftJoin(trades, eq(tradePlaybooks.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`
+      ))
+      .then(rows => rows[0]);
+
+    // 10. Most Used Playbooks
+    const mostUsedPlaybooks = await db
+      .select({
+        playbookId: playbooks.id,
+        playbookName: playbooks.name,
+        usageCount: count(tradePlaybooks.id),
+        successRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `,
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`)
+      })
+      .from(playbooks)
+      .leftJoin(tradePlaybooks, eq(playbooks.id, tradePlaybooks.playbookId))
+      .leftJoin(trades, eq(tradePlaybooks.tradeId, trades.id))
+      .where(and(eq(playbooks.userId, clerkUser.id), dateCondition))
+      .groupBy(playbooks.id, playbooks.name)
+      .orderBy(desc(sql`count(${tradePlaybooks.id})`));
+
+    // Calculate overall compliance rate
+    const overallComplianceRate = playbookComplianceData?.totalTradesWithPlaybooks && playbookComplianceData.totalTradesWithPlaybooks > 0
+      ? Math.round((Number(playbookComplianceData.compliantTrades) * 100) / Number(playbookComplianceData.totalTradesWithPlaybooks))
+      : 0;
+
+    // 11. Emotional Analysis - Emotion Before Trading
+    const emotionAnalysis = await db
+      .select({
+        emotionBefore: tradePsychology.emotionBefore,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`,
+        sql`${tradePsychology.emotionBefore} IS NOT NULL`
+      ))
+      .groupBy(tradePsychology.emotionBefore)
+      .orderBy(desc(sql`count(*)`));
+
+    // 12. Emotion After Trading Analysis
+    const emotionAfterAnalysis = await db
+      .select({
+        emotionAfter: tradePsychology.emotionAfter,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`,
+        sql`${tradePsychology.emotionAfter} IS NOT NULL`
+      ))
+      .groupBy(tradePsychology.emotionAfter)
+      .orderBy(desc(sql`count(*)`));
+
+    // 13. Confidence Level Analysis
+    const confidenceLevelAnalysis = await db
+      .select({
+        confidenceLevel: tradePsychology.confidenceLevel,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`,
+        sql`${tradePsychology.confidenceLevel} IS NOT NULL`
+      ))
+      .groupBy(tradePsychology.confidenceLevel)
+      .orderBy(tradePsychology.confidenceLevel);
+
+    // 14. Market Condition Analysis
+    const marketConditionAnalysis = await db
+      .select({
+        marketCondition: tradePsychology.marketCondition,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`,
+        sql`${tradePsychology.marketCondition} IS NOT NULL`
+      ))
+      .groupBy(tradePsychology.marketCondition)
+      .orderBy(desc(sql`sum(CAST(${trades.realizedPnl} AS DECIMAL))`));
+
+    // 15. Planned vs Unplanned Trades Analysis
+    const planningAnalysis = await db
+      .select({
+        wasPlanned: tradePsychology.wasPlanned,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`
+      ))
+      .groupBy(tradePsychology.wasPlanned)
+      .orderBy(desc(sql`sum(CAST(${trades.realizedPnl} AS DECIMAL))`));
+
+    // 16. Rule Following Analysis
+    const ruleFollowingAnalysis = await db
+      .select({
+        followedRules: tradePsychology.followedRules,
+        count: count(),
+        avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        winRate: sql<number>`
+          ROUND(
+            (COUNT(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN 1 END) * 100.0) / 
+            NULLIF(COUNT(*), 0), 2
+          )
+        `
+      })
+      .from(tradePsychology)
+      .leftJoin(trades, eq(tradePsychology.tradeId, trades.id))
+      .where(and(
+        eq(trades.portfolioId, portfolioId),
+        startDate ? gte(trades.createdAt, startDate) : sql`TRUE`
+      ))
+      .groupBy(tradePsychology.followedRules)
+      .orderBy(desc(sql`sum(CAST(${trades.realizedPnl} AS DECIMAL))`));
+
     // Compile analytics data
     const analyticsData = {
       success: true,
@@ -360,6 +582,77 @@ export async function GET(request: NextRequest) {
         wins: Number(winLossData.wins),
         losses: Number(winLossData.losses),
         breakeven: Number(winLossData.breakeven)
+      },
+      playbookPerformance: playbookPerformance.map(p => ({
+        playbookId: p.playbookId,
+        playbookName: p.playbookName || 'Unknown Playbook',
+        totalTrades: Number(p.totalTrades),
+        totalPnl: Number(p.totalPnl) || 0,
+        avgPnl: Number(p.avgPnl) || 0,
+        winRate: Number(p.winRate) || 0,
+        complianceRate: Number(p.complianceRate) || 0,
+        wins: Number(p.wins),
+        losses: Number(p.losses),
+        breakeven: Number(p.breakeven)
+      })),
+      playbookCompliance: {
+        totalTradesWithPlaybooks: Number(playbookComplianceData?.totalTradesWithPlaybooks) || 0,
+        compliantTrades: Number(playbookComplianceData?.compliantTrades) || 0,
+        nonCompliantTrades: Number(playbookComplianceData?.nonCompliantTrades) || 0,
+        overallComplianceRate,
+        avgCompliantPnl: Number(playbookComplianceData?.avgCompliantPnl) || 0,
+        avgNonCompliantPnl: Number(playbookComplianceData?.avgNonCompliantPnl) || 0
+      },
+      mostUsedPlaybooks: mostUsedPlaybooks.map(p => ({
+        playbookId: p.playbookId,
+        playbookName: p.playbookName || 'Unknown Playbook',
+        usageCount: Number(p.usageCount),
+        successRate: Number(p.successRate) || 0,
+        avgPnl: Number(p.avgPnl) || 0
+      })),
+      emotionalAnalysis: {
+        emotionsBefore: emotionAnalysis.map(e => ({
+          emotion: e.emotionBefore || 'Unknown',
+          count: Number(e.count),
+          avgPnl: Number(e.avgPnl) || 0,
+          totalPnl: Number(e.totalPnl) || 0,
+          winRate: Number(e.winRate) || 0
+        })),
+        emotionsAfter: emotionAfterAnalysis.map(e => ({
+          emotion: e.emotionAfter || 'Unknown',
+          count: Number(e.count),
+          avgPnl: Number(e.avgPnl) || 0,
+          totalPnl: Number(e.totalPnl) || 0,
+          winRate: Number(e.winRate) || 0
+        })),
+        confidenceLevels: confidenceLevelAnalysis.map(c => ({
+          level: Number(c.confidenceLevel) || 0,
+          count: Number(c.count),
+          avgPnl: Number(c.avgPnl) || 0,
+          totalPnl: Number(c.totalPnl) || 0,
+          winRate: Number(c.winRate) || 0
+        })),
+        marketConditions: marketConditionAnalysis.map(m => ({
+          condition: m.marketCondition || 'Unknown',
+          count: Number(m.count),
+          avgPnl: Number(m.avgPnl) || 0,
+          totalPnl: Number(m.totalPnl) || 0,
+          winRate: Number(m.winRate) || 0
+        })),
+        planningAnalysis: planningAnalysis.map(p => ({
+          wasPlanned: Boolean(p.wasPlanned),
+          count: Number(p.count),
+          avgPnl: Number(p.avgPnl) || 0,
+          totalPnl: Number(p.totalPnl) || 0,
+          winRate: Number(p.winRate) || 0
+        })),
+        ruleFollowing: ruleFollowingAnalysis.map(r => ({
+          followedRules: Boolean(r.followedRules),
+          count: Number(r.count),
+          avgPnl: Number(r.avgPnl) || 0,
+          totalPnl: Number(r.totalPnl) || 0,
+          winRate: Number(r.winRate) || 0
+        }))
       }
     };
 

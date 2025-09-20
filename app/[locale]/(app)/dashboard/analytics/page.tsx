@@ -45,7 +45,15 @@ import {
   Clock,
   Award,
   Star,
-  Percent
+  Percent,
+  BookOpen,
+  CheckCircle,
+  Users,
+  Heart,
+  Brain,
+  TrendingUp as TrendUp,
+  Smile,
+  Meh
 } from 'lucide-react';
 
 // Types
@@ -111,6 +119,77 @@ interface AnalyticsData {
     wins: number;
     losses: number;
     breakeven: number;
+  };
+  playbookPerformance: Array<{
+    playbookId: string;
+    playbookName: string;
+    totalTrades: number;
+    totalPnl: number;
+    avgPnl: number;
+    winRate: number;
+    complianceRate: number;
+    wins: number;
+    losses: number;
+    breakeven: number;
+  }>;
+  playbookCompliance: {
+    totalTradesWithPlaybooks: number;
+    compliantTrades: number;
+    nonCompliantTrades: number;
+    overallComplianceRate: number;
+    avgCompliantPnl: number;
+    avgNonCompliantPnl: number;
+  };
+  mostUsedPlaybooks: Array<{
+    playbookId: string;
+    playbookName: string;
+    usageCount: number;
+    successRate: number;
+    avgPnl: number;
+  }>;
+  emotionalAnalysis: {
+    emotionsBefore: Array<{
+      emotion: string;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
+    emotionsAfter: Array<{
+      emotion: string;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
+    confidenceLevels: Array<{
+      level: number;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
+    marketConditions: Array<{
+      condition: string;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
+    planningAnalysis: Array<{
+      wasPlanned: boolean;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
+    ruleFollowing: Array<{
+      followedRules: boolean;
+      count: number;
+      avgPnl: number;
+      totalPnl: number;
+      winRate: number;
+    }>;
   };
 }
 
@@ -232,6 +311,24 @@ const AnalyticsPage = () => {
     const symbolPerformance = analyticsData.symbolPerformance || [];
     const tradeTypePerformance = analyticsData.tradeTypePerformance || [];
     const statusDistribution = analyticsData.statusDistribution || [];
+    const playbookPerformance = analyticsData.playbookPerformance || [];
+    const playbookCompliance = analyticsData.playbookCompliance || {
+      totalTradesWithPlaybooks: 0,
+      compliantTrades: 0,
+      nonCompliantTrades: 0,
+      overallComplianceRate: 0,
+      avgCompliantPnl: 0,
+      avgNonCompliantPnl: 0
+    };
+    const mostUsedPlaybooks = analyticsData.mostUsedPlaybooks || [];
+    const emotionalAnalysis = analyticsData.emotionalAnalysis || {
+      emotionsBefore: [],
+      emotionsAfter: [],
+      confidenceLevels: [],
+      marketConditions: [],
+      planningAnalysis: [],
+      ruleFollowing: []
+    };
 
     // Safe calculations with default values
     const totalPnl = safeNumber(overview.totalPnl);
@@ -331,6 +428,40 @@ const AnalyticsPage = () => {
     // Monthly consistency score
     const monthlyConsistency = monthlyChart.length > 0 ? 
       monthlyChart.filter(m => m.totalPnl > 0).length / monthlyChart.length * 100 : 0;
+    
+    // Process playbook performance data
+    const safePlaybookPerformance = playbookPerformance.map(p => ({
+      playbookId: p.playbookId,
+      playbookName: p.playbookName || 'Unknown Playbook',
+      totalTrades: safeNumber(p.totalTrades),
+      totalPnl: safeNumber(p.totalPnl),
+      avgPnl: safeNumber(p.avgPnl),
+      winRate: safeNumber(p.winRate),
+      complianceRate: safeNumber(p.complianceRate),
+      wins: safeNumber(p.wins),
+      losses: safeNumber(p.losses),
+      breakeven: safeNumber(p.breakeven)
+    })).sort((a, b) => b.totalPnl - a.totalPnl);
+    
+    // Compliance vs Non-Compliance chart data
+    const complianceChart = [
+      {
+        name: 'Rule Compliant',
+        value: playbookCompliance.compliantTrades,
+        avgPnl: playbookCompliance.avgCompliantPnl,
+        color: '#10b981'
+      },
+      {
+        name: 'Non-Compliant',
+        value: playbookCompliance.nonCompliantTrades,
+        avgPnl: playbookCompliance.avgNonCompliantPnl,
+        color: '#ef4444'
+      }
+    ].filter(item => item.value > 0);
+    
+    // Best and worst performing playbooks
+    const bestPlaybook = safePlaybookPerformance[0] || null;
+    const worstPlaybook = safePlaybookPerformance[safePlaybookPerformance.length - 1] || null;
 
     return {
       overview: {
@@ -369,6 +500,66 @@ const AnalyticsPage = () => {
           status: s.status || 'Unknown',
           count: safeNumber(s.count),
           totalPnl: safeNumber(s.totalPnl)
+        })),
+        complianceChart
+      },
+      playbooks: {
+        performance: safePlaybookPerformance,
+        compliance: playbookCompliance,
+        mostUsed: mostUsedPlaybooks.map(p => ({
+          playbookId: p.playbookId,
+          playbookName: p.playbookName || 'Unknown Playbook',
+          usageCount: safeNumber(p.usageCount),
+          successRate: safeNumber(p.successRate),
+          avgPnl: safeNumber(p.avgPnl)
+        })),
+        bestPlaybook,
+        worstPlaybook
+      },
+      emotional: {
+        emotionsBefore: emotionalAnalysis.emotionsBefore.map(e => ({
+          emotion: e.emotion,
+          count: safeNumber(e.count),
+          avgPnl: safeNumber(e.avgPnl),
+          totalPnl: safeNumber(e.totalPnl),
+          winRate: safeNumber(e.winRate)
+        })),
+        emotionsAfter: emotionalAnalysis.emotionsAfter.map(e => ({
+          emotion: e.emotion,
+          count: safeNumber(e.count),
+          avgPnl: safeNumber(e.avgPnl),
+          totalPnl: safeNumber(e.totalPnl),
+          winRate: safeNumber(e.winRate)
+        })),
+        confidenceLevels: emotionalAnalysis.confidenceLevels.map(c => ({
+          level: safeNumber(c.level),
+          count: safeNumber(c.count),
+          avgPnl: safeNumber(c.avgPnl),
+          totalPnl: safeNumber(c.totalPnl),
+          winRate: safeNumber(c.winRate)
+        })),
+        marketConditions: emotionalAnalysis.marketConditions.map(m => ({
+          condition: m.condition,
+          count: safeNumber(m.count),
+          avgPnl: safeNumber(m.avgPnl),
+          totalPnl: safeNumber(m.totalPnl),
+          winRate: safeNumber(m.winRate)
+        })),
+        planningAnalysis: emotionalAnalysis.planningAnalysis.map(p => ({
+          wasPlanned: p.wasPlanned,
+          label: p.wasPlanned ? 'Planned' : 'Unplanned',
+          count: safeNumber(p.count),
+          avgPnl: safeNumber(p.avgPnl),
+          totalPnl: safeNumber(p.totalPnl),
+          winRate: safeNumber(p.winRate)
+        })),
+        ruleFollowing: emotionalAnalysis.ruleFollowing.map(r => ({
+          followedRules: r.followedRules,
+          label: r.followedRules ? 'Followed Rules' : 'Broke Rules',
+          count: safeNumber(r.count),
+          avgPnl: safeNumber(r.avgPnl),
+          totalPnl: safeNumber(r.totalPnl),
+          winRate: safeNumber(r.winRate)
         }))
       },
       insights: {
@@ -871,6 +1062,553 @@ const AnalyticsPage = () => {
               </CardContent>
             </Card>
           </div>
+
+          {/* Playbook Analytics Section */}
+          {analyticsMetrics.playbooks.performance.length > 0 && (
+            <>
+              <div className="border-t pt-8">
+                <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2 mb-6">
+                  <BookOpen className="h-6 w-6" />
+                  Playbook Performance Analysis
+                </h2>
+              </div>
+
+              {/* Playbook Performance Overview */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900 dark:to-indigo-800 border-blue-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
+                      <BookOpen className="h-5 w-5" />
+                      Active Playbooks
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
+                      {analyticsMetrics.playbooks.performance.length}
+                    </div>
+                    <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                      Used in trading
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900 dark:to-emerald-800 border-green-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-200">
+                      <CheckCircle className="h-5 w-5" />
+                      Compliance Rate
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-green-600 dark:text-green-400">
+                      {analyticsMetrics.playbooks.compliance.overallComplianceRate.toFixed(1)}%
+                    </div>
+                    <div className="mt-2">
+                      <Progress value={analyticsMetrics.playbooks.compliance.overallComplianceRate} className="h-2" />
+                    </div>
+                    <p className="text-xs text-green-700 dark:text-green-300 mt-1">
+                      {formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades)} / {formatNumber(analyticsMetrics.playbooks.compliance.totalTradesWithPlaybooks)} trades
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-900 dark:to-violet-800 border-purple-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-purple-800 dark:text-purple-200">
+                      <Star className="h-5 w-5" />
+                      Best Playbook
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold text-purple-600 dark:text-purple-400 mb-1">
+                      {analyticsMetrics.playbooks.bestPlaybook?.playbookName || 'No data'}
+                    </div>
+                    <div className={`text-xl font-bold ${getTrendColor(analyticsMetrics.playbooks.bestPlaybook?.totalPnl || 0)}`}>
+                      {analyticsMetrics.playbooks.bestPlaybook ? formatCurrency(analyticsMetrics.playbooks.bestPlaybook.totalPnl) : 'N/A'}
+                    </div>
+                    <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
+                      {analyticsMetrics.playbooks.bestPlaybook ? formatWinRate(analyticsMetrics.playbooks.bestPlaybook.winRate) : '0%'} win rate
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-900 dark:to-amber-800 border-orange-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-orange-800 dark:text-orange-200">
+                      <Users className="h-5 w-5" />
+                      Most Used
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold text-orange-600 dark:text-orange-400 mb-1">
+                      {analyticsMetrics.playbooks.mostUsed[0]?.playbookName || 'No data'}
+                    </div>
+                    <div className="text-xl font-bold text-orange-600">
+                      {analyticsMetrics.playbooks.mostUsed[0] ? formatNumber(analyticsMetrics.playbooks.mostUsed[0].usageCount) : 0} trades
+                    </div>
+                    <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">
+                      {analyticsMetrics.playbooks.mostUsed[0] ? formatWinRate(analyticsMetrics.playbooks.mostUsed[0].successRate) : '0%'} success
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Compliance Analysis & Top Performing Playbooks */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5" />
+                      Rule Compliance Analysis
+                    </CardTitle>
+                    <CardDescription>Impact of following vs not following trading rules</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="text-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                          <div className="text-2xl font-bold text-green-600">
+                            {formatCurrency(analyticsMetrics.playbooks.compliance.avgCompliantPnl)}
+                          </div>
+                          <div className="text-sm text-green-700 dark:text-green-400">Avg P&L (Compliant)</div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades)} trades
+                          </div>
+                        </div>
+                        <div className="text-center p-4 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                          <div className="text-2xl font-bold text-red-600">
+                            {formatCurrency(analyticsMetrics.playbooks.compliance.avgNonCompliantPnl)}
+                          </div>
+                          <div className="text-sm text-red-700 dark:text-red-400">Avg P&L (Non-Compliant)</div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            {formatNumber(analyticsMetrics.playbooks.compliance.nonCompliantTrades)} trades
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <ResponsiveContainer width="100%" height={200}>
+                        <PieChart>
+                          <Pie
+                            dataKey="value"
+                            data={analyticsMetrics.charts.complianceChart}
+                            cx="50%"
+                            cy="50%"
+                            outerRadius={60}
+                            innerRadius={30}
+                            label={({ name, percent }) => `${name}: ${(Number(percent) * 100).toFixed(1)}%`}
+                          >
+                            {analyticsMetrics.charts.complianceChart.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => [formatNumber(value), 'Trades']} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5" />
+                      Playbook Performance Ranking
+                    </CardTitle>
+                    <CardDescription>Top performing playbooks by total P&L</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={analyticsMetrics.playbooks.performance.slice(0, 8)}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                        <XAxis dataKey="playbookName" stroke="#666" fontSize={11} angle={-45} textAnchor="end" height={80} />
+                        <YAxis stroke="#666" fontSize={12} />
+                        <Tooltip 
+                          formatter={(value) => [formatCurrency(value), 'Total P&L']}
+                          labelFormatter={(label) => `Playbook: ${label}`}
+                        />
+                        <Bar dataKey="totalPnl" fill="#8b5cf6" />
+                        <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Detailed Playbook Performance Table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <BookOpen className="h-5 w-5" />
+                    Detailed Playbook Performance
+                  </CardTitle>
+                  <CardDescription>Comprehensive analysis of all your trading playbooks</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {analyticsMetrics.playbooks.performance.map((playbook, index) => (
+                      <div 
+                        key={playbook.playbookId} 
+                        className="flex items-center justify-between p-4 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg hover:shadow-md transition-all duration-200 border-l-4"
+                        style={{
+                          borderLeftColor: playbook.totalPnl >= 0 ? '#10b981' : '#ef4444'
+                        }}
+                      >
+                        <div className="flex items-center space-x-4">
+                          <div className={`flex items-center justify-center w-12 h-12 rounded-full font-bold text-white ${
+                            index === 0 ? 'bg-gradient-to-r from-yellow-400 to-yellow-600' :
+                            index === 1 ? 'bg-gradient-to-r from-gray-400 to-gray-600' :
+                            index === 2 ? 'bg-gradient-to-r from-orange-400 to-orange-600' :
+                            'bg-gradient-to-r from-blue-400 to-blue-600'
+                          }`}>
+                            {index < 3 ? ['🏆', '🥈', '🥉'][index] : `#${index + 1}`}
+                          </div>
+                          <div>
+                            <div className="font-bold text-lg text-gray-900 dark:text-white">{playbook.playbookName}</div>
+                            <div className="text-sm text-gray-600 dark:text-gray-400 space-x-4">
+                              <span>{formatNumber(playbook.totalTrades)} trades</span>
+                              <span>•</span>
+                              <span>{formatWinRate(playbook.winRate)} win rate</span>
+                              <span>•</span>
+                              <span className={playbook.complianceRate >= 80 ? 'text-green-600' : playbook.complianceRate >= 60 ? 'text-yellow-600' : 'text-red-600'}>
+                                {formatWinRate(playbook.complianceRate)} compliance
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className={`text-xl font-bold ${
+                            playbook.totalPnl >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            {formatCurrency(playbook.totalPnl)}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            Avg: {formatCurrency(playbook.avgPnl)}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            {formatNumber(playbook.wins)}W / {formatNumber(playbook.losses)}L / {formatNumber(playbook.breakeven)}BE
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+
+          {/* Emotional Analysis Section */}
+          {analyticsMetrics.emotional.emotionsBefore.length > 0 && (
+            <>
+              <div className="border-t pt-8">
+                <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2 mb-6">
+                  <Brain className="h-6 w-6" />
+                  Trading Psychology & Emotional Analysis
+                </h2>
+              </div>
+
+              {/* Emotional Overview Cards */}
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card className="bg-gradient-to-br from-pink-50 to-rose-100 dark:from-pink-900 dark:to-rose-800 border-pink-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-pink-800 dark:text-pink-200">
+                      <Heart className="h-5 w-5" />
+                      Most Common Emotion
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold text-pink-600 dark:text-pink-400 mb-1">
+                      {analyticsMetrics.emotional.emotionsBefore[0]?.emotion || 'No data'}
+                    </div>
+                    <div className="text-xl font-bold text-pink-600">
+                      {analyticsMetrics.emotional.emotionsBefore[0] ? formatNumber(analyticsMetrics.emotional.emotionsBefore[0].count) : 0} trades
+                    </div>
+                    <p className="text-xs text-pink-700 dark:text-pink-300 mt-1">
+                      Avg P&L: {analyticsMetrics.emotional.emotionsBefore[0] ? formatCurrency(analyticsMetrics.emotional.emotionsBefore[0].avgPnl) : '$0'}
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900 dark:to-emerald-800 border-green-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-200">
+                      <CheckCircle className="h-5 w-5" />
+                      Planned vs Impulse
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {analyticsMetrics.emotional.planningAnalysis.map((analysis, index) => (
+                        <div key={index} className="flex justify-between items-center">
+                          <span className="text-sm">{analysis.label}:</span>
+                          <div className="text-right">
+                            <div className={`font-semibold ${getTrendColor(analysis.avgPnl)}`}>
+                              {formatCurrency(analysis.avgPnl)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {formatNumber(analysis.count)} trades
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-900 dark:to-indigo-800 border-blue-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
+                      <Shield className="h-5 w-5" />
+                      Rule Discipline
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {analyticsMetrics.emotional.ruleFollowing.map((rule, index) => (
+                        <div key={index} className="flex justify-between items-center">
+                          <span className="text-sm">{rule.label}:</span>
+                          <div className="text-right">
+                            <div className={`font-semibold ${getTrendColor(rule.avgPnl)}`}>
+                              {formatCurrency(rule.avgPnl)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {formatNumber(rule.count)} trades
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-900 dark:to-violet-800 border-purple-200">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-purple-800 dark:text-purple-200">
+                      <TrendUp className="h-5 w-5" />
+                      Best Market Condition
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-lg font-bold text-purple-600 dark:text-purple-400 mb-1">
+                      {analyticsMetrics.emotional.marketConditions[0]?.condition || 'No data'}
+                    </div>
+                    <div className={`text-xl font-bold ${getTrendColor(analyticsMetrics.emotional.marketConditions[0]?.totalPnl || 0)}`}>
+                      {analyticsMetrics.emotional.marketConditions[0] ? formatCurrency(analyticsMetrics.emotional.marketConditions[0].totalPnl) : '$0'}
+                    </div>
+                    <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
+                      {analyticsMetrics.emotional.marketConditions[0] ? formatNumber(analyticsMetrics.emotional.marketConditions[0].count) : 0} trades
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Emotional Analysis Charts */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Smile className="h-5 w-5" />
+                      Emotions Before Trading
+                    </CardTitle>
+                    <CardDescription>How your pre-trade emotions affect performance</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <BarChart data={analyticsMetrics.emotional.emotionsBefore.slice(0, 8)}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                        <XAxis dataKey="emotion" stroke="#666" fontSize={11} angle={-45} textAnchor="end" height={80} />
+                        <YAxis stroke="#666" fontSize={12} />
+                        <Tooltip 
+                          formatter={(value, name) => {
+                            if (name === 'Avg P&L') return [formatCurrency(value), name];
+                            if (name === 'Win Rate') return [formatWinRate(value), name];
+                            return [formatNumber(value), name];
+                          }}
+                        />
+                        <Legend />
+                        <Bar dataKey="avgPnl" fill="#8b5cf6" name="Avg P&L" />
+                        <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Brain className="h-5 w-5" />
+                      Confidence Level Analysis
+                    </CardTitle>
+                    <CardDescription>Performance correlation with confidence levels (1-10)</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ResponsiveContainer width="100%" height={300}>
+                      <ComposedChart data={analyticsMetrics.emotional.confidenceLevels}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                        <XAxis dataKey="level" stroke="#666" />
+                        <YAxis yAxisId="left" stroke="#666" />
+                        <YAxis yAxisId="right" orientation="right" stroke="#666" />
+                        <Tooltip 
+                          formatter={(value, name) => {
+                            if (name === 'Avg P&L') return [formatCurrency(value), name];
+                            if (name === 'Win Rate') return [formatWinRate(value), name];
+                            return [formatNumber(value), name];
+                          }}
+                        />
+                        <Legend />
+                        <Bar yAxisId="left" dataKey="avgPnl" fill="#10b981" name="Avg P&L" />
+                        <Line yAxisId="right" type="monotone" dataKey="winRate" stroke="#3b82f6" strokeWidth={3} name="Win Rate" />
+                        <ReferenceLine yAxisId="left" y={0} stroke="#ef4444" strokeDasharray="2 2" />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Market Conditions & Detailed Emotional Breakdown */}
+              <div className="grid gap-6 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Activity className="h-5 w-5" />
+                      Market Conditions Performance
+                    </CardTitle>
+                    <CardDescription>Your performance in different market environments</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {analyticsMetrics.emotional.marketConditions.map((condition, index) => (
+                        <div key={condition.condition} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-3 h-3 rounded-full ${
+                              condition.totalPnl >= 0 ? 'bg-green-500' : 'bg-red-500'
+                            }`}></div>
+                            <div>
+                              <div className="font-semibold capitalize">{condition.condition}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {formatNumber(condition.count)} trades • {formatWinRate(condition.winRate)} win rate
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={`text-lg font-bold ${
+                              condition.totalPnl >= 0 ? 'text-green-600' : 'text-red-600'
+                            }`}>
+                              {formatCurrency(condition.totalPnl)}
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              Avg: {formatCurrency(condition.avgPnl)}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Meh className="h-5 w-5" />
+                      Emotions After Trading
+                    </CardTitle>
+                    <CardDescription>Post-trade emotional states and outcomes</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {analyticsMetrics.emotional.emotionsAfter.slice(0, 6).map((emotion, index) => (
+                        <div key={emotion.emotion} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <div className="flex items-center space-x-3">
+                            <div className={`text-xl ${
+                              emotion.emotion.toLowerCase().includes('happy') || emotion.emotion.toLowerCase().includes('confident') ? '😊' :
+                              emotion.emotion.toLowerCase().includes('sad') || emotion.emotion.toLowerCase().includes('frustrated') ? '😔' :
+                              emotion.emotion.toLowerCase().includes('angry') || emotion.emotion.toLowerCase().includes('mad') ? '😠' :
+                              emotion.emotion.toLowerCase().includes('excited') ? '🤩' :
+                              emotion.emotion.toLowerCase().includes('calm') || emotion.emotion.toLowerCase().includes('relaxed') ? '😌' :
+                              '🤔'
+                            }`}></div>
+                            <div>
+                              <div className="font-semibold capitalize">{emotion.emotion}</div>
+                              <div className="text-sm text-muted-foreground">
+                                {formatNumber(emotion.count)} occurrences
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className={`text-lg font-bold ${getTrendColor(emotion.avgPnl)}`}>
+                              {formatCurrency(emotion.avgPnl)}
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              {formatWinRate(emotion.winRate)} win rate
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Psychology Insights Summary */}
+              <Card className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900 dark:to-purple-900 border-indigo-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="h-6 w-6" />
+                    Trading Psychology Insights
+                  </CardTitle>
+                  <CardDescription>Key behavioral patterns affecting your trading performance</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid md:grid-cols-3 gap-6">
+                    <div className="text-center">
+                      <div className="text-3xl mb-2">🎯</div>
+                      <div className="font-semibold mb-2">Planning Impact</div>
+                      <div className="text-sm text-muted-foreground">
+                        {analyticsMetrics.emotional.planningAnalysis.find(p => p.wasPlanned) && analyticsMetrics.emotional.planningAnalysis.find(p => !p.wasPlanned) ? (
+                          <>
+                            Planned trades perform {' '}
+                            {((analyticsMetrics.emotional.planningAnalysis.find(p => p.wasPlanned)?.avgPnl || 0) - 
+                              (analyticsMetrics.emotional.planningAnalysis.find(p => !p.wasPlanned)?.avgPnl || 0)) >= 0 ? 
+                              'better' : 'worse'} than impulse trades
+                          </>
+                        ) : 'Insufficient data for comparison'}
+                      </div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <div className="text-3xl mb-2">📏</div>
+                      <div className="font-semibold mb-2">Rule Discipline</div>
+                      <div className="text-sm text-muted-foreground">
+                        {analyticsMetrics.emotional.ruleFollowing.find(r => r.followedRules) && analyticsMetrics.emotional.ruleFollowing.find(r => !r.followedRules) ? (
+                          <>
+                            Following rules improves performance by {' '}
+                            {formatCurrency(Math.abs(
+                              (analyticsMetrics.emotional.ruleFollowing.find(r => r.followedRules)?.avgPnl || 0) - 
+                              (analyticsMetrics.emotional.ruleFollowing.find(r => !r.followedRules)?.avgPnl || 0)
+                            ))} per trade
+                          </>
+                        ) : 'Insufficient data for comparison'}
+                      </div>
+                    </div>
+                    
+                    <div className="text-center">
+                      <div className="text-3xl mb-2">💪</div>
+                      <div className="font-semibold mb-2">Optimal Confidence</div>
+                      <div className="text-sm text-muted-foreground">
+                        {analyticsMetrics.emotional.confidenceLevels.length > 0 ? (
+                          <>
+                            Best performance at confidence level {' '}
+                            {analyticsMetrics.emotional.confidenceLevels.reduce((best, current) => 
+                              current.avgPnl > best.avgPnl ? current : best
+                            ).level}/10
+                          </>
+                        ) : 'No confidence data available'}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
 
           {/* Comprehensive Analytics Summary */}
           <Card className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-900 dark:to-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-700">
