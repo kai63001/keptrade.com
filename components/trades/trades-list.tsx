@@ -65,14 +65,23 @@ interface Trade {
     id: string;
     isHit: boolean;
   }>;
+  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
+  netPnl?: number;
 }
 
-type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL' | 'MANUAL';
+type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
 type TradeType = 'ALL' | 'BUY' | 'SELL';
 type SortField = 'openTime' | 'symbol' | 'pnl' | 'quantity';
 type SortOrder = 'asc' | 'desc';
 
 const ITEMS_PER_PAGE = 10;
+
+interface PaginationMeta {
+  page: number;
+  perPage: number;
+  totalPages: number;
+  totalItems: number;
+}
 
 interface TradesListProps {
   onTradeUpdate?: () => void;
@@ -95,6 +104,12 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>('openTime');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    perPage: ITEMS_PER_PAGE,
+    totalPages: 1,
+    totalItems: 0,
+  });
   
   // Modals
   const [selectedTradeId, setSelectedTradeId] = useState<string | null>(null);
@@ -103,7 +118,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const activePortfolio = useActivePortfolio();
 
   // Fetch trades
-  const fetchTrades = useCallback(async () => {
+  const fetchTrades = useCallback(async (pageToFetch: number) => {
     if (!activePortfolio?.id) return;
 
     try {
@@ -111,151 +126,75 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
       setError(null);
 
       const params = new URLSearchParams({
-        portfolioId: activePortfolio.id
+        portfolioId: activePortfolio.id,
+        page: pageToFetch.toString(),
+        perPage: ITEMS_PER_PAGE.toString(),
+        status: statusFilter,
+        type: typeFilter,
+        sortField,
+        sortOrder,
       });
 
+      if (searchQuery) {
+        params.set('search', searchQuery);
+      }
+
       const response = await fetch(`/api/trades?${params.toString()}`);
-      
+
       if (!response.ok) {
         throw new Error(`Failed to fetch trades: ${response.status}`);
       }
 
       const result = await response.json();
-      
+
       if (!result.success) {
         throw new Error(result.error || 'Failed to fetch trades');
       }
 
       setTrades(result.trades || []);
+      if (result.pagination) {
+        setPagination(result.pagination);
+        if (result.pagination.page !== pageToFetch) {
+          setCurrentPage(result.pagination.page);
+        }
+      } else {
+        setPagination(prev => ({ ...prev, page: pageToFetch, totalItems: result.trades?.length ?? 0, totalPages: 1 }));
+        setCurrentPage(pageToFetch);
+      }
     } catch (err) {
       console.error('Error fetching trades:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch trades');
     } finally {
       setLoading(false);
     }
-  }, [activePortfolio?.id]);
+  }, [activePortfolio?.id, statusFilter, typeFilter, searchQuery, sortField, sortOrder]);
 
   // Initial load
   React.useEffect(() => {
-    fetchTrades();
-  }, [fetchTrades]);
+    fetchTrades(currentPage);
+  }, [fetchTrades, currentPage]);
 
-  // Filter and sort trades
-  const filteredTrades = React.useMemo(() => {
-    let filtered = trades;
-
-    // Status filter
-    if (statusFilter !== 'ALL') {
-      filtered = filtered.filter(trade => {
-        switch (statusFilter) {
-          case 'PENDING':
-            return trade.status === 'PENDING';
-          case 'TP':
-            return trade.status === 'COMPLETED';
-          case 'SL':
-            return trade.status === 'CANCELLED';
-          case 'MANUAL':
-            return trade.status === 'PARTIAL';
-          default:
-            return true;
-        }
-      });
-    }
-
-    // Type filter
-    if (typeFilter !== 'ALL') {
-      filtered = filtered.filter(trade => trade.type === typeFilter);
-    }
-
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(trade =>
-        trade.symbol.toLowerCase().includes(query) ||
-        trade.notes?.toLowerCase().includes(query) ||
-        (trade.portfolioName?.toLowerCase().includes(query) ?? false)
-      );
-    }
-
-    // Sort trades
-    filtered = [...filtered].sort((a, b) => {
-      let aVal: string | number, bVal: string | number;
-      
-      switch (sortField) {
-        case 'openTime':
-          aVal = new Date(a.openTime).getTime();
-          bVal = new Date(b.openTime).getTime();
-          break;
-        case 'symbol':
-          aVal = a.symbol;
-          bVal = b.symbol;
-          break;
-        case 'pnl':
-          aVal = parseFloat(a.realizedPnl || a.unrealizedPnl || '0') - parseFloat(a.totalFees || '0');
-          bVal = parseFloat(b.realizedPnl || b.unrealizedPnl || '0') - parseFloat(b.totalFees || '0');
-          break;
-          case 'quantity':
-          aVal = parseFloat(a.initialQuantity);
-          bVal = parseFloat(b.initialQuantity);
-          break;
-        default:
-          return 0;
-      }
-      
-      if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
-      if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
-      return 0;
-    });
-
-    return filtered;
-  }, [trades, statusFilter, typeFilter, searchQuery, sortField, sortOrder]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredTrades.length / ITEMS_PER_PAGE);
-  const paginatedTrades = filteredTrades.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  // Reset page when filters change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [statusFilter, typeFilter, searchQuery, sortField, sortOrder]);
+  }, [activePortfolio?.id]);
 
+  // Filter and sort trades
 
   // Get status badge - Now with intelligent detection of close type
-  const getStatusBadge = (status: string, trade: Trade) => {
-    // Determine actual close type based on data, not just status
-    const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
-    const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
-    
-    if (status === 'COMPLETED' || status === 'PARTIAL') {
-      // Check what type of close actually occurred
-      if (hasManualCloses && !hasHitTakeProfits) {
-        // Only manual closes, no TP hits
-        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
-      } else if (!hasManualCloses && hasHitTakeProfits) {
-        // Only TP hits, no manual closes
-        return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
-      } else if (hasManualCloses && hasHitTakeProfits) {
-        // Both - show as mixed, prioritize manual close
-        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
-      } else if (status === 'PARTIAL') {
-        // PARTIAL without clear close data - assume manual close
-        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
-      }
-    }
-    
-    // Default status display
+  const getStatusBadge = (trade: Trade) => {
+    const status = trade.derivedStatus ?? trade.status;
+
     switch (status) {
       case 'PENDING':
         return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
-      case 'COMPLETED':
+      case 'TP':
         return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
-      case 'CANCELLED':
+      case 'SL':
         return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />SL Hit</Badge>;
-      case 'PARTIAL':
+      case 'MANUAL':
         return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+      case 'BREAKEVEN':
+        return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">≈ Breakeven</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -263,9 +202,9 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
 
   // Get P&L display
   const getPnLDisplay = (trade: Trade) => {
-    const pnl = parseFloat(trade.realizedPnl || trade.unrealizedPnl || '0');
-    const fees = parseFloat(trade.totalFees || '0');
-    const netPnL = pnl - fees;
+    const netPnL = typeof trade.netPnl === 'number'
+      ? trade.netPnl
+      : (parseFloat(trade.realizedPnl || trade.unrealizedPnl || '0') - parseFloat(trade.totalFees || '0'));
     
     if (netPnL === 0) return <span className="text-muted-foreground">$0.00</span>;
     
@@ -290,9 +229,12 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const handleModalClose = () => {
     setSelectedTradeId(null);
     setCloseModalOpen(false);
-    fetchTrades(); // Refresh trades after any changes
+    fetchTrades(currentPage); // Refresh trades after any changes
     onTradeUpdate?.(); // Notify parent component
   };
+
+  const startItem = pagination.totalItems === 0 ? 0 : (currentPage - 1) * pagination.perPage + 1;
+  const endItem = pagination.totalItems === 0 ? 0 : Math.min(currentPage * pagination.perPage, pagination.totalItems);
 
   if (loading) {
     return (
@@ -333,13 +275,19 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                 <Input
                   placeholder="Search trades..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="pl-10 w-[200px]"
                 />
               </div>
               
               {/* Status Filter */}
-              <Select value={statusFilter} onValueChange={(value: TradeStatus) => setStatusFilter(value)}>
+              <Select value={statusFilter} onValueChange={(value: TradeStatus) => {
+                setStatusFilter(value);
+                setCurrentPage(1);
+              }}>
                 <SelectTrigger className="w-[120px]">
                   <Filter className="w-4 h-4 mr-2" />
                   <SelectValue placeholder="Status" />
@@ -350,11 +298,15 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                   <SelectItem value="TP">TP Hit</SelectItem>
                   <SelectItem value="SL">SL Hit</SelectItem>
                   <SelectItem value="MANUAL">Manual Close</SelectItem>
+                  <SelectItem value="BREAKEVEN">Breakeven</SelectItem>
                 </SelectContent>
               </Select>
 
               {/* Type Filter */}
-              <Select value={typeFilter} onValueChange={(value: TradeType) => setTypeFilter(value)}>
+              <Select value={typeFilter} onValueChange={(value: TradeType) => {
+                setTypeFilter(value);
+                setCurrentPage(1);
+              }}>
                 <SelectTrigger className="w-[100px]">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
@@ -370,6 +322,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                 const [field, order] = value.split('-') as [SortField, SortOrder];
                 setSortField(field);
                 setSortOrder(order);
+                setCurrentPage(1);
               }}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Sort" />
@@ -390,13 +343,12 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
         </CardHeader>
 
         <CardContent>
-          {paginatedTrades.length === 0 ? (
+          {trades.length === 0 ? (
             <div className="text-center py-8">
               <p className="text-muted-foreground">
-                {filteredTrades.length === 0 
+                {pagination.totalItems === 0
                   ? (statusFilter === 'ALL' && !searchQuery ? 'No trades found' : 'No trades match your filters')
-                  : 'No trades on this page'
-                }
+                  : 'No trades on this page'}
               </p>
             </div>
           ) : (
@@ -416,7 +368,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paginatedTrades.map((trade) => (
+                  {trades.map((trade) => (
                     <TableRow 
                       key={trade.id} 
                       className="cursor-pointer hover:bg-muted/50"
@@ -434,7 +386,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                       <TableCell>
                         {trade.averageEntryPrice && !isNaN(parseFloat(trade.averageEntryPrice)) ? `$${parseFloat(trade.averageEntryPrice).toFixed(2)}` : 'N/A'}
                       </TableCell>
-                      <TableCell>{getStatusBadge(trade.status, trade)}</TableCell>
+                      <TableCell>{getStatusBadge(trade)}</TableCell>
                       <TableCell>{getPnLDisplay(trade)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
                         {format(new Date(trade.openTime), 'MMM dd, yyyy HH:mm')}
@@ -472,10 +424,10 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
               </Table>
 
               {/* Pagination */}
-              {totalPages > 1 && (
+              {pagination.totalPages > 1 && (
                 <div className="flex items-center justify-between mt-6">
                   <p className="text-sm text-muted-foreground">
-                    Showing {((currentPage - 1) * ITEMS_PER_PAGE) + 1} to {Math.min(currentPage * ITEMS_PER_PAGE, filteredTrades.length)} of {filteredTrades.length} trades
+                    Showing {startItem} to {endItem} of {pagination.totalItems} trades
                   </p>
                   
                   <div className="flex items-center gap-2">
@@ -490,7 +442,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                     </Button>
                     
                     <div className="flex items-center gap-1">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                      {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map(page => (
                         <Button
                           key={page}
                           variant={page === currentPage ? "default" : "outline"}
@@ -506,8 +458,8 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                      disabled={currentPage === totalPages}
+                      onClick={() => setCurrentPage(prev => Math.min(pagination.totalPages, prev + 1))}
+                      disabled={currentPage === pagination.totalPages}
                     >
                       Next
                       <ChevronRight className="w-4 h-4" />

@@ -1,8 +1,9 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
+import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -46,6 +47,27 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const portfolioId = searchParams.get('portfolioId');
+    const pageParam = Number.parseInt(searchParams.get('page') ?? '1', 10);
+    const perPageParam = Number.parseInt(searchParams.get('perPage') ?? '10', 10);
+    const statusFilterParam = (searchParams.get('status') ?? 'ALL').toUpperCase();
+    const typeFilterParam = (searchParams.get('type') ?? 'ALL').toUpperCase();
+    const searchQuery = (searchParams.get('search') ?? '').trim().toLowerCase();
+    const sortFieldParam = (searchParams.get('sortField') ?? 'openTime') as 'openTime' | 'symbol' | 'pnl' | 'quantity';
+    const sortOrderParam = (searchParams.get('sortOrder') ?? 'desc').toLowerCase() as 'asc' | 'desc';
+
+    const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+    const perPage = Number.isFinite(perPageParam) && perPageParam > 0 ? Math.min(perPageParam, 100) : 10;
+
+    const allowedStatusFilters = new Set(['ALL', 'PENDING', 'TP', 'SL', 'MANUAL', 'BREAKEVEN']);
+    const statusFilter = allowedStatusFilters.has(statusFilterParam) ? statusFilterParam : 'ALL';
+
+    const allowedTypeFilters = new Set(['ALL', 'BUY', 'SELL']);
+    const typeFilter = allowedTypeFilters.has(typeFilterParam) ? typeFilterParam : 'ALL';
+
+    const allowedSortFields = new Set(['openTime', 'symbol', 'pnl', 'quantity']);
+    const sortField = allowedSortFields.has(sortFieldParam) ? sortFieldParam : 'openTime';
+
+    const sortOrder = sortOrderParam === 'asc' ? 'asc' : 'desc';
 
     if (!portfolioId) {
       return Response.json({ error: 'Portfolio ID is required' }, { status: 400 });
@@ -62,6 +84,18 @@ export async function GET(request: Request) {
     if (!portfolio) {
       return Response.json({ error: 'Portfolio not found' }, { status: 404 });
     }
+
+    // Fetch user preferences for breakeven configuration
+    const preferences = await db.query.userPreferences.findFirst({
+      where: eq(userPreferences.userId, clerkUser.id),
+      columns: {
+        breakevenType: true,
+        breakevenFrom: true,
+        breakevenTo: true,
+      }
+    });
+
+    const breakevenSettings = normalizeBreakevenSettings(preferences);
 
     // Get all trades for the portfolio with related data
     const userTrades = await db.query.trades.findMany({
@@ -81,10 +115,116 @@ export async function GET(request: Request) {
       }
     });
 
+    const enrichedTrades = userTrades.map(trade => {
+      const realized = Number(trade.realizedPnl || '0');
+      const fees = Number(trade.totalFees || '0');
+      const netPnl = realized - fees;
+      const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || trade.status === 'PARTIAL';
+      const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
+      const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
+
+      let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' = 'PENDING';
+
+      if (!isClosed) {
+        derivedStatus = 'PENDING';
+      } else {
+        const breakevenMatch = isBreakevenTrade(
+          netPnl,
+          {
+            initialQuantity: trade.initialQuantity,
+            averageEntryPrice: trade.averageEntryPrice,
+          },
+          breakevenSettings
+        );
+
+        if (breakevenMatch) {
+          derivedStatus = 'BREAKEVEN';
+        } else if (trade.status === 'CANCELLED') {
+          derivedStatus = 'SL';
+        } else if (hasManualCloses && !hasHitTakeProfits) {
+          derivedStatus = 'MANUAL';
+        } else if (hasHitTakeProfits && !hasManualCloses) {
+          derivedStatus = 'TP';
+        } else if (hasManualCloses && hasHitTakeProfits) {
+          derivedStatus = netPnl >= 0 ? 'TP' : 'MANUAL';
+        } else if (netPnl > 0) {
+          derivedStatus = 'TP';
+        } else if (netPnl < 0) {
+          derivedStatus = 'SL';
+        } else {
+          derivedStatus = 'MANUAL';
+        }
+      }
+
+      return {
+        ...trade,
+        derivedStatus,
+        netPnl,
+      };
+    });
+
+    let filteredTrades = enrichedTrades;
+
+    if (typeFilter !== 'ALL') {
+      filteredTrades = filteredTrades.filter(trade => trade.type === typeFilter);
+    }
+
+    if (statusFilter !== 'ALL') {
+      filteredTrades = filteredTrades.filter(trade => trade.derivedStatus === statusFilter);
+    }
+
+    if (searchQuery) {
+      filteredTrades = filteredTrades.filter(trade => {
+        const symbolMatch = trade.symbol?.toLowerCase().includes(searchQuery);
+        const notesMatch = trade.notes?.toLowerCase().includes(searchQuery);
+        return symbolMatch || notesMatch;
+      });
+    }
+
+    filteredTrades.sort((a, b) => {
+      let aVal: number | string = 0;
+      let bVal: number | string = 0;
+
+      switch (sortField) {
+        case 'symbol':
+          aVal = a.symbol || '';
+          bVal = b.symbol || '';
+          break;
+        case 'pnl':
+          aVal = a.netPnl;
+          bVal = b.netPnl;
+          break;
+        case 'quantity':
+          aVal = Number.parseFloat(a.initialQuantity || '0');
+          bVal = Number.parseFloat(b.initialQuantity || '0');
+          break;
+        case 'openTime':
+        default:
+          aVal = new Date(a.openTime).getTime();
+          bVal = new Date(b.openTime).getTime();
+          break;
+      }
+
+      if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
+      if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
+      return 0;
+    });
+
+    const totalItems = filteredTrades.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
+    const currentPage = Math.min(page, totalPages);
+    const startIndex = (currentPage - 1) * perPage;
+    const paginatedTrades = filteredTrades.slice(startIndex, startIndex + perPage);
+
     return Response.json({
       success: true,
-      trades: userTrades,
-      portfolio: portfolio
+      trades: paginatedTrades,
+      pagination: {
+        page: currentPage,
+        perPage,
+        totalPages,
+        totalItems,
+      }
     });
 
   } catch (error) {

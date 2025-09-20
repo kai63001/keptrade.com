@@ -1,7 +1,8 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades } from '@/lib/db/schema';
+import { trades, userPreferences } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 
 // GET - Get specific trade with all related data
 export async function GET(
@@ -43,9 +44,64 @@ export async function GET(
       return Response.json({ error: 'Access denied' }, { status: 403 });
     }
 
+    const preferences = await db.query.userPreferences.findFirst({
+      where: eq(userPreferences.userId, clerkUser.id),
+      columns: {
+        breakevenType: true,
+        breakevenFrom: true,
+        breakevenTo: true,
+      }
+    });
+
+    const breakevenSettings = normalizeBreakevenSettings(preferences);
+
+    const realized = Number(trade.realizedPnl || '0');
+    const fees = Number(trade.totalFees || '0');
+    const netPnl = realized - fees;
+    const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || trade.status === 'PARTIAL';
+    const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
+    const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
+
+    let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' = 'PENDING';
+
+    if (!isClosed) {
+      derivedStatus = 'PENDING';
+    } else {
+      const breakevenMatch = isBreakevenTrade(
+        netPnl,
+        {
+          initialQuantity: trade.initialQuantity,
+          averageEntryPrice: trade.averageEntryPrice,
+        },
+        breakevenSettings
+      );
+
+      if (breakevenMatch) {
+        derivedStatus = 'BREAKEVEN';
+      } else if (trade.status === 'CANCELLED') {
+        derivedStatus = 'SL';
+      } else if (hasManualCloses && !hasHitTakeProfits) {
+        derivedStatus = 'MANUAL';
+      } else if (hasHitTakeProfits && !hasManualCloses) {
+        derivedStatus = 'TP';
+      } else if (hasManualCloses && hasHitTakeProfits) {
+        derivedStatus = netPnl >= 0 ? 'TP' : 'MANUAL';
+      } else if (netPnl > 0) {
+        derivedStatus = 'TP';
+      } else if (netPnl < 0) {
+        derivedStatus = 'SL';
+      } else {
+        derivedStatus = 'MANUAL';
+      }
+    }
+
     return Response.json({
       success: true,
-      trade
+      trade: {
+        ...trade,
+        derivedStatus,
+        netPnl,
+      }
     });
 
   } catch (error) {

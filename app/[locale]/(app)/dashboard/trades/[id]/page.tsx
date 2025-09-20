@@ -100,6 +100,8 @@ interface TradeDetail {
   averageExitPrice: string | null;
   stopLoss: string | null;
   status: 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'PARTIAL';
+  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
+  netPnl?: number;
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   totalFees: string | null;
@@ -531,23 +533,30 @@ export default function TradeDetailPage() {
     switch (status) {
       case 'PENDING':
         return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+      case 'TP':
       case 'COMPLETED':
         return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
+      case 'SL':
       case 'CANCELLED':
         return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />SL Hit</Badge>;
+      case 'MANUAL':
       case 'PARTIAL':
         return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+      case 'BREAKEVEN':
+        return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">≈ Breakeven</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
 
-  const getPnLDisplay = (realizedPnl: string | null, unrealizedPnl: string | null, fees: string | null) => {
-    const realized = parseFloat(realizedPnl || '0');
-    const unrealized = parseFloat(unrealizedPnl || '0');
-    const totalFees = parseFloat(fees || '0');
-    const netPnL = realized + unrealized - totalFees;
-    
+  const getPnLDisplay = (tradeData: TradeDetail) => {
+    const realized = parseFloat(tradeData.realizedPnl || '0');
+    const unrealized = parseFloat(tradeData.unrealizedPnl || '0');
+    const totalFees = parseFloat(tradeData.totalFees || '0');
+    const netPnL = typeof tradeData.netPnl === 'number'
+      ? tradeData.netPnl
+      : realized + unrealized - totalFees;
+
     return (
       <div className="text-right">
         <div className={`text-lg font-semibold ${netPnL > 0 ? 'text-green-600' : netPnL < 0 ? 'text-red-600' : 'text-muted-foreground'}`}>
@@ -637,7 +646,7 @@ export default function TradeDetailPage() {
             <h1 className="text-3xl font-bold text-neutral-900 dark:text-white flex items-center gap-3">
               <BarChart3 className="w-8 h-8" />
               {trade.symbol} Trade Details
-              {getStatusBadge(trade.status)}
+              {getStatusBadge(trade.derivedStatus ?? trade.status)}
             </h1>
             <p className="text-neutral-600 dark:text-neutral-400 mt-1">
               Trade opened on {format(new Date(trade.openTime), 'PPP')}
@@ -797,7 +806,7 @@ export default function TradeDetailPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {getPnLDisplay(trade.realizedPnl, trade.unrealizedPnl, trade.totalFees)}
+            {getPnLDisplay(trade)}
           </CardContent>
         </Card>
 

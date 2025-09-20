@@ -994,5 +994,113 @@
         }
       }
     }
+  },
+  "dashboardSettings": {
+    "title": "Settings",
+    "subtitle": "Manage your account preferences and trading settings",
+    "save": {
+      "primary": "Save Settings",
+      "secondary": "Save Changes",
+      "saving": "Saving..."
+    },
+    "unsaved": "You have unsaved changes",
+    "toast": {
+      "saveSuccess": "Settings saved successfully!",
+      "saveError": "Failed to save settings",
+      "invalidBreakeven": "Breakeven range is invalid. \"From\" must be less than or equal to \"To\"."
+    },
+    "mobileSelect": "Navigate settings",
+    "nav": {
+      "user": "User",
+      "general": "General",
+      "account": "Account",
+      "trade": "Trade settings",
+      "time": "Time & date",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "preferences": "Trading preferences"
+    },
+    "trade": {
+      "title": "Trade Settings",
+      "description": "Define when a closed trade should be treated as breakeven across the dashboard and analytics.",
+      "breakevenType": "Breakeven Type",
+      "amount": "$ Amount",
+      "percent": "% Percent",
+      "typeHint": "Amount compares against net profit after fees. Percent measures net profit relative to position size.",
+      "rangeFrom": "Range From",
+      "rangeTo": "Range To",
+      "rangeFromHintAmount": "Lowest net P&L amount still considered breakeven.",
+      "rangeFromHintPercent": "Lowest net percent change still considered breakeven.",
+      "rangeToHintAmount": "Highest net P&L amount still treated as breakeven.",
+      "rangeToHintPercent": "Highest net percent change still treated as breakeven.",
+      "summary": "Closed trades with net results between <from></from> and <to></to> will appear as breakeven on your dashboard and analytics.",
+      "resetHintAmount": "Need a fresh start? Reset restores the default ±10 unit window.",
+      "resetHintPercent": "Need a fresh start? Reset restores the default ±10 percent window.",
+      "resetButton": "Reset to defaults"
+    },
+    "time": {
+      "title": "Time & Date",
+      "description": "Configure how dates and times are displayed throughout the application",
+      "timezone": "Timezone",
+      "searchPlaceholder": "Search timezones...",
+      "tabs": {
+        "popular": "Popular",
+        "america": "Americas",
+        "europe": "Europe",
+        "asia": "Asia",
+        "africa": "Africa",
+        "pacific": "Pacific"
+      },
+      "currentTime": "Current time: {value}",
+      "dateFormat": "Date Format",
+      "timeFormat": "Time Format"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the look and feel of your trading interface",
+      "theme": "Theme",
+      "themeOptions": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Control how and when you receive notifications",
+      "email": {
+        "label": "Email Notifications",
+        "description": "Receive trade alerts and updates via email"
+      },
+      "push": {
+        "label": "Push Notifications",
+        "description": "Get instant notifications in your browser"
+      },
+      "reminders": {
+        "label": "Trade Reminders",
+        "description": "Reminders for open positions and pending orders"
+      }
+    },
+    "preferences": {
+      "title": "Trading Preferences",
+      "description": "Settings specific to your trading workflow",
+      "weekend": {
+        "label": "Weekend Mode",
+        "description": "Hide market data and disable trading on weekends"
+      },
+      "autoBackup": {
+        "label": "Auto Backup",
+        "description": "Automatically backup your trading data daily"
+      }
+    },
+    "account": {
+      "title": "Account Information",
+      "description": "Your account details and subscription status",
+      "email": "Email",
+      "created": "Account Created",
+      "plan": "Subscription Plan",
+      "freePlan": "Free Plan",
+      "upgrade": "Upgrade Plan"
+    }
   }
 }

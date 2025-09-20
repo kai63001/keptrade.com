@@ -2,6 +2,7 @@
 
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useUser } from '@clerk/nextjs';
+import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -62,6 +63,7 @@ interface UserSettings {
 
 export default function SettingsPage() {
   const { user, isLoaded } = useUser();
+  const t = useTranslations('dashboardSettings');
   const [settings, setSettings] = useState<UserSettings>({
     timezone: 'UTC',
     dateFormat: 'MM/DD/YYYY',
@@ -88,19 +90,19 @@ export default function SettingsPage() {
 
   const tabGroups = [
     {
-      label: 'User',
+      label: t('nav.user'),
       items: [
-        { label: 'Account', value: 'account-information' },
+        { label: t('nav.account'), value: 'account-information' },
       ],
     },
     {
-      label: 'General',
+      label: t('nav.general'),
       items: [
-        { label: 'Trade settings', value: 'trade-settings' },
-        { label: 'Time & date', value: 'time-date' },
-        { label: 'Appearance', value: 'appearance' },
-        { label: 'Notifications', value: 'notifications' },
-        { label: 'Trading preferences', value: 'trading-preferences' },
+        { label: t('nav.trade'), value: 'trade-settings' },
+        { label: t('nav.time'), value: 'time-date' },
+        { label: t('nav.appearance'), value: 'appearance' },
+        { label: t('nav.notifications'), value: 'notifications' },
+        { label: t('nav.preferences'), value: 'trading-preferences' },
       ],
     },
   ];
@@ -201,7 +203,7 @@ export default function SettingsPage() {
         : DEFAULT_BREAKEVEN_SETTINGS.to;
 
       if (sanitizedBreakevenFrom > sanitizedBreakevenTo) {
-        toast.error('Breakeven range is invalid. "From" must be less than or equal to "To".');
+        toast.error(t('toast.invalidBreakeven'));
         setIsSaving(false);
         return;
       }
@@ -223,7 +225,7 @@ export default function SettingsPage() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        toast.success('Settings saved successfully!');
+        toast.success(t('toast.saveSuccess'));
         setSettings(prev => ({
           ...prev,
           breakevenFrom: sanitizedBreakevenFrom,
@@ -231,11 +233,11 @@ export default function SettingsPage() {
         }));
         setHasChanges(false);
       } else {
-        throw new Error(data.error || 'Failed to save settings');
+        throw new Error(data.error || t('toast.saveError'));
       }
     } catch (error) {
       console.error('Error saving settings:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to save settings');
+      toast.error(error instanceof Error ? error.message : t('toast.saveError'));
     } finally {
       setIsSaving(false);
     }
@@ -289,6 +291,15 @@ export default function SettingsPage() {
     settings.breakevenType === 'percent'
       ? `${value.toFixed(2)}%`
       : `$${value.toFixed(2)}`;
+  const rangeFromHint = settings.breakevenType === 'percent'
+    ? t('trade.rangeFromHintPercent')
+    : t('trade.rangeFromHintAmount');
+  const rangeToHint = settings.breakevenType === 'percent'
+    ? t('trade.rangeToHintPercent')
+    : t('trade.rangeToHintAmount');
+  const resetHint = settings.breakevenType === 'percent'
+    ? t('trade.resetHintPercent')
+    : t('trade.resetHintAmount');
 
   const renderActiveTabContent = () => {
     switch (activeTab) {
@@ -298,16 +309,16 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Target className="h-5 w-5" />
-                Trade Settings
+                {t('trade.title')}
               </CardTitle>
               <CardDescription>
-                Define when a closed trade should be treated as breakeven across the dashboard and analytics.
+                {t('trade.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid gap-4 lg:grid-cols-[220px,1fr]">
                 <div className="space-y-2">
-                  <Label>Breakeven Type</Label>
+                  <Label>{t('trade.breakevenType')}</Label>
                   <div className="flex gap-2">
                     <Button
                       type="button"
@@ -315,7 +326,7 @@ export default function SettingsPage() {
                       variant={settings.breakevenType === 'amount' ? 'default' : 'outline'}
                       onClick={() => handleSettingChange('breakevenType', 'amount')}
                     >
-                      $ Amount
+                      {t('trade.amount')}
                     </Button>
                     <Button
                       type="button"
@@ -323,17 +334,17 @@ export default function SettingsPage() {
                       variant={settings.breakevenType === 'percent' ? 'default' : 'outline'}
                       onClick={() => handleSettingChange('breakevenType', 'percent')}
                     >
-                      % Percent
+                      {t('trade.percent')}
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Amount compares against net profit after fees. Percent measures net profit relative to position size.
+                    {t('trade.typeHint')}
                   </p>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="breakeven-from">Range From</Label>
+                    <Label htmlFor="breakeven-from">{t('trade.rangeFrom')}</Label>
                     <div className="relative">
                       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                         {breakevenSymbol}
@@ -350,12 +361,12 @@ export default function SettingsPage() {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Lowest net {settings.breakevenType === 'percent' ? 'percent change' : 'P&L amount'} still considered breakeven.
+                      {rangeFromHint}
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="breakeven-to">Range To</Label>
+                    <Label htmlFor="breakeven-to">{t('trade.rangeTo')}</Label>
                     <div className="relative">
                       <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                         {breakevenSymbol}
@@ -372,22 +383,23 @@ export default function SettingsPage() {
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Highest net {settings.breakevenType === 'percent' ? 'percent change' : 'P&L amount'} still treated as breakeven.
+                      {rangeToHint}
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900/40 dark:text-neutral-200">
-                Closed trades with net results between <span className="font-medium">{formatBreakevenValue(sanitizedBreakevenFrom)}</span> and <span className="font-medium">{formatBreakevenValue(sanitizedBreakevenTo)}</span> will appear as breakeven on your dashboard and analytics.
+                {t.rich('trade.summary', {
+                  from: () => <span className="font-medium">{formatBreakevenValue(sanitizedBreakevenFrom)}</span>,
+                  to: () => <span className="font-medium">{formatBreakevenValue(sanitizedBreakevenTo)}</span>
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-muted-foreground">
-                  Need a fresh start? Reset restores the default ±10 {settings.breakevenType === 'percent' ? 'percent' : 'unit'} window.
-                </p>
+                <p className="text-xs text-muted-foreground">{resetHint}</p>
                 <Button type="button" variant="outline" size="sm" onClick={resetBreakevenToDefaults}>
-                  Reset to defaults
+                  {t('trade.resetButton')}
                 </Button>
               </div>
             </CardContent>
@@ -399,20 +411,20 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Clock className="h-5 w-5" />
-                Time & Date
+                {t('time.title')}
               </CardTitle>
               <CardDescription>
-                Configure how dates and times are displayed throughout the application
+                {t('time.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="timezone">Timezone</Label>
+                  <Label htmlFor="timezone">{t('time.timezone')}</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
                     <Input
-                      placeholder="Search timezones..."
+                      placeholder={t('time.searchPlaceholder')}
                       value={timezoneSearch}
                       onChange={(e) => setTimezoneSearch(e.target.value)}
                       className="pl-10"
@@ -423,12 +435,12 @@ export default function SettingsPage() {
                 {!timezoneSearch && (
                   <Tabs value={timezoneTab} onValueChange={setTimezoneTab} className="w-full">
                     <TabsList className="grid grid-cols-4 lg:grid-cols-6">
-                      <TabsTrigger value="popular">Popular</TabsTrigger>
-                      <TabsTrigger value="america">Americas</TabsTrigger>
-                      <TabsTrigger value="europe">Europe</TabsTrigger>
-                      <TabsTrigger value="asia">Asia</TabsTrigger>
-                      <TabsTrigger value="africa">Africa</TabsTrigger>
-                      <TabsTrigger value="pacific">Pacific</TabsTrigger>
+                      <TabsTrigger value="popular">{t('time.tabs.popular')}</TabsTrigger>
+                      <TabsTrigger value="america">{t('time.tabs.america')}</TabsTrigger>
+                      <TabsTrigger value="europe">{t('time.tabs.europe')}</TabsTrigger>
+                      <TabsTrigger value="asia">{t('time.tabs.asia')}</TabsTrigger>
+                      <TabsTrigger value="africa">{t('time.tabs.africa')}</TabsTrigger>
+                      <TabsTrigger value="pacific">{t('time.tabs.pacific')}</TabsTrigger>
                     </TabsList>
                   </Tabs>
                 )}
@@ -464,19 +476,19 @@ export default function SettingsPage() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Current time: {getCurrentTime()}
+                  {t('time.currentTime', { value: getCurrentTime() })}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="dateFormat">Date Format</Label>
+                  <Label htmlFor="dateFormat">{t('time.dateFormat')}</Label>
                   <Select
                     value={settings.dateFormat}
                     onValueChange={(value) => handleSettingChange('dateFormat', value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select date format" />
+                      <SelectValue placeholder={t('time.dateFormat')} />
                     </SelectTrigger>
                     <SelectContent>
                       {DATE_FORMATS.map((format) => (
@@ -489,13 +501,13 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="timeFormat">Time Format</Label>
+                  <Label htmlFor="timeFormat">{t('time.timeFormat')}</Label>
                   <Select
                     value={settings.timeFormat}
                     onValueChange={(value) => handleSettingChange('timeFormat', value)}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Select time format" />
+                      <SelectValue placeholder={t('time.timeFormat')} />
                     </SelectTrigger>
                     <SelectContent>
                       {TIME_FORMATS.map((format) => (
@@ -516,39 +528,39 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Palette className="h-5 w-5" />
-                Appearance
+                {t('appearance.title')}
               </CardTitle>
               <CardDescription>
-                Customize the look and feel of your trading interface
+                {t('appearance.description')}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <Label htmlFor="theme">Theme</Label>
+                <Label htmlFor="theme">{t('appearance.theme')}</Label>
                 <Select
                   value={settings.theme}
                   onValueChange={(value) => handleSettingChange('theme', value)}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select theme" />
+                    <SelectValue placeholder={t('appearance.theme')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="light">
                       <div className="flex items-center gap-2">
                         <Sun className="h-4 w-4" />
-                        Light
+                        {t('appearance.themeOptions.light')}
                       </div>
                     </SelectItem>
                     <SelectItem value="dark">
                       <div className="flex items-center gap-2">
                         <Moon className="h-4 w-4" />
-                        Dark
+                        {t('appearance.themeOptions.dark')}
                       </div>
                     </SelectItem>
                     <SelectItem value="system">
                       <div className="flex items-center gap-2">
                         <Monitor className="h-4 w-4" />
-                        System
+                        {t('appearance.themeOptions.system')}
                       </div>
                     </SelectItem>
                   </SelectContent>
@@ -563,18 +575,18 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Bell className="h-5 w-5" />
-                Notifications
+                {t('notifications.title')}
               </CardTitle>
               <CardDescription>
-                Control how and when you receive notifications
+                {t('notifications.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Email Notifications</Label>
+                  <Label>{t('notifications.email.label')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Receive trade alerts and updates via email
+                    {t('notifications.email.description')}
                   </p>
                 </div>
                 <Switch
@@ -585,9 +597,9 @@ export default function SettingsPage() {
 
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Push Notifications</Label>
+                  <Label>{t('notifications.push.label')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Get instant notifications in your browser
+                    {t('notifications.push.description')}
                   </p>
                 </div>
                 <Switch
@@ -598,9 +610,9 @@ export default function SettingsPage() {
 
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Trade Reminders</Label>
+                  <Label>{t('notifications.reminders.label')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Reminders for open positions and pending orders
+                    {t('notifications.reminders.description')}
                   </p>
                 </div>
                 <Switch
@@ -617,18 +629,18 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Globe className="h-5 w-5" />
-                Trading Preferences
+                {t('preferences.title')}
               </CardTitle>
               <CardDescription>
-                Settings specific to your trading workflow
+                {t('preferences.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Weekend Mode</Label>
+                  <Label>{t('preferences.weekend.label')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Hide market data and disable trading on weekends
+                    {t('preferences.weekend.description')}
                   </p>
                 </div>
                 <Switch
@@ -639,9 +651,9 @@ export default function SettingsPage() {
 
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
-                  <Label>Auto Backup</Label>
+                  <Label>{t('preferences.autoBackup.label')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Automatically backup your trading data daily
+                    {t('preferences.autoBackup.description')}
                   </p>
                 </div>
                 <Switch
@@ -658,20 +670,20 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Account Information
+                {t('account.title')}
               </CardTitle>
               <CardDescription>
-                Your account details and subscription status
+                {t('account.description')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <Label>Email</Label>
+                  <Label>{t('account.email')}</Label>
                   <p className="text-sm text-muted-foreground">{user?.emailAddresses[0]?.emailAddress}</p>
                 </div>
                 <div>
-                  <Label>Account Created</Label>
+                  <Label>{t('account.created')}</Label>
                   <p className="text-sm text-muted-foreground">
                     {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Unknown'}
                   </p>
@@ -682,11 +694,11 @@ export default function SettingsPage() {
 
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Subscription Plan</Label>
-                  <p className="text-sm text-muted-foreground">Free Plan</p>
+                  <Label>{t('account.plan')}</Label>
+                  <p className="text-sm text-muted-foreground">{t('account.freePlan')}</p>
                 </div>
                 <Button variant="outline" size="sm">
-                  Upgrade Plan
+                  {t('account.upgrade')}
                 </Button>
               </div>
             </CardContent>
@@ -710,9 +722,9 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">Settings</h1>
+          <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">{t('title')}</h1>
           <p className="text-neutral-600 dark:text-neutral-400 mt-1">
-            Manage your account preferences and trading settings
+            {t('subtitle')}
           </p>
         </div>
         <Button 
@@ -721,7 +733,7 @@ export default function SettingsPage() {
           className="min-w-[120px]"
         >
           <Save className="h-4 w-4 mr-2" />
-          {isSaving ? 'Saving...' : 'Save Settings'}
+          {isSaving ? t('save.saving') : t('save.primary')}
         </Button>
       </div>
 
@@ -730,10 +742,10 @@ export default function SettingsPage() {
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <p className="text-sm text-orange-800 dark:text-orange-200">
-                You have unsaved changes
+                {t('unsaved')}
               </p>
               <Button onClick={saveSettings} disabled={isSaving} size="sm">
-                {isSaving ? 'Saving...' : 'Save Changes'}
+                {isSaving ? t('save.saving') : t('save.secondary')}
               </Button>
             </div>
           </CardContent>
@@ -741,10 +753,10 @@ export default function SettingsPage() {
       )}
 
       <div className="lg:hidden">
-        <Label className="sr-only" htmlFor="mobile-section-select">Navigate settings</Label>
+        <Label className="sr-only" htmlFor="mobile-section-select">{t('mobileSelect')}</Label>
         <Select value={activeTab} onValueChange={setActiveTab}>
           <SelectTrigger id="mobile-section-select" className="w-full">
-            <SelectValue placeholder="Navigate settings" />
+            <SelectValue placeholder={t('mobileSelect')} />
           </SelectTrigger>
           <SelectContent>
             {tabGroups.map(group => (
