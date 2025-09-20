@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -32,11 +32,11 @@ const getMenuItems = () => [
     icon: TrendingUp,
     href: '/dashboard/trades',
   },
-  {
-    titleKey: 'sidebar.journal',
-    icon: BookOpen,
-    href: '/dashboard/journal',
-  },
+  // {
+  //   titleKey: 'sidebar.journal',
+  //   icon: BookOpen,
+  //   href: '/dashboard/journal',
+  // },
   {
     titleKey: 'sidebar.playbooks',
     icon: Target,
@@ -52,16 +52,16 @@ const getMenuItems = () => [
     icon: Wallet,
     href: '/portfolio',
   },
-  {
-    titleKey: 'sidebar.calendar',
-    icon: Calendar,
-    href: '/dashboard/calendar',
-  },
-  {
-    titleKey: 'sidebar.notifications',
-    icon: Bell,
-    href: '/dashboard/notifications',
-  },
+  // {
+  //   titleKey: 'sidebar.calendar',
+  //   icon: Calendar,
+  //   href: '/dashboard/calendar',
+  // },
+  // {
+  //   titleKey: 'sidebar.notifications',
+  //   icon: Bell,
+  //   href: '/dashboard/notifications',
+  // },
   {
     titleKey: 'sidebar.settings',
     icon: Settings,
@@ -72,8 +72,42 @@ const getMenuItems = () => [
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const locale = useLocale();
   const t = useTranslations('dashboard');
   const menuItems = getMenuItems();
+
+  const normalizedPath = useMemo(() => {
+    if (!pathname) return '/';
+
+    const trimTrailingSlash = (path: string) => {
+      if (path.length > 1 && path.endsWith('/')) {
+        return path.slice(0, -1);
+      }
+      return path;
+    };
+
+    let path = pathname;
+    if (locale) {
+      const prefix = `/${locale}`;
+      if (path.startsWith(prefix)) {
+        const sliced = path.slice(prefix.length);
+        path = sliced.length > 0 ? sliced : '/';
+      }
+    }
+
+    if (!path.startsWith('/')) {
+      path = `/${path}`;
+    }
+
+    return trimTrailingSlash(path);
+  }, [locale, pathname]);
+
+  const trimItemHref = (href: string) => {
+    if (href.length > 1 && href.endsWith('/')) {
+      return href.slice(0, -1);
+    }
+    return href;
+  };
 
   return (
     <div className={cn(
@@ -109,11 +143,12 @@ export function Sidebar() {
         {menuItems.map((item) => {
           const Icon = item.icon;
           // Fixed active state logic: exact match for /dashboard, or starts with for sub-pages
-          const isActive = pathname === item.href || 
-            (item.href !== '/dashboard' && pathname.startsWith(item.href + '/'));
+          const itemHref = trimItemHref(item.href);
+          const isActive = normalizedPath === itemHref || 
+            (itemHref !== '/dashboard' && normalizedPath.startsWith(`${itemHref}/`));
           
           return (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined}>
               <div className={cn(
                 'flex items-center space-x-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg',
                 isActive 

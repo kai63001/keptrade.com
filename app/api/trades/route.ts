@@ -247,66 +247,34 @@ export async function POST(request: Request) {
       }
       averageExitPrice = parsedStopLoss!;
     } else if (totalClosedQuantity > 0) {
-      currentQuantity = parsedQuantity - totalClosedQuantity;
+      currentQuantity = Math.max(parsedQuantity - totalClosedQuantity, 0);
 
       if (totalClosedQuantity > 0) {
         averageExitPrice = totalClosedValue / totalClosedQuantity;
       }
 
+      if (averageExitPrice !== null) {
+        try {
+          const pnlResult = PnLCalculator.calculatePnL({
+            symbol: symbol.toUpperCase().trim(),
+            tradeType: type,
+            lotSize: totalClosedQuantity,
+            entryPrice: parsedEntryPrice,
+            exitPrice: averageExitPrice,
+            fees: 0
+          });
+          realizedPnl = pnlResult.pnl;
+        } catch (error) {
+          console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
+          realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
+        }
+      }
+
       if (currentQuantity === 0) {
-        // Fully closed - determine if via TP or manual close
-        if (hitTakeProfits.length > 0 && executedManualCloses.length === 0) {
-          // Closed only via Take Profit
-          tradeStatus = 'COMPLETED';
-        } else if (executedManualCloses.length > 0 && hitTakeProfits.length === 0) {
-          // Closed only via Manual Close
-          tradeStatus = 'PARTIAL'; // We'll use PARTIAL to represent manual close completion
-        } else if (executedManualCloses.length > 0 && hitTakeProfits.length > 0) {
-          // Mixed: both TP and manual close - prioritize manual close status
-          tradeStatus = 'PARTIAL';
-        } else {
-          // Fallback - shouldn't happen but default to completed
-          tradeStatus = 'COMPLETED';
-        }
-        
+        tradeStatus = 'COMPLETED';
         closeTime = latestCloseTime;
-        // Calculate PnL using proper forex calculation
-        if (averageExitPrice !== null) {
-          try {
-            const pnlResult = PnLCalculator.calculatePnL({
-              symbol: symbol.toUpperCase().trim(),
-              tradeType: type,
-              lotSize: totalClosedQuantity,
-              entryPrice: parsedEntryPrice,
-              exitPrice: averageExitPrice,
-              fees: 0
-            });
-            realizedPnl = pnlResult.pnl;
-          } catch (error) {
-            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
-            realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
-          }
-        }
-      } else if (currentQuantity > 0) {
-        // Partially closed
+      } else {
         tradeStatus = 'PARTIAL';
-        // Calculate PnL using proper forex calculation
-        if (averageExitPrice !== null) {
-          try {
-            const pnlResult = PnLCalculator.calculatePnL({
-              symbol: symbol.toUpperCase().trim(),
-              tradeType: type,
-              lotSize: totalClosedQuantity,
-              entryPrice: parsedEntryPrice,
-              exitPrice: averageExitPrice,
-              fees: 0
-            });
-            realizedPnl = pnlResult.pnl;
-          } catch (error) {
-            console.warn(`PnL calculation failed for ${symbol}, using simple calculation:`, error);
-            realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (type === 'BUY' ? 1 : -1);
-          }
-        }
         // For remaining quantity, we can't calculate unrealized PnL without current market price
         // unrealizedPnl would need current market price vs entry price for remaining quantity
       }

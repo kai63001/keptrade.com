@@ -215,10 +215,43 @@ export async function GET(request: NextRequest) {
       ...data
     })).sort((a, b) => a.date.localeCompare(b.date));
 
+    // Aggregate profit/loss for risk metrics that require totals
+    const pnlTotals = await db
+      .select({
+        grossProfit: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`,
+        grossLoss: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`
+      })
+      .from(trades)
+      .where(dateCondition)
+      .then(rows => rows[0]);
+
+    // Build equity curve for drawdown (cumulative realized PnL over time)
+    const tradesForDrawdown = await db
+      .select({
+        realizedPnl: trades.realizedPnl,
+        openTime: trades.openTime
+      })
+      .from(trades)
+      .where(dateCondition)
+      .orderBy(trades.openTime);
+
+    let runningEquity = 0;
+    let peakEquity = 0;
+    let maxDrawdown = 0;
+    tradesForDrawdown.forEach(trade => {
+      const pnl = Number(trade.realizedPnl) || 0;
+      runningEquity += pnl;
+      peakEquity = Math.max(peakEquity, runningEquity);
+      const drawdown = runningEquity - peakEquity;
+      if (drawdown < maxDrawdown) {
+        maxDrawdown = drawdown;
+      }
+    });
+
     // 5. Risk Metrics
     const riskMetrics = await db
       .select({
-        maxDrawdown: sql<number>`MIN(CAST(${trades.realizedPnl} AS DECIMAL))`,
+        largestLossTrade: sql<number>`MIN(CAST(${trades.realizedPnl} AS DECIMAL))`,
         maxProfit: sql<number>`MAX(CAST(${trades.realizedPnl} AS DECIMAL))`,
         avgWin: sql<number>`AVG(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`,
         avgLoss: sql<number>`AVG(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`
@@ -292,8 +325,9 @@ export async function GET(request: NextRequest) {
       .where(dateCondition)
       .then(rows => rows[0]);
 
-    const winRate = winLossData.wins + winLossData.losses > 0 
-      ? Math.round((winLossData.wins * 100) / (winLossData.wins + winLossData.losses))
+    const totalOutcomeTrades = Number(winLossData.wins) + Number(winLossData.losses);
+    const winRate = totalOutcomeTrades > 0
+      ? (Number(winLossData.wins) * 100) / totalOutcomeTrades
       : 0;
 
     // 8. Playbook Performance Analysis (Fixed)
@@ -372,6 +406,14 @@ export async function GET(request: NextRequest) {
     const overallComplianceRate = playbookComplianceData?.totalTradesWithPlaybooks && playbookComplianceData.totalTradesWithPlaybooks > 0
       ? Math.round((Number(playbookComplianceData.compliantTrades) * 100) / Number(playbookComplianceData.totalTradesWithPlaybooks))
       : 0;
+
+    const grossProfit = Number(pnlTotals?.grossProfit) || 0;
+    const grossLoss = Number(pnlTotals?.grossLoss) || 0;
+    const profitFactor = grossLoss < 0 ? grossProfit / Math.abs(grossLoss) : 0;
+    const avgWinValue = Number(riskMetrics.avgWin) || 0;
+    const avgLossValue = Number(riskMetrics.avgLoss) || 0;
+    const winLossRatio = avgLossValue !== 0 ? Math.abs(avgWinValue / avgLossValue) : 0;
+    const calculatedMaxDrawdown = Math.abs(maxDrawdown);
 
     // 11. Emotional Analysis - Emotion Before Trading
     const emotionAnalysis = await db
@@ -567,16 +609,12 @@ export async function GET(request: NextRequest) {
         winRate: Number(t.winRate) || 0
       })),
       riskMetrics: {
-        maxDrawdown: Number(riskMetrics.maxDrawdown) || 0,
+        maxDrawdown: calculatedMaxDrawdown,
         maxProfit: Number(riskMetrics.maxProfit) || 0,
-        avgWin: Number(riskMetrics.avgWin) || 0,
-        avgLoss: Number(riskMetrics.avgLoss) || 0,
-        profitFactor: riskMetrics.avgLoss !== 0 
-          ? Math.abs(Number(riskMetrics.avgWin) / Number(riskMetrics.avgLoss))
-          : 0,
-        winLossRatio: riskMetrics.avgLoss !== 0 
-          ? Math.abs(Number(riskMetrics.avgWin) / Number(riskMetrics.avgLoss))
-          : 0
+        avgWin: avgWinValue,
+        avgLoss: avgLossValue,
+        profitFactor,
+        winLossRatio
       },
       winLossBreakdown: {
         wins: Number(winLossData.wins),

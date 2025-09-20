@@ -42,7 +42,6 @@ import {
   BarChart3,
   PieChart as PieChartIcon,
   Calendar,
-  Clock,
   Award,
   Star,
   Percent,
@@ -202,13 +201,13 @@ const safeNumber = (value: unknown): number => {
 const safePercent = (numerator: unknown, denominator: unknown): number => {
   const num = safeNumber(numerator);
   const den = safeNumber(denominator);
-  return den === 0 ? 0 : Math.round((num / den) * 100);
+  return den === 0 ? 0 : (num / den) * 100;
 };
 
 const calculateWinRate = (wins: number, losses: number): number => {
   // Win rate should be wins / (wins + losses), excluding breakeven trades
   const totalTradesWithOutcome = wins + losses;
-  return totalTradesWithOutcome === 0 ? 0 : Math.round((wins / totalTradesWithOutcome) * 100);
+  return totalTradesWithOutcome === 0 ? 0 : (wins / totalTradesWithOutcome) * 100;
 };
 
 const formatCurrency = (value: unknown): string => {
@@ -418,13 +417,6 @@ const AnalyticsPage = () => {
     const bestDay = dailyChart.reduce((best, day) => day.totalPnl > best.totalPnl ? day : best, dailyChart[0] || { date: 'N/A', totalPnl: 0 });
     const worstDay = dailyChart.reduce((worst, day) => day.totalPnl < worst.totalPnl ? day : worst, dailyChart[0] || { date: 'N/A', totalPnl: 0 });
     
-    // Trading session analysis (mock data for demo - would need actual session data)
-    const sessionData = [
-      { session: 'Asian', trades: Math.floor(totalTrades * 0.2), pnl: totalPnl * 0.15, winRate: winRate * 0.8 },
-      { session: 'European', trades: Math.floor(totalTrades * 0.4), pnl: totalPnl * 0.45, winRate: winRate * 1.1 },
-      { session: 'American', trades: Math.floor(totalTrades * 0.4), pnl: totalPnl * 0.4, winRate: winRate * 0.95 }
-    ];
-    
     // Monthly consistency score
     const monthlyConsistency = monthlyChart.length > 0 ? 
       monthlyChart.filter(m => m.totalPnl > 0).length / monthlyChart.length * 100 : 0;
@@ -488,7 +480,6 @@ const AnalyticsPage = () => {
         monthlyChart,
         winLossChart,
         weeklyPerformance,
-        sessionData,
         symbolPerformance: safeSymbolPerformance,
         tradeTypeData: tradeTypePerformance.map(t => ({
           type: t.type || 'Unknown',
@@ -830,8 +821,8 @@ const AnalyticsPage = () => {
             </CardContent>
           </Card>
 
-          {/* Weekly Performance & Trading Sessions */}
-          <div className="grid gap-6 md:grid-cols-2">
+          {/* Weekly Performance */}
+          <div className="grid gap-6">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -848,28 +839,6 @@ const AnalyticsPage = () => {
                     <YAxis stroke="#666" fontSize={12} />
                     <Tooltip formatter={(value) => [formatCurrency(value), 'Weekly P&L']} />
                     <Bar dataKey="pnl" fill="#06b6d4" />
-                    <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  Trading Sessions
-                </CardTitle>
-                <CardDescription>Performance by trading session</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={analyticsMetrics.charts.sessionData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis dataKey="session" stroke="#666" fontSize={12} />
-                    <YAxis stroke="#666" fontSize={12} />
-                    <Tooltip formatter={(value) => [formatCurrency(value), 'Session P&L']} />
-                    <Bar dataKey="pnl" fill="#10b981" />
                     <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
                   </BarChart>
                 </ResponsiveContainer>

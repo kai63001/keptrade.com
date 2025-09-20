@@ -105,25 +105,53 @@ export async function GET(request: NextRequest) {
       return sum + realizedPnL + unrealizedPnL - fees;
     }, 0);
 
-    // Calculate win rate based on trades with realized P&L (completed or cancelled/stopped)
-    const tradesWithPnL = allTrades.filter(({ trade }) => {
-      const realizedPnl = parseFloat(trade.realizedPnl || '0');
-      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
-    });
-    
-    const winningTrades = tradesWithPnL.filter(({ trade }) => {
-      const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
-      return pnl > 0;
-    });
-    
-    const winRate = tradesWithPnL.length > 0 ? (winningTrades.length / tradesWithPnL.length) * 100 : 0;
+    const classifyTrades = (tradesList: typeof allTrades) => {
+      const considered: typeof allTrades = [];
+      let wins = 0;
+      let losses = 0;
+      let breakeven = 0;
 
-    // Calculate average trade using trades with realized P&L
-    const averageTrade = tradesWithPnL.length > 0 ?
-      tradesWithPnL.reduce((sum, { trade }) => {
+      tradesList.forEach((item) => {
+        const { trade } = item;
+        const netPnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
+        const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED';
+        const hasOutcome = isClosed || netPnl !== 0;
+
+        if (!hasOutcome) {
+          return;
+        }
+
+        considered.push(item);
+
+        if (netPnl > 0) {
+          wins++;
+        } else if (netPnl < 0) {
+          losses++;
+        } else if (isClosed) {
+          breakeven++;
+        }
+      });
+
+      return {
+        trades: considered,
+        wins,
+        losses,
+        breakeven,
+      };
+    };
+
+    const overallOutcomes = classifyTrades(allTrades);
+    const outcomeTradesCount = overallOutcomes.wins + overallOutcomes.losses;
+    const winRate = outcomeTradesCount > 0
+      ? (overallOutcomes.wins / outcomeTradesCount) * 100
+      : 0;
+
+    // Calculate average trade using trades with realized outcomes
+    const averageTrade = overallOutcomes.trades.length > 0 ?
+      overallOutcomes.trades.reduce((sum, { trade }) => {
         const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
         return sum + pnl;
-      }, 0) / tradesWithPnL.length : 0;
+      }, 0) / overallOutcomes.trades.length : 0;
 
     // Get recent trades (last 10) with simplified status
     const recentTrades = allTrades.slice(0, 10).map(({ trade, portfolio }) => ({
@@ -173,27 +201,17 @@ export async function GET(request: NextRequest) {
     const pnlChange = lastMonthPnL !== 0 ? ((thisMonthPnL - lastMonthPnL) / Math.abs(lastMonthPnL)) * 100 : 0;
 
     // Monthly comparison using trades with realized P&L
-    const lastMonthWithPnL = lastMonthTrades.filter(({ trade }) => {
-      const realizedPnl = parseFloat(trade.realizedPnl || '0');
-      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
-    });
-    const lastMonthWinning = lastMonthWithPnL.filter(({ trade }) => {
-      const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
-      return pnl > 0;
-    });
-    const lastMonthWinRate = lastMonthWithPnL.length > 0 ?
-      (lastMonthWinning.length / lastMonthWithPnL.length) * 100 : 0;
+    const lastMonthOutcomes = classifyTrades(lastMonthTrades);
+    const lastMonthOutcomeCount = lastMonthOutcomes.wins + lastMonthOutcomes.losses;
+    const lastMonthWinRate = lastMonthOutcomeCount > 0
+      ? (lastMonthOutcomes.wins / lastMonthOutcomeCount) * 100
+      : 0;
 
-    const thisMonthWithPnL = thisMonthTrades.filter(({ trade }) => {
-      const realizedPnl = parseFloat(trade.realizedPnl || '0');
-      return trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || realizedPnl !== 0;
-    });
-    const thisMonthWinning = thisMonthWithPnL.filter(({ trade }) => {
-      const pnl = parseFloat(trade.realizedPnl || '0') - parseFloat(trade.totalFees || '0');
-      return pnl > 0;
-    });
-    const thisMonthWinRate = thisMonthWithPnL.length > 0 ?
-      (thisMonthWinning.length / thisMonthWithPnL.length) * 100 : 0;
+    const thisMonthOutcomes = classifyTrades(thisMonthTrades);
+    const thisMonthOutcomeCount = thisMonthOutcomes.wins + thisMonthOutcomes.losses;
+    const thisMonthWinRate = thisMonthOutcomeCount > 0
+      ? (thisMonthOutcomes.wins / thisMonthOutcomeCount) * 100
+      : 0;
 
     const winRateChange = thisMonthWinRate - lastMonthWinRate;
 
@@ -201,8 +219,8 @@ export async function GET(request: NextRequest) {
     const tradesChange = thisMonthTrades.length - lastMonthTrades.length;
 
     // Calculate average trade change using trades with P&L
-    const thisMonthAverage = thisMonthWithPnL.length > 0 ? thisMonthPnL / thisMonthWithPnL.length : 0;
-    const lastMonthAverage = lastMonthWithPnL.length > 0 ? lastMonthPnL / lastMonthWithPnL.length : 0;
+    const thisMonthAverage = thisMonthOutcomes.trades.length > 0 ? thisMonthPnL / thisMonthOutcomes.trades.length : 0;
+    const lastMonthAverage = lastMonthOutcomes.trades.length > 0 ? lastMonthPnL / lastMonthOutcomes.trades.length : 0;
     const avgTradeChange = thisMonthAverage - lastMonthAverage;
 
     // Get trading activity for the last 30 days
@@ -252,7 +270,7 @@ export async function GET(request: NextRequest) {
         recentActivity,
         summary: {
           totalTrades: allTrades.length,
-          completedTrades: tradesWithPnL.length, // Trades with realized P&L
+          completedTrades: overallOutcomes.trades.length, // Trades with realized outcomes
           pendingTrades: allTrades.filter(({ trade }) => trade.status === 'PENDING').length,
           partialTrades: allTrades.filter(({ trade }) => trade.status === 'PARTIAL').length,
           thisMonthTrades: thisMonthTrades.length,
