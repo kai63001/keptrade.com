@@ -93,9 +93,6 @@
       ]
     }
   },
-
-
-
   "statistics": {
     "title": "ได้รับความไว้วางใจจากเทรดเดอร์ทั่วโลก",
     "subtitle": "เข้าร่วมกับเทรดเดอร์ที่ประสบความสำเร็จหลายพันคนที่เปลี่ยนแปลงประสิทธิภาพของพวกเขา",
@@ -120,14 +117,14 @@
     },
     "mike": {
       "name": "Mike R.",
-      "role": "Swing Trader", 
+      "role": "Swing Trader",
       "location": "ลอนดอน, สหราชอาณาจักร",
       "quote": "ในที่สุดก็ทำกำไรได้หลังจากขาดทุนมา 2 ปี ข้อมูลเชิงลึกของ AI ช่วยให้ฉันระบุข้อผิดพลาดที่ใหญ่ที่สุดและแก้ไขได้อย่างรวดเร็ว"
     },
     "alex": {
       "name": "Alex T.",
       "role": "Options Trader",
-      "location": "โตเกียว, ญี่ปุ่น", 
+      "location": "โตเกียว, ญี่ปุ่น",
       "quote": "ประหยัดเวลามากกว่า 2 ชั่วโมงต่อวันในการวิเคราะห์การเทรด รายงานอัตโนมัติช่วยให้ฉันมุ่งเน้นไปที่การเทรดแทนที่จะใช้สเปรดชีต"
     },
     "emma": {
@@ -695,6 +692,308 @@
       "deleteError": "ไม่สามารถลบแผนเทรดดิ้งได้",
       "toggleSuccess": "{status} แผนเทรดดิ้งสำเร็จ!",
       "toggleError": "ไม่สามารถอัพเดตสถานะแผนเทรดดิ้งได้"
+    }
+  },
+  "dashboardAnalytics": {
+    "authRequired": {
+      "title": "จำเป็นต้องยืนยันตัวตน",
+      "description": "โปรดเข้าสู่ระบบเพื่อดูการวิเคราะห์"
+    },
+    "errors": {
+      "noPortfolio": "ยังไม่ได้เลือกพอร์ต โปรดเลือกพอร์ตจากมุมซ้ายบน",
+      "loadFailed": "ไม่สามารถโหลดข้อมูลการวิเคราะห์ได้"
+    },
+    "header": {
+      "title": "การวิเคราะห์การเทรด",
+      "emptyDescription": "เลือกพอร์ตจากมุมซ้ายบนเพื่อดูการวิเคราะห์",
+      "activeDescription": "กำลังวิเคราะห์ผลงานเทรดของ <bold>{portfolio}</bold>"
+    },
+    "filters": {
+      "timeframeAria": "ช่วงเวลา",
+      "placeholder": "ช่วงเวลา",
+      "refreshAria": "รีเฟรชข้อมูลการวิเคราะห์",
+      "options": {
+        "7d": "7 วัน",
+        "30d": "30 วัน",
+        "90d": "90 วัน",
+        "1y": "1 ปี",
+        "all": "ตั้งแต่เริ่มต้น"
+      }
+    },
+    "states": {
+      "noPortfolio": {
+        "title": "ยังไม่ได้เลือกพอร์ต",
+        "description": "โปรดเลือกพอร์ตจากเมนูดรอปดาวน์มุมซ้ายบนเพื่อดูข้อมูลการวิเคราะห์"
+      }
+    },
+    "overviewCards": {
+      "totalPnl": {
+        "title": "กำไร/ขาดทุนรวม",
+        "unrealized": "กำไร/ขาดทุนที่ยังไม่รับรู้: {value}"
+      },
+      "winRate": {
+        "title": "อัตราชนะ",
+        "winsLabel": "{value}W",
+        "lossesLabel": "{value}L"
+      },
+      "totalTrades": {
+        "title": "จำนวนดีลทั้งหมด",
+        "avgSize": "ขนาดเฉลี่ย: {value}",
+        "volume": "มูลค่ารวม: {value}"
+      },
+      "profitFactor": {
+        "title": "Profit Factor",
+        "riskReward": "อัตราเสี่ยงต่อผลตอบแทน: {ratio}"
+      },
+      "winLoss": {
+        "winsLabel": "{value}W",
+        "lossesLabel": "{value}L",
+        "badges": {
+          "excellent": "ยอดเยี่ยม",
+          "good": "ดี",
+          "profitable": "ทำกำไร",
+          "needsWork": "ต้องปรับปรุง"
+        }
+      }
+    },
+    "charts": {
+      "daily": {
+        "title": "ผลกำไรขาดทุนรายวัน",
+        "description": "ติดตามกำไรขาดทุนรายวันพร้อมเส้นแนวโน้มสะสม",
+        "defaultLabel": "วัน {index}",
+        "series": {
+          "totalPnl": "กำไร/ขาดทุนรายวัน",
+          "cumulative": "กำไร/ขาดทุนสะสม",
+          "trades": "จำนวนดีลต่อวัน"
+        }
+      },
+      "monthly": {
+        "title": "สรุปผลรายเดือน",
+        "description": "แนวโน้มกำไรขาดทุนรายเดือนและความสัมพันธ์กับอัตราชนะ",
+        "defaultLabel": "เดือน {index}",
+        "series": {
+          "totalPnl": "กำไร/ขาดทุนรายเดือน",
+          "winRate": "อัตราชนะ"
+        }
+      },
+      "weekly": {
+        "title": "ผลงานรายสัปดาห์",
+        "description": "วิเคราะห์ผลการเทรดในแต่ละสัปดาห์",
+        "defaultLabel": "สัปดาห์ที่ {index}",
+        "series": {
+          "pnl": "กำไร/ขาดทุนรายสัปดาห์"
+        }
+      },
+      "winLoss": {
+        "title": "สัดส่วนชนะ/แพ้",
+        "description": "แจกแจงผลลัพธ์ของดีลที่ปิดแล้ว",
+        "segments": {
+          "wins": "ดีลที่ชนะ",
+          "losses": "ดีลที่แพ้",
+          "breakeven": "ดีลเสมอตัว"
+        },
+        "sliceLabel": "{label}: {value} ({percent}%)",
+        "tooltip": {
+          "trades": "จำนวนดีล"
+        }
+      },
+      "tradeTypes": {
+        "unknown": "ไม่ระบุ"
+      },
+      "tradeStatus": {
+        "unknown": "ไม่ระบุ"
+      }
+    },
+    "commonLabels": {
+      "unknownSymbol": "ไม่ระบุ",
+      "notAvailable": "N/A"
+    },
+    "insights": {
+      "noData": "ไม่มีข้อมูล"
+    },
+    "playbooks": {
+      "unknown": "เพลย์บุ๊กไม่ระบุ",
+      "compliance": {
+        "compliant": "ทำตามกฎ",
+        "nonCompliant": "ไม่ทำตามกฎ"
+      }
+    },
+    "sections": {
+      "symbolPerformance": {
+        "title": "สัญลักษณ์ที่ทำผลงานดีที่สุด",
+        "description": "สินค้าที่สร้างผลกำไรมากที่สุด",
+        "metrics": "{trades} ดีล • อัตราชนะ {winRate}",
+        "average": "เฉลี่ย: {value}"
+      },
+      "insights": {
+        "bestDay": {
+          "title": "วันที่ดีที่สุด",
+          "trades": "ทำดีล {value} ครั้ง"
+        },
+        "worstDay": {
+          "title": "วันที่ท้าทาย",
+          "trades": "ทำดีล {value} ครั้ง"
+        },
+        "consistency": {
+          "title": "ความสม่ำเสมอรายเดือน",
+          "subtitle": "จำนวนเดือนที่มีกำไร"
+        }
+      },
+      "risk": {
+        "title": "สรุปความเสี่ยง",
+        "description": "วิเคราะห์ความเสี่ยงโดยรวม",
+        "bestTrade": "ดีลที่ดีที่สุด",
+        "maxDrawdown": "การดรอว์ดาวน์สูงสุด",
+        "averageWin": "กำไรเฉลี่ย:",
+        "averageLoss": "ขาดทุนเฉลี่ย:",
+        "riskReward": "อัตราเสี่ยงต่อผลตอบแทน:",
+        "riskRewardValue": "{ratio}:1",
+        "expectancy": "ค่าคาดหวัง:"
+      },
+      "playbooks": {
+        "title": "การวิเคราะห์เพลย์บุ๊ก",
+        "active": {
+          "title": "เพลย์บุ๊กที่ใช้งาน",
+          "subtitle": "มีการนำมาใช้จริง"
+        },
+        "compliance": {
+          "title": "อัตราการทำตามกฎ",
+          "progress": "{compliant} / {total} ดีล"
+        },
+        "best": {
+          "title": "เพลย์บุ๊กที่ดีที่สุด",
+          "winRate": "อัตราชนะ {value}"
+        },
+        "mostUsed": {
+          "title": "เพลย์บุ๊กยอดนิยม",
+          "trades": "ใช้ {value} ดีล",
+          "success": "ความสำเร็จ {value}"
+        },
+        "complianceAnalysis": {
+          "title": "วิเคราะห์การทำตามกฎ",
+          "description": "ผลกระทบของการทำหรือไม่ทำตามกฎการเทรด",
+          "avgCompliant": "Avg P&L (ทำตามกฎ)",
+          "avgNonCompliant": "Avg P&L (ไม่ทำตามกฎ)",
+          "trades": "{value} ดีล",
+          "sliceLabel": "{label}: {percent}%",
+          "tooltipTrades": "ดีล"
+        },
+        "ranking": {
+          "title": "จัดอันดับเพลย์บุ๊ก",
+          "description": "จัดอันดับตามกำไรรวม",
+          "tooltipValue": "กำไรรวม",
+          "tooltipLabel": "เพลย์บุ๊ก: {label}"
+        },
+        "detail": {
+          "title": "รายละเอียดเพลย์บุ๊ก",
+          "description": "วิเคราะห์เพลย์บุ๊กทั้งหมดของคุณ",
+          "trades": "{value} ดีล",
+          "winRate": "อัตราชนะ {value}",
+          "compliance": "ทำตามกฎ {value}",
+          "average": "เฉลี่ย: {value}",
+          "breakdown": "{wins}W / {losses}L / {breakeven}BE"
+        }
+      },
+      "emotional": {
+        "title": "จิตวิทยาและอารมณ์ในการเทรด",
+        "commonEmotion": {
+          "title": "อารมณ์ที่เกิดบ่อยที่สุด",
+          "trades": "{value} ดีล",
+          "average": "Avg P&L: {value}"
+        },
+        "planning": {
+          "title": "วางแผน vs เทรดตามอารมณ์",
+          "planned": "วางแผน",
+          "unplanned": "ไม่ได้วางแผน",
+          "trades": "{value} ดีล"
+        },
+        "rules": {
+          "title": "วินัยตามกฎ",
+          "followed": "ทำตามกฎ",
+          "broken": "ฝ่าฝืนกฎ",
+          "trades": "{value} ดีล"
+        },
+        "bestMarket": {
+          "title": "สภาวะตลาดที่ทำผลงานดีที่สุด",
+          "trades": "{value} ดีล"
+        },
+        "emotionsBefore": {
+          "title": "อารมณ์ก่อนเทรด",
+          "description": "อารมณ์ก่อนเข้าเทรดส่งผลอย่างไรต่อผลงาน",
+          "series": {
+            "avgPnl": "Avg P&L",
+            "winRate": "อัตราชนะ",
+            "count": "จำนวนครั้ง"
+          }
+        },
+        "confidence": {
+          "title": "การวิเคราะห์ระดับความมั่นใจ",
+          "description": "ความสัมพันธ์ระหว่างความมั่นใจ (1-10) กับผลงาน",
+          "series": {
+            "avgPnl": "Avg P&L",
+            "winRate": "อัตราชนะ",
+            "count": "จำนวนดีล"
+          }
+        },
+        "market": {
+          "title": "ผลงานในสภาวะตลาดต่าง ๆ",
+          "description": "ผลงานของคุณในสภาวะตลาดแต่ละประเภท",
+          "metrics": "{trades} ดีล • อัตราชนะ {winRate}",
+          "average": "เฉลี่ย: {value}"
+        },
+        "emotionsAfter": {
+          "title": "อารมณ์หลังปิดดีล",
+          "description": "อารมณ์หลังเทรดและผลลัพธ์",
+          "occurrences": "เกิดขึ้น {value} ครั้ง",
+          "winRate": "อัตราชนะ {value}"
+        },
+        "summary": {
+          "title": "บทสรุปด้านจิตวิทยา",
+          "description": "พฤติกรรมสำคัญที่มีผลต่อผลงานการเทรด",
+          "planning": {
+            "title": "ผลของการวางแผน",
+            "comparison": "ดีลที่วางแผนไว้ทำผลงานได้ {outcome} เมื่อเทียบกับดีลตามอารมณ์",
+            "better": "ดีกว่า",
+            "worse": "แย่กว่า"
+          },
+          "rules": {
+            "title": "วินัยตามกฎ",
+            "difference": "การทำตามกฎช่วยเพิ่มผลตอบแทนเฉลี่ย {value} ต่อดีล"
+          },
+          "confidence": {
+            "title": "ระดับความมั่นใจที่เหมาะสม",
+            "best": "ผลงานดีที่สุดที่ระดับความมั่นใจ {level}/10"
+          },
+          "insufficient": "ข้อมูลไม่เพียงพอสำหรับการเปรียบเทียบ",
+          "noConfidence": "ไม่มีข้อมูลระดับความมั่นใจ"
+        }
+      }
+    },
+    "summary": {
+      "title": "สรุปผลงานการเทรด - {timeframe}",
+      "description": "ภาพรวมผลงานการเทรดในช่วงเวลาที่เลือก",
+      "metrics": {
+        "totalPnl": "กำไร/ขาดทุนรวม",
+        "totalTrades": "จำนวนดีลทั้งหมด",
+        "winRate": "อัตราชนะ",
+        "profitFactor": "Profit Factor",
+        "expectancy": "ค่าคาดหวัง",
+        "riskReward": "อัตราเสี่ยงต่อผลตอบแทน"
+      },
+      "performanceBadge": "{label} ผลงานการเทรด",
+      "quickInsights": {
+        "bestSymbol": {
+          "title": "สัญลักษณ์ที่ดีที่สุด"
+        },
+        "consistency": {
+          "title": "คะแนนความสม่ำเสมอ",
+          "subtitle": "เปอร์เซ็นต์เดือนที่มีกำไร"
+        },
+        "avgSize": {
+          "title": "ขนาดดีลเฉลี่ย",
+          "subtitle": "การบริหารขนาดสถานะ"
+        }
+      }
     }
   }
 }

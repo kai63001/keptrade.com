@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { useUser } from '@clerk/nextjs';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -210,8 +211,8 @@ const calculateWinRate = (wins: number, losses: number): number => {
   return totalTradesWithOutcome === 0 ? 0 : (wins / totalTradesWithOutcome) * 100;
 };
 
-const formatCurrency = (value: unknown): string => {
-  return new Intl.NumberFormat('en-US', {
+const formatCurrencyValue = (value: unknown, locale: string = 'en-US'): string => {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'USD',
     minimumFractionDigits: 2,
@@ -241,14 +242,17 @@ const getTrendColor = (value: number) => {
 };
 
 
-const getPerformanceBadge = (profitFactor: number) => {
-  if (profitFactor >= 2) return { label: 'Excellent', class: 'bg-green-600 text-white' };
-  if (profitFactor >= 1.5) return { label: 'Good', class: 'bg-blue-600 text-white' };
-  if (profitFactor >= 1) return { label: 'Profitable', class: 'bg-yellow-600 text-white' };
-  return { label: 'Needs Work', class: 'bg-red-600 text-white' };
+const getPerformanceBadge = (profitFactor: number, translate: (key: string) => string) => {
+  if (profitFactor >= 2) return { label: translate('overviewCards.winLoss.badges.excellent'), class: 'bg-green-600 text-white' };
+  if (profitFactor >= 1.5) return { label: translate('overviewCards.winLoss.badges.good'), class: 'bg-blue-600 text-white' };
+  if (profitFactor >= 1) return { label: translate('overviewCards.winLoss.badges.profitable'), class: 'bg-yellow-600 text-white' };
+  return { label: translate('overviewCards.winLoss.badges.needsWork'), class: 'bg-red-600 text-white' };
 };
 
 const AnalyticsPage = () => {
+  const t = useTranslations('dashboardAnalytics');
+  const locale = useLocale();
+  const formatCurrency = useCallback((value: unknown) => formatCurrencyValue(value, locale), [locale]);
   const { user } = useUser();
   const activePortfolio = useActivePortfolio();
   const [timeframe, setTimeframe] = useState<string>('30d');
@@ -259,7 +263,7 @@ const AnalyticsPage = () => {
   // Load analytics data
   const loadAnalytics = useCallback(async () => {
     if (!activePortfolio?.id) {
-      setError('No active portfolio selected. Please select a portfolio from the top left.');
+      setError(t('errors.noPortfolio'));
       return;
     }
 
@@ -273,18 +277,22 @@ const AnalyticsPage = () => {
       
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to load analytics');
+        throw new Error(errorData.error || t('errors.loadFailed'));
       }
 
       const data = await response.json();
       setAnalyticsData(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load analytics');
+      if (err instanceof Error && err.message) {
+        setError(err.message);
+      } else {
+        setError(t('errors.loadFailed'));
+      }
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [activePortfolio?.id, timeframe]);
+  }, [activePortfolio?.id, timeframe, t]);
 
   useEffect(() => {
     loadAnalytics();
@@ -353,7 +361,7 @@ const AnalyticsPage = () => {
     const dailyChart = (performance.daily || []).map((d, index) => {
       const pnl = safeNumber(d.totalPnl);
       return {
-        date: d.date ? new Date(d.date).toLocaleDateString() : `Day ${index + 1}`,
+        date: d.date ? new Date(d.date).toLocaleDateString() : t('charts.daily.defaultLabel', { index: index + 1 }),
         totalPnl: pnl,
         totalTrades: safeNumber(d.totalTrades),
         wins: safeNumber(d.wins),
@@ -375,7 +383,7 @@ const AnalyticsPage = () => {
       month: m.month ? new Date(m.month + '-01').toLocaleDateString('en-US', { 
         year: 'numeric', 
         month: 'short' 
-      }) : `Month ${index + 1}`,
+      }) : t('charts.monthly.defaultLabel', { index: index + 1 }),
       totalTrades: safeNumber(m.totalTrades),
       totalPnl: safeNumber(m.totalPnl),
       winRate: safeNumber(m.winRate)
@@ -383,7 +391,7 @@ const AnalyticsPage = () => {
 
     // Process symbol performance with safety and sort by performance
     const safeSymbolPerformance = symbolPerformance.map(s => ({
-      symbol: s.symbol || 'Unknown',
+      symbol: s.symbol || t('commonLabels.unknownSymbol'),
       totalTrades: safeNumber(s.totalTrades),
       totalPnl: safeNumber(s.totalPnl),
       avgPnl: safeNumber(s.avgPnl),
@@ -392,9 +400,9 @@ const AnalyticsPage = () => {
 
     // Win/Loss distribution for pie chart
     const winLossChart = [
-      { name: 'Winning Trades', value: wins, color: '#10b981' },
-      { name: 'Losing Trades', value: losses, color: '#ef4444' },
-      { name: 'Breakeven Trades', value: breakeven, color: '#6b7280' }
+      { name: t('charts.winLoss.segments.wins'), value: wins, color: '#10b981' },
+      { name: t('charts.winLoss.segments.losses'), value: losses, color: '#ef4444' },
+      { name: t('charts.winLoss.segments.breakeven'), value: breakeven, color: '#6b7280' }
     ].filter(item => item.value > 0);
 
     // Additional metrics calculations
@@ -407,15 +415,16 @@ const AnalyticsPage = () => {
     // Performance over time analysis
     const weeklyPerformance = dailyChart.reduce((acc, day, index) => {
       const weekIndex = Math.floor(index / 7);
-      if (!acc[weekIndex]) acc[weekIndex] = { week: `Week ${weekIndex + 1}`, pnl: 0, trades: 0 };
+      if (!acc[weekIndex]) acc[weekIndex] = { week: t('charts.weekly.defaultLabel', { index: weekIndex + 1 }), pnl: 0, trades: 0 };
       acc[weekIndex].pnl += day.totalPnl;
       acc[weekIndex].trades += day.totalTrades;
       return acc;
     }, [] as Array<{week: string; pnl: number; trades: number}>);
     
     // Best performing periods
-    const bestDay = dailyChart.reduce((best, day) => day.totalPnl > best.totalPnl ? day : best, dailyChart[0] || { date: 'N/A', totalPnl: 0 });
-    const worstDay = dailyChart.reduce((worst, day) => day.totalPnl < worst.totalPnl ? day : worst, dailyChart[0] || { date: 'N/A', totalPnl: 0 });
+    const defaultDay = { date: t('insights.noData'), totalPnl: 0, totalTrades: 0 };
+    const bestDay = dailyChart.reduce((best, day) => day.totalPnl > best.totalPnl ? day : best, dailyChart[0] || defaultDay);
+    const worstDay = dailyChart.reduce((worst, day) => day.totalPnl < worst.totalPnl ? day : worst, dailyChart[0] || defaultDay);
     
     // Monthly consistency score
     const monthlyConsistency = monthlyChart.length > 0 ? 
@@ -424,7 +433,7 @@ const AnalyticsPage = () => {
     // Process playbook performance data
     const safePlaybookPerformance = playbookPerformance.map(p => ({
       playbookId: p.playbookId,
-      playbookName: p.playbookName || 'Unknown Playbook',
+      playbookName: p.playbookName || t('playbooks.unknown'),
       totalTrades: safeNumber(p.totalTrades),
       totalPnl: safeNumber(p.totalPnl),
       avgPnl: safeNumber(p.avgPnl),
@@ -438,13 +447,13 @@ const AnalyticsPage = () => {
     // Compliance vs Non-Compliance chart data
     const complianceChart = [
       {
-        name: 'Rule Compliant',
+        name: t('playbooks.compliance.compliant'),
         value: playbookCompliance.compliantTrades,
         avgPnl: playbookCompliance.avgCompliantPnl,
         color: '#10b981'
       },
       {
-        name: 'Non-Compliant',
+        name: t('playbooks.compliance.nonCompliant'),
         value: playbookCompliance.nonCompliantTrades,
         avgPnl: playbookCompliance.avgNonCompliantPnl,
         color: '#ef4444'
@@ -481,16 +490,16 @@ const AnalyticsPage = () => {
         winLossChart,
         weeklyPerformance,
         symbolPerformance: safeSymbolPerformance,
-        tradeTypeData: tradeTypePerformance.map(t => ({
-          type: t.type || 'Unknown',
-          totalTrades: safeNumber(t.totalTrades),
-          totalPnl: safeNumber(t.totalPnl),
-          winRate: safeNumber(t.winRate)
+        tradeTypeData: tradeTypePerformance.map(tradeType => ({
+          type: tradeType.type || t('charts.tradeTypes.unknown'),
+          totalTrades: safeNumber(tradeType.totalTrades),
+          totalPnl: safeNumber(tradeType.totalPnl),
+          winRate: safeNumber(tradeType.winRate)
         })),
-        statusData: statusDistribution.map(s => ({
-          status: s.status || 'Unknown',
-          count: safeNumber(s.count),
-          totalPnl: safeNumber(s.totalPnl)
+        statusData: statusDistribution.map(statusItem => ({
+          status: statusItem.status || t('charts.tradeStatus.unknown'),
+          count: safeNumber(statusItem.count),
+          totalPnl: safeNumber(statusItem.totalPnl)
         })),
         complianceChart
       },
@@ -499,7 +508,7 @@ const AnalyticsPage = () => {
         compliance: playbookCompliance,
         mostUsed: mostUsedPlaybooks.map(p => ({
           playbookId: p.playbookId,
-          playbookName: p.playbookName || 'Unknown Playbook',
+          playbookName: p.playbookName || t('playbooks.unknown'),
           usageCount: safeNumber(p.usageCount),
           successRate: safeNumber(p.successRate),
           avgPnl: safeNumber(p.avgPnl)
@@ -538,7 +547,7 @@ const AnalyticsPage = () => {
         })),
         planningAnalysis: emotionalAnalysis.planningAnalysis.map(p => ({
           wasPlanned: p.wasPlanned,
-          label: p.wasPlanned ? 'Planned' : 'Unplanned',
+          label: p.wasPlanned ? t('sections.emotional.planning.planned') : t('sections.emotional.planning.unplanned'),
           count: safeNumber(p.count),
           avgPnl: safeNumber(p.avgPnl),
           totalPnl: safeNumber(p.totalPnl),
@@ -546,7 +555,7 @@ const AnalyticsPage = () => {
         })),
         ruleFollowing: emotionalAnalysis.ruleFollowing.map(r => ({
           followedRules: r.followedRules,
-          label: r.followedRules ? 'Followed Rules' : 'Broke Rules',
+          label: r.followedRules ? t('sections.emotional.rules.followed') : t('sections.emotional.rules.broken'),
           count: safeNumber(r.count),
           avgPnl: safeNumber(r.avgPnl),
           totalPnl: safeNumber(r.totalPnl),
@@ -565,14 +574,117 @@ const AnalyticsPage = () => {
         totalTradesExecuted
       }
     };
-  }, [analyticsData, calculateSharpeRatio]);
+  }, [analyticsData, calculateSharpeRatio, t]);
+
+  const performanceBadge = useMemo(() => {
+    if (!analyticsMetrics) return null;
+    return getPerformanceBadge(analyticsMetrics.overview.profitFactor, t);
+  }, [analyticsMetrics, t]);
+
+  const timeframeOptions = useMemo(
+    () => [
+      { value: '7d', label: t('filters.options.7d') },
+      { value: '30d', label: t('filters.options.30d') },
+      { value: '90d', label: t('filters.options.90d') },
+      { value: '1y', label: t('filters.options.1y') },
+      { value: 'all', label: t('filters.options.all') }
+    ],
+    [t]
+  );
+
+  const dailySeriesLabels = useMemo(
+    () => ({
+      totalPnl: t('charts.daily.series.totalPnl'),
+      cumulative: t('charts.daily.series.cumulative'),
+      totalTrades: t('charts.daily.series.trades')
+    }),
+    [t]
+  );
+
+  const monthlySeriesLabels = useMemo(
+    () => ({
+      totalPnl: t('charts.monthly.series.totalPnl'),
+      winRate: t('charts.monthly.series.winRate')
+    }),
+    [t]
+  );
+
+  const weeklySeriesLabels = useMemo(
+    () => ({
+      pnl: t('charts.weekly.series.pnl')
+    }),
+    [t]
+  );
+
+  const psychologySummary = useMemo(() => {
+    if (!analyticsMetrics) {
+      return {
+        planning: t('sections.emotional.summary.insufficient'),
+        rules: t('sections.emotional.summary.insufficient'),
+        confidence: t('sections.emotional.summary.noConfidence')
+      };
+    }
+
+    const planned = analyticsMetrics.emotional.planningAnalysis.find(p => p.wasPlanned);
+    const impulse = analyticsMetrics.emotional.planningAnalysis.find(p => !p.wasPlanned);
+    const planningDifference = planned && impulse ? planned.avgPnl - impulse.avgPnl : null;
+
+    const rulesFollowed = analyticsMetrics.emotional.ruleFollowing.find(r => r.followedRules);
+    const rulesBroken = analyticsMetrics.emotional.ruleFollowing.find(r => !r.followedRules);
+    const rulesDifference = rulesFollowed && rulesBroken ? Math.abs(rulesFollowed.avgPnl - rulesBroken.avgPnl) : null;
+
+    const bestConfidence = analyticsMetrics.emotional.confidenceLevels.length > 0
+      ? analyticsMetrics.emotional.confidenceLevels.reduce((best, current) =>
+          current.avgPnl > best.avgPnl ? current : best
+        )
+      : null;
+
+    return {
+      planning:
+        planningDifference !== null
+          ? t('sections.emotional.summary.planning.comparison', {
+              outcome: t(
+                planningDifference >= 0
+                  ? 'sections.emotional.summary.planning.better'
+                  : 'sections.emotional.summary.planning.worse'
+              )
+            })
+          : t('sections.emotional.summary.insufficient'),
+      rules:
+        rulesDifference !== null
+          ? t('sections.emotional.summary.rules.difference', {
+              value: formatCurrency(rulesDifference)
+            })
+          : t('sections.emotional.summary.insufficient'),
+      confidence: bestConfidence
+        ? t('sections.emotional.summary.confidence.best', { level: bestConfidence.level })
+        : t('sections.emotional.summary.noConfidence')
+    };
+  }, [analyticsMetrics, t]);
+
+  const currentTimeframeLabel = useMemo(
+    () => timeframeOptions.find(option => option.value === timeframe)?.label ?? timeframe,
+    [timeframeOptions, timeframe]
+  );
+
+  const summaryMetricLabels = useMemo(
+    () => ({
+      totalPnl: t('summary.metrics.totalPnl'),
+      totalTrades: t('summary.metrics.totalTrades'),
+      winRate: t('summary.metrics.winRate'),
+      profitFactor: t('summary.metrics.profitFactor'),
+      expectancy: t('summary.metrics.expectancy'),
+      riskReward: t('summary.metrics.riskReward')
+    }),
+    [t]
+  );
 
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <h2 className="text-2xl font-bold mb-2">Authentication Required</h2>
-          <p className="text-muted-foreground">Please sign in to access analytics.</p>
+          <h2 className="text-2xl font-bold mb-2">{t('authRequired.title')}</h2>
+          <p className="text-muted-foreground">{t('authRequired.description')}</p>
         </div>
       </div>
     );
@@ -583,13 +695,14 @@ const AnalyticsPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Trade Analytics</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('header.title')}</h1>
           <p className="text-muted-foreground mt-2">
-            {activePortfolio ? (
-              <>Analyzing <span className="font-semibold">{activePortfolio.name}</span> trading performance</>
-            ) : (
-              'Select a portfolio from the top left to view analytics'
-            )}
+            {activePortfolio
+              ? t.rich('header.activeDescription', {
+                  portfolio: activePortfolio.name,
+                  bold: chunks => <span className="font-semibold">{chunks}</span>
+                })
+              : t('header.emptyDescription')}
           </p>
         </div>
 
@@ -608,15 +721,15 @@ const AnalyticsPage = () => {
           )}
 
           <Select value={timeframe} onValueChange={setTimeframe}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
+            <SelectTrigger className="w-32" aria-label={t('filters.timeframeAria')}>
+              <SelectValue placeholder={t('filters.placeholder')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7d">7 Days</SelectItem>
-              <SelectItem value="30d">30 Days</SelectItem>
-              <SelectItem value="90d">90 Days</SelectItem>
-              <SelectItem value="1y">1 Year</SelectItem>
-              <SelectItem value="all">All Time</SelectItem>
+              {timeframeOptions.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
 
@@ -625,8 +738,10 @@ const AnalyticsPage = () => {
             disabled={loading}
             size="sm"
             variant="outline"
+            aria-label={t('filters.refreshAria')}
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <span className="sr-only">{t('filters.refreshAria')}</span>
           </Button>
         </div>
       </div>
@@ -663,9 +778,9 @@ const AnalyticsPage = () => {
             <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Target className="h-8 w-8 text-blue-600" />
             </div>
-            <h3 className="text-lg font-semibold mb-2">No Portfolio Selected</h3>
+            <h3 className="text-lg font-semibold mb-2">{t('states.noPortfolio.title')}</h3>
             <p className="text-muted-foreground mb-4">
-              Please select a portfolio from the dropdown in the top left corner to view analytics.
+              {t('states.noPortfolio.description')}
             </p>
           </div>
         </div>
@@ -678,7 +793,7 @@ const AnalyticsPage = () => {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card className="relative overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total P&L</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('overviewCards.totalPnl.title')}</CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -689,7 +804,9 @@ const AnalyticsPage = () => {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Unrealized: {formatCurrency(analyticsMetrics.overview.unrealizedPnl)}
+                  {t('overviewCards.totalPnl.unrealized', {
+                    value: formatCurrency(analyticsMetrics.overview.unrealizedPnl)
+                  })}
                 </p>
                 <div className="absolute top-0 right-0 w-2 h-full bg-gradient-to-b from-blue-500 to-blue-600"></div>
               </CardContent>
@@ -697,7 +814,7 @@ const AnalyticsPage = () => {
 
             <Card className="relative overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Win Rate</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('overviewCards.winRate.title')}</CardTitle>
                 <Target className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -707,8 +824,12 @@ const AnalyticsPage = () => {
                 <div className="mt-2">
                   <Progress value={analyticsMetrics.overview.winRate} className="h-2" />
                   <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                    <span>{formatNumber(analyticsMetrics.breakdown.wins)}W</span>
-                    <span>{formatNumber(analyticsMetrics.breakdown.losses)}L</span>
+                    <span>{t('overviewCards.winRate.winsLabel', {
+                      value: formatNumber(analyticsMetrics.breakdown.wins)
+                    })}</span>
+                    <span>{t('overviewCards.winRate.lossesLabel', {
+                      value: formatNumber(analyticsMetrics.breakdown.losses)
+                    })}</span>
                   </div>
                 </div>
                 <div className="absolute top-0 right-0 w-2 h-full bg-gradient-to-b from-green-500 to-green-600"></div>
@@ -717,7 +838,7 @@ const AnalyticsPage = () => {
 
             <Card className="relative overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Trades</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('overviewCards.totalTrades.title')}</CardTitle>
                 <Activity className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -725,10 +846,14 @@ const AnalyticsPage = () => {
                   {formatNumber(analyticsMetrics.overview.totalTrades)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Avg Size: {formatCurrency(analyticsMetrics.overview.avgTradeSize)}
+                  {t('overviewCards.totalTrades.avgSize', {
+                    value: formatCurrency(analyticsMetrics.overview.avgTradeSize)
+                  })}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Volume: {formatCurrency(analyticsMetrics.overview.totalVolume)}
+                  {t('overviewCards.totalTrades.volume', {
+                    value: formatCurrency(analyticsMetrics.overview.totalVolume)
+                  })}
                 </p>
                 <div className="absolute top-0 right-0 w-2 h-full bg-gradient-to-b from-purple-500 to-purple-600"></div>
               </CardContent>
@@ -736,7 +861,7 @@ const AnalyticsPage = () => {
 
             <Card className="relative overflow-hidden">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Profit Factor</CardTitle>
+                <CardTitle className="text-sm font-medium">{t('overviewCards.profitFactor.title')}</CardTitle>
                 <Shield className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
@@ -744,12 +869,16 @@ const AnalyticsPage = () => {
                   <div className={`text-2xl font-bold ${getTrendColor(analyticsMetrics.overview.profitFactor - 1)}`}>
                     {analyticsMetrics.overview.profitFactor.toFixed(2)}
                   </div>
-                  <Badge className={getPerformanceBadge(analyticsMetrics.overview.profitFactor).class}>
-                    {getPerformanceBadge(analyticsMetrics.overview.profitFactor).label}
-                  </Badge>
+                  {performanceBadge && (
+                    <Badge className={performanceBadge.class}>
+                      {performanceBadge.label}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Risk/Reward: {analyticsMetrics.overview.riskRewardRatio.toFixed(2)}
+                  {t('overviewCards.profitFactor.riskReward', {
+                    ratio: analyticsMetrics.overview.riskRewardRatio.toFixed(2)
+                  })}
                 </p>
                 <div className="absolute top-0 right-0 w-2 h-full bg-gradient-to-b from-orange-500 to-orange-600"></div>
               </CardContent>
@@ -761,9 +890,9 @@ const AnalyticsPage = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="h-5 w-5" />
-                Daily P&L Performance
+                {t('charts.daily.title')}
               </CardTitle>
-              <CardDescription>Daily profit and loss with cumulative trend</CardDescription>
+              <CardDescription>{t('charts.daily.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={400}>
@@ -773,16 +902,21 @@ const AnalyticsPage = () => {
                   <YAxis yAxisId="left" stroke="#666" fontSize={12} />
                   <YAxis yAxisId="right" orientation="right" stroke="#666" fontSize={12} />
                   <Tooltip 
-                    formatter={(value, name) => {
-                      if (name === 'Daily Trades') return [formatNumber(value), name];
-                      return [formatCurrency(value), name];
+                    formatter={(value, _name, entry) => {
+                      if (entry?.dataKey === 'totalTrades') {
+                        return [formatNumber(value), dailySeriesLabels.totalTrades];
+                      }
+                      const label = entry?.dataKey && dailySeriesLabels[entry.dataKey as keyof typeof dailySeriesLabels]
+                        ? dailySeriesLabels[entry.dataKey as keyof typeof dailySeriesLabels]
+                        : '';
+                      return [formatCurrency(value), label];
                     }}
                     contentStyle={{ backgroundColor: 'white', border: '1px solid #ccc', borderRadius: '8px' }}
                   />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="totalPnl" fill="#3b82f6" fillOpacity={0.6} name="Daily P&L" />
-                  <Line yAxisId="left" type="monotone" dataKey="cumulative" stroke="#10b981" strokeWidth={3} name="Cumulative P&L" />
-                  <Line yAxisId="right" type="monotone" dataKey="totalTrades" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" name="Daily Trades" />
+                  <Bar yAxisId="left" dataKey="totalPnl" fill="#3b82f6" fillOpacity={0.6} name={dailySeriesLabels.totalPnl} />
+                  <Line yAxisId="left" type="monotone" dataKey="cumulative" stroke="#10b981" strokeWidth={3} name={dailySeriesLabels.cumulative} />
+                  <Line yAxisId="right" type="monotone" dataKey="totalTrades" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" name={dailySeriesLabels.totalTrades} />
                   <ReferenceLine yAxisId="left" y={0} stroke="#ef4444" strokeDasharray="2 2" />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -794,9 +928,9 @@ const AnalyticsPage = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
-                Monthly Performance Breakdown
+                {t('charts.monthly.title')}
               </CardTitle>
-              <CardDescription>Monthly P&L trends with win rate correlation</CardDescription>
+              <CardDescription>{t('charts.monthly.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={350}>
@@ -806,15 +940,17 @@ const AnalyticsPage = () => {
                   <YAxis yAxisId="left" stroke="#666" fontSize={12} />
                   <YAxis yAxisId="right" orientation="right" stroke="#666" fontSize={12} />
                   <Tooltip 
-                    formatter={(value, name) => {
-                      if (name === 'Win Rate') return [formatWinRate(value), name];
-                      return [formatCurrency(value), name];
+                    formatter={(value, _name, entry) => {
+                      if (entry?.dataKey === 'winRate') {
+                        return [formatWinRate(value), monthlySeriesLabels.winRate];
+                      }
+                      return [formatCurrency(value), monthlySeriesLabels.totalPnl];
                     }}
                     contentStyle={{ backgroundColor: 'white', border: '1px solid #ccc', borderRadius: '8px' }}
                   />
                   <Legend />
-                  <Bar yAxisId="left" dataKey="totalPnl" fill="#8b5cf6" name="Monthly P&L" />
-                  <Area yAxisId="right" type="monotone" dataKey="winRate" stroke="#ef4444" fill="#ef444440" name="Win Rate" />
+                  <Bar yAxisId="left" dataKey="totalPnl" fill="#8b5cf6" name={monthlySeriesLabels.totalPnl} />
+                  <Area yAxisId="right" type="monotone" dataKey="winRate" stroke="#ef4444" fill="#ef444440" name={monthlySeriesLabels.winRate} />
                   <ReferenceLine yAxisId="left" y={0} stroke="#ef4444" strokeDasharray="2 2" />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -827,9 +963,9 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5" />
-                  Weekly Performance
+                  {t('charts.weekly.title')}
                 </CardTitle>
-                <CardDescription>Week-by-week performance analysis</CardDescription>
+                <CardDescription>{t('charts.weekly.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -837,8 +973,8 @@ const AnalyticsPage = () => {
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                     <XAxis dataKey="week" stroke="#666" fontSize={12} />
                     <YAxis stroke="#666" fontSize={12} />
-                    <Tooltip formatter={(value) => [formatCurrency(value), 'Weekly P&L']} />
-                    <Bar dataKey="pnl" fill="#06b6d4" />
+                    <Tooltip formatter={value => [formatCurrency(value), weeklySeriesLabels.pnl]} />
+                    <Bar dataKey="pnl" fill="#06b6d4" name={weeklySeriesLabels.pnl} />
                     <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
                   </BarChart>
                 </ResponsiveContainer>
@@ -851,9 +987,9 @@ const AnalyticsPage = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Award className="h-5 w-5" />
-                Top Performing Symbols
+                {t('sections.symbolPerformance.title')}
               </CardTitle>
-              <CardDescription>Your most profitable trading instruments</CardDescription>
+              <CardDescription>{t('sections.symbolPerformance.description')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -871,7 +1007,10 @@ const AnalyticsPage = () => {
                       <div>
                         <div className="font-bold text-lg text-gray-900 dark:text-white">{symbol.symbol}</div>
                         <div className="text-sm text-gray-600 dark:text-gray-400">
-                          {formatNumber(symbol.totalTrades)} trades • {formatWinRate(symbol.winRate)} win rate
+                          {t('sections.symbolPerformance.metrics', {
+                            trades: formatNumber(symbol.totalTrades),
+                            winRate: formatWinRate(symbol.winRate)
+                          })}
                         </div>
                       </div>
                     </div>
@@ -882,7 +1021,9 @@ const AnalyticsPage = () => {
                         {formatCurrency(symbol.totalPnl)}
                       </div>
                       <div className="text-sm text-gray-500">
-                        Avg: {formatCurrency(symbol.avgPnl)}
+                        {t('sections.symbolPerformance.average', {
+                          value: formatCurrency(symbol.avgPnl)
+                        })}
                       </div>
                     </div>
                   </div>
@@ -897,7 +1038,7 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-200">
                   <Star className="h-5 w-5" />
-                  Best Trading Day
+                  {t('sections.insights.bestDay.title')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -908,7 +1049,9 @@ const AnalyticsPage = () => {
                   {analyticsMetrics.insights.bestDay.date}
                 </p>
                 <p className="text-xs text-green-600 dark:text-green-400 mt-2">
-                  {formatNumber(analyticsMetrics.insights.bestDay.totalTrades)} trades executed
+                  {t('sections.insights.bestDay.trades', {
+                    value: formatNumber(analyticsMetrics.insights.bestDay.totalTrades)
+                  })}
                 </p>
               </CardContent>
             </Card>
@@ -917,7 +1060,7 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-200">
                   <TrendingDown className="h-5 w-5" />
-                  Challenging Day
+                  {t('sections.insights.worstDay.title')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -928,7 +1071,9 @@ const AnalyticsPage = () => {
                   {analyticsMetrics.insights.worstDay.date}
                 </p>
                 <p className="text-xs text-red-600 dark:text-red-400 mt-2">
-                  {formatNumber(analyticsMetrics.insights.worstDay.totalTrades)} trades executed
+                  {t('sections.insights.worstDay.trades', {
+                    value: formatNumber(analyticsMetrics.insights.worstDay.totalTrades)
+                  })}
                 </p>
               </CardContent>
             </Card>
@@ -937,7 +1082,7 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
                   <Percent className="h-5 w-5" />
-                  Monthly Consistency
+                  {t('sections.insights.consistency.title')}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -945,7 +1090,7 @@ const AnalyticsPage = () => {
                   {analyticsMetrics.insights.monthlyConsistency.toFixed(1)}%
                 </div>
                 <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                  Profitable months
+                  {t('sections.insights.consistency.subtitle')}
                 </p>
                 <div className="mt-2">
                   <Progress value={analyticsMetrics.insights.monthlyConsistency} className="h-2" />
@@ -960,9 +1105,9 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <PieChartIcon className="h-5 w-5" />
-                  Win/Loss Distribution
+                  {t('charts.winLoss.title')}
                 </CardTitle>
-                <CardDescription>Trade outcome breakdown with detailed analysis</CardDescription>
+                <CardDescription>{t('charts.winLoss.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <ResponsiveContainer width="100%" height={300}>
@@ -974,13 +1119,17 @@ const AnalyticsPage = () => {
                       cy="50%"
                       outerRadius={80}
                       innerRadius={40}
-                      label={({ name, value, percent }) => `${name}: ${value} (${(Number(percent) * 100).toFixed(1)}%)`}
+                      label={({ name, value, percent }) => t('charts.winLoss.sliceLabel', {
+                        label: name,
+                        value: formatNumber(value),
+                        percent: (Number(percent) * 100).toFixed(1)
+                      })}
                     >
                       {analyticsMetrics.charts.winLossChart.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip formatter={(value) => [formatNumber(value), 'Trades']} />
+                    <Tooltip formatter={(value) => [formatNumber(value), t('charts.winLoss.tooltip.trades')]} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -991,37 +1140,39 @@ const AnalyticsPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Shield className="h-5 w-5" />
-                  Risk Summary
+                  {t('sections.risk.title')}
                 </CardTitle>
-                <CardDescription>Comprehensive risk analysis</CardDescription>
+                <CardDescription>{t('sections.risk.description')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
                       <div className="text-xl font-bold text-green-600">{formatCurrency(analyticsMetrics.risk.maxProfit)}</div>
-                      <div className="text-xs text-green-700 dark:text-green-400">Best Trade</div>
+                      <div className="text-xs text-green-700 dark:text-green-400">{t('sections.risk.bestTrade')}</div>
                     </div>
                     <div className="text-center p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
                       <div className="text-xl font-bold text-red-600">{formatCurrency(analyticsMetrics.risk.maxDrawdown)}</div>
-                      <div className="text-xs text-red-700 dark:text-red-400">Max Drawdown</div>
+                      <div className="text-xs text-red-700 dark:text-red-400">{t('sections.risk.maxDrawdown')}</div>
                     </div>
                   </div>
                   <div className="space-y-2 pt-2 border-t">
                     <div className="flex justify-between">
-                      <span>Average Win:</span>
+                      <span>{t('sections.risk.averageWin')}</span>
                       <span className="font-semibold text-green-600">{formatCurrency(analyticsMetrics.risk.avgWin)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Average Loss:</span>
+                      <span>{t('sections.risk.averageLoss')}</span>
                       <span className="font-semibold text-red-600">{formatCurrency(analyticsMetrics.risk.avgLoss)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Risk/Reward Ratio:</span>
-                      <span className="font-semibold">{analyticsMetrics.overview.riskRewardRatio.toFixed(2)}:1</span>
+                      <span>{t('sections.risk.riskReward')}</span>
+                      <span className="font-semibold">{t('sections.risk.riskRewardValue', {
+                        ratio: analyticsMetrics.overview.riskRewardRatio.toFixed(2)
+                      })}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Expectancy:</span>
+                      <span>{t('sections.risk.expectancy')}</span>
                       <span className={`font-semibold ${getTrendColor(analyticsMetrics.overview.expectancy)}`}>
                         {formatCurrency(analyticsMetrics.overview.expectancy)}
                       </span>
@@ -1038,7 +1189,7 @@ const AnalyticsPage = () => {
               <div className="border-t pt-8">
                 <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2 mb-6">
                   <BookOpen className="h-6 w-6" />
-                  Playbook Performance Analysis
+                  {t('sections.playbooks.title')}
                 </h2>
               </div>
 
@@ -1048,7 +1199,7 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
                       <BookOpen className="h-5 w-5" />
-                      Active Playbooks
+                      {t('sections.playbooks.active.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1056,7 +1207,7 @@ const AnalyticsPage = () => {
                       {analyticsMetrics.playbooks.performance.length}
                     </div>
                     <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                      Used in trading
+                      {t('sections.playbooks.active.subtitle')}
                     </p>
                   </CardContent>
                 </Card>
@@ -1065,7 +1216,7 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-200">
                       <CheckCircle className="h-5 w-5" />
-                      Compliance Rate
+                      {t('sections.playbooks.compliance.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1076,7 +1227,10 @@ const AnalyticsPage = () => {
                       <Progress value={analyticsMetrics.playbooks.compliance.overallComplianceRate} className="h-2" />
                     </div>
                     <p className="text-xs text-green-700 dark:text-green-300 mt-1">
-                      {formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades)} / {formatNumber(analyticsMetrics.playbooks.compliance.totalTradesWithPlaybooks)} trades
+                      {t('sections.playbooks.compliance.progress', {
+                        compliant: formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades),
+                        total: formatNumber(analyticsMetrics.playbooks.compliance.totalTradesWithPlaybooks)
+                      })}
                     </p>
                   </CardContent>
                 </Card>
@@ -1085,18 +1239,22 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-purple-800 dark:text-purple-200">
                       <Star className="h-5 w-5" />
-                      Best Playbook
+                      {t('sections.playbooks.best.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-lg font-bold text-purple-600 dark:text-purple-400 mb-1">
-                      {analyticsMetrics.playbooks.bestPlaybook?.playbookName || 'No data'}
+                      {analyticsMetrics.playbooks.bestPlaybook?.playbookName || t('insights.noData')}
                     </div>
                     <div className={`text-xl font-bold ${getTrendColor(analyticsMetrics.playbooks.bestPlaybook?.totalPnl || 0)}`}>
-                      {analyticsMetrics.playbooks.bestPlaybook ? formatCurrency(analyticsMetrics.playbooks.bestPlaybook.totalPnl) : 'N/A'}
+                      {analyticsMetrics.playbooks.bestPlaybook ? formatCurrency(analyticsMetrics.playbooks.bestPlaybook.totalPnl) : t('commonLabels.notAvailable')}
                     </div>
                     <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
-                      {analyticsMetrics.playbooks.bestPlaybook ? formatWinRate(analyticsMetrics.playbooks.bestPlaybook.winRate) : '0%'} win rate
+                      {analyticsMetrics.playbooks.bestPlaybook
+                        ? t('sections.playbooks.best.winRate', {
+                            value: formatWinRate(analyticsMetrics.playbooks.bestPlaybook.winRate)
+                          })
+                        : t('sections.playbooks.best.winRate', { value: '0%' })}
                     </p>
                   </CardContent>
                 </Card>
@@ -1105,18 +1263,26 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-orange-800 dark:text-orange-200">
                       <Users className="h-5 w-5" />
-                      Most Used
+                      {t('sections.playbooks.mostUsed.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-lg font-bold text-orange-600 dark:text-orange-400 mb-1">
-                      {analyticsMetrics.playbooks.mostUsed[0]?.playbookName || 'No data'}
+                      {analyticsMetrics.playbooks.mostUsed[0]?.playbookName || t('insights.noData')}
                     </div>
                     <div className="text-xl font-bold text-orange-600">
-                      {analyticsMetrics.playbooks.mostUsed[0] ? formatNumber(analyticsMetrics.playbooks.mostUsed[0].usageCount) : 0} trades
+                      {analyticsMetrics.playbooks.mostUsed[0]
+                        ? t('sections.playbooks.mostUsed.trades', {
+                            value: formatNumber(analyticsMetrics.playbooks.mostUsed[0].usageCount)
+                          })
+                        : t('sections.playbooks.mostUsed.trades', { value: '0' })}
                     </div>
                     <p className="text-xs text-orange-700 dark:text-orange-300 mt-1">
-                      {analyticsMetrics.playbooks.mostUsed[0] ? formatWinRate(analyticsMetrics.playbooks.mostUsed[0].successRate) : '0%'} success
+                      {analyticsMetrics.playbooks.mostUsed[0]
+                        ? t('sections.playbooks.mostUsed.success', {
+                            value: formatWinRate(analyticsMetrics.playbooks.mostUsed[0].successRate)
+                          })
+                        : t('sections.playbooks.mostUsed.success', { value: '0%' })}
                     </p>
                   </CardContent>
                 </Card>
@@ -1128,9 +1294,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <CheckCircle className="h-5 w-5" />
-                      Rule Compliance Analysis
+                      {t('sections.playbooks.complianceAnalysis.title')}
                     </CardTitle>
-                    <CardDescription>Impact of following vs not following trading rules</CardDescription>
+                    <CardDescription>{t('sections.playbooks.complianceAnalysis.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
@@ -1139,18 +1305,22 @@ const AnalyticsPage = () => {
                           <div className="text-2xl font-bold text-green-600">
                             {formatCurrency(analyticsMetrics.playbooks.compliance.avgCompliantPnl)}
                           </div>
-                          <div className="text-sm text-green-700 dark:text-green-400">Avg P&L (Compliant)</div>
+                          <div className="text-sm text-green-700 dark:text-green-400">{t('sections.playbooks.complianceAnalysis.avgCompliant')}</div>
                           <div className="text-xs text-muted-foreground mt-1">
-                            {formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades)} trades
+                            {t('sections.playbooks.complianceAnalysis.trades', {
+                              value: formatNumber(analyticsMetrics.playbooks.compliance.compliantTrades)
+                            })}
                           </div>
                         </div>
                         <div className="text-center p-4 bg-red-50 dark:bg-red-900/20 rounded-lg">
                           <div className="text-2xl font-bold text-red-600">
                             {formatCurrency(analyticsMetrics.playbooks.compliance.avgNonCompliantPnl)}
                           </div>
-                          <div className="text-sm text-red-700 dark:text-red-400">Avg P&L (Non-Compliant)</div>
+                          <div className="text-sm text-red-700 dark:text-red-400">{t('sections.playbooks.complianceAnalysis.avgNonCompliant')}</div>
                           <div className="text-xs text-muted-foreground mt-1">
-                            {formatNumber(analyticsMetrics.playbooks.compliance.nonCompliantTrades)} trades
+                            {t('sections.playbooks.complianceAnalysis.trades', {
+                              value: formatNumber(analyticsMetrics.playbooks.compliance.nonCompliantTrades)
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1164,13 +1334,16 @@ const AnalyticsPage = () => {
                             cy="50%"
                             outerRadius={60}
                             innerRadius={30}
-                            label={({ name, percent }) => `${name}: ${(Number(percent) * 100).toFixed(1)}%`}
+                            label={({ name, percent }) => t('sections.playbooks.complianceAnalysis.sliceLabel', {
+                              label: name,
+                              percent: (Number(percent) * 100).toFixed(1)
+                            })}
                           >
                             {analyticsMetrics.charts.complianceChart.map((entry, index) => (
                               <Cell key={`cell-${index}`} fill={entry.color} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={(value) => [formatNumber(value), 'Trades']} />
+                          <Tooltip formatter={(value) => [formatNumber(value), t('sections.playbooks.complianceAnalysis.tooltipTrades')]} />
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
@@ -1181,9 +1354,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <BarChart3 className="h-5 w-5" />
-                      Playbook Performance Ranking
+                      {t('sections.playbooks.ranking.title')}
                     </CardTitle>
-                    <CardDescription>Top performing playbooks by total P&L</CardDescription>
+                    <CardDescription>{t('sections.playbooks.ranking.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -1192,8 +1365,8 @@ const AnalyticsPage = () => {
                         <XAxis dataKey="playbookName" stroke="#666" fontSize={11} angle={-45} textAnchor="end" height={80} />
                         <YAxis stroke="#666" fontSize={12} />
                         <Tooltip 
-                          formatter={(value) => [formatCurrency(value), 'Total P&L']}
-                          labelFormatter={(label) => `Playbook: ${label}`}
+                          formatter={(value) => [formatCurrency(value), t('sections.playbooks.ranking.tooltipValue')]}
+                          labelFormatter={(label) => t('sections.playbooks.ranking.tooltipLabel', { label })}
                         />
                         <Bar dataKey="totalPnl" fill="#8b5cf6" />
                         <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
@@ -1208,9 +1381,9 @@ const AnalyticsPage = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <BookOpen className="h-5 w-5" />
-                    Detailed Playbook Performance
+                    {t('sections.playbooks.detail.title')}
                   </CardTitle>
-                  <CardDescription>Comprehensive analysis of all your trading playbooks</CardDescription>
+                  <CardDescription>{t('sections.playbooks.detail.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -1234,12 +1407,18 @@ const AnalyticsPage = () => {
                           <div>
                             <div className="font-bold text-lg text-gray-900 dark:text-white">{playbook.playbookName}</div>
                             <div className="text-sm text-gray-600 dark:text-gray-400 space-x-4">
-                              <span>{formatNumber(playbook.totalTrades)} trades</span>
+                              <span>{t('sections.playbooks.detail.trades', {
+                                value: formatNumber(playbook.totalTrades)
+                              })}</span>
                               <span>•</span>
-                              <span>{formatWinRate(playbook.winRate)} win rate</span>
+                              <span>{t('sections.playbooks.detail.winRate', {
+                                value: formatWinRate(playbook.winRate)
+                              })}</span>
                               <span>•</span>
                               <span className={playbook.complianceRate >= 80 ? 'text-green-600' : playbook.complianceRate >= 60 ? 'text-yellow-600' : 'text-red-600'}>
-                                {formatWinRate(playbook.complianceRate)} compliance
+                                {t('sections.playbooks.detail.compliance', {
+                                  value: formatWinRate(playbook.complianceRate)
+                                })}
                               </span>
                             </div>
                           </div>
@@ -1251,10 +1430,16 @@ const AnalyticsPage = () => {
                             {formatCurrency(playbook.totalPnl)}
                           </div>
                           <div className="text-sm text-gray-500">
-                            Avg: {formatCurrency(playbook.avgPnl)}
+                            {t('sections.playbooks.detail.average', {
+                              value: formatCurrency(playbook.avgPnl)
+                            })}
                           </div>
                           <div className="text-xs text-gray-400 mt-1">
-                            {formatNumber(playbook.wins)}W / {formatNumber(playbook.losses)}L / {formatNumber(playbook.breakeven)}BE
+                            {t('sections.playbooks.detail.breakdown', {
+                              wins: formatNumber(playbook.wins),
+                              losses: formatNumber(playbook.losses),
+                              breakeven: formatNumber(playbook.breakeven)
+                            })}
                           </div>
                         </div>
                       </div>
@@ -1271,7 +1456,7 @@ const AnalyticsPage = () => {
               <div className="border-t pt-8">
                 <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2 mb-6">
                   <Brain className="h-6 w-6" />
-                  Trading Psychology & Emotional Analysis
+                  {t('sections.emotional.title')}
                 </h2>
               </div>
 
@@ -1281,18 +1466,26 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-pink-800 dark:text-pink-200">
                       <Heart className="h-5 w-5" />
-                      Most Common Emotion
+                      {t('sections.emotional.commonEmotion.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-lg font-bold text-pink-600 dark:text-pink-400 mb-1">
-                      {analyticsMetrics.emotional.emotionsBefore[0]?.emotion || 'No data'}
+                      {analyticsMetrics.emotional.emotionsBefore[0]?.emotion || t('insights.noData')}
                     </div>
                     <div className="text-xl font-bold text-pink-600">
-                      {analyticsMetrics.emotional.emotionsBefore[0] ? formatNumber(analyticsMetrics.emotional.emotionsBefore[0].count) : 0} trades
+                      {analyticsMetrics.emotional.emotionsBefore[0]
+                        ? t('sections.emotional.commonEmotion.trades', {
+                            value: formatNumber(analyticsMetrics.emotional.emotionsBefore[0].count)
+                          })
+                        : t('sections.emotional.commonEmotion.trades', { value: '0' })}
                     </div>
                     <p className="text-xs text-pink-700 dark:text-pink-300 mt-1">
-                      Avg P&L: {analyticsMetrics.emotional.emotionsBefore[0] ? formatCurrency(analyticsMetrics.emotional.emotionsBefore[0].avgPnl) : '$0'}
+                      {analyticsMetrics.emotional.emotionsBefore[0]
+                        ? t('sections.emotional.commonEmotion.average', {
+                            value: formatCurrency(analyticsMetrics.emotional.emotionsBefore[0].avgPnl)
+                          })
+                        : t('sections.emotional.commonEmotion.average', { value: '$0' })}
                     </p>
                   </CardContent>
                 </Card>
@@ -1301,7 +1494,7 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-200">
                       <CheckCircle className="h-5 w-5" />
-                      Planned vs Impulse
+                      {t('sections.emotional.planning.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1314,7 +1507,9 @@ const AnalyticsPage = () => {
                               {formatCurrency(analysis.avgPnl)}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {formatNumber(analysis.count)} trades
+                              {t('sections.emotional.planning.trades', {
+                                value: formatNumber(analysis.count)
+                              })}
                             </div>
                           </div>
                         </div>
@@ -1327,7 +1522,7 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-blue-800 dark:text-blue-200">
                       <Shield className="h-5 w-5" />
-                      Rule Discipline
+                      {t('sections.emotional.rules.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1340,7 +1535,9 @@ const AnalyticsPage = () => {
                               {formatCurrency(rule.avgPnl)}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {formatNumber(rule.count)} trades
+                              {t('sections.emotional.rules.trades', {
+                                value: formatNumber(rule.count)
+                              })}
                             </div>
                           </div>
                         </div>
@@ -1353,18 +1550,24 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-purple-800 dark:text-purple-200">
                       <TrendUp className="h-5 w-5" />
-                      Best Market Condition
+                      {t('sections.emotional.bestMarket.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-lg font-bold text-purple-600 dark:text-purple-400 mb-1">
-                      {analyticsMetrics.emotional.marketConditions[0]?.condition || 'No data'}
+                      {analyticsMetrics.emotional.marketConditions[0]?.condition || t('insights.noData')}
                     </div>
                     <div className={`text-xl font-bold ${getTrendColor(analyticsMetrics.emotional.marketConditions[0]?.totalPnl || 0)}`}>
-                      {analyticsMetrics.emotional.marketConditions[0] ? formatCurrency(analyticsMetrics.emotional.marketConditions[0].totalPnl) : '$0'}
+                      {analyticsMetrics.emotional.marketConditions[0]
+                        ? formatCurrency(analyticsMetrics.emotional.marketConditions[0].totalPnl)
+                        : '$0'}
                     </div>
                     <p className="text-xs text-purple-700 dark:text-purple-300 mt-1">
-                      {analyticsMetrics.emotional.marketConditions[0] ? formatNumber(analyticsMetrics.emotional.marketConditions[0].count) : 0} trades
+                      {analyticsMetrics.emotional.marketConditions[0]
+                        ? t('sections.emotional.bestMarket.trades', {
+                            value: formatNumber(analyticsMetrics.emotional.marketConditions[0].count)
+                          })
+                        : t('sections.emotional.bestMarket.trades', { value: '0' })}
                     </p>
                   </CardContent>
                 </Card>
@@ -1376,9 +1579,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Smile className="h-5 w-5" />
-                      Emotions Before Trading
+                      {t('sections.emotional.emotionsBefore.title')}
                     </CardTitle>
-                    <CardDescription>How your pre-trade emotions affect performance</CardDescription>
+                    <CardDescription>{t('sections.emotional.emotionsBefore.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -1387,14 +1590,14 @@ const AnalyticsPage = () => {
                         <XAxis dataKey="emotion" stroke="#666" fontSize={11} angle={-45} textAnchor="end" height={80} />
                         <YAxis stroke="#666" fontSize={12} />
                         <Tooltip 
-                          formatter={(value, name) => {
-                            if (name === 'Avg P&L') return [formatCurrency(value), name];
-                            if (name === 'Win Rate') return [formatWinRate(value), name];
-                            return [formatNumber(value), name];
+                          formatter={(value, _name, entry) => {
+                            if (entry?.dataKey === 'avgPnl') return [formatCurrency(value), t('sections.emotional.emotionsBefore.series.avgPnl')];
+                            if (entry?.dataKey === 'winRate') return [formatWinRate(value), t('sections.emotional.emotionsBefore.series.winRate')];
+                            return [formatNumber(value), t('sections.emotional.emotionsBefore.series.count')];
                           }}
                         />
                         <Legend />
-                        <Bar dataKey="avgPnl" fill="#8b5cf6" name="Avg P&L" />
+                        <Bar dataKey="avgPnl" fill="#8b5cf6" name={t('sections.emotional.emotionsBefore.series.avgPnl')} />
                         <ReferenceLine y={0} stroke="#ef4444" strokeDasharray="2 2" />
                       </BarChart>
                     </ResponsiveContainer>
@@ -1405,9 +1608,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Brain className="h-5 w-5" />
-                      Confidence Level Analysis
+                      {t('sections.emotional.confidence.title')}
                     </CardTitle>
-                    <CardDescription>Performance correlation with confidence levels (1-10)</CardDescription>
+                    <CardDescription>{t('sections.emotional.confidence.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <ResponsiveContainer width="100%" height={300}>
@@ -1417,15 +1620,15 @@ const AnalyticsPage = () => {
                         <YAxis yAxisId="left" stroke="#666" />
                         <YAxis yAxisId="right" orientation="right" stroke="#666" />
                         <Tooltip 
-                          formatter={(value, name) => {
-                            if (name === 'Avg P&L') return [formatCurrency(value), name];
-                            if (name === 'Win Rate') return [formatWinRate(value), name];
-                            return [formatNumber(value), name];
+                          formatter={(value, _name, entry) => {
+                            if (entry?.dataKey === 'avgPnl') return [formatCurrency(value), t('sections.emotional.confidence.series.avgPnl')];
+                            if (entry?.dataKey === 'winRate') return [formatWinRate(value), t('sections.emotional.confidence.series.winRate')];
+                            return [formatNumber(value), t('sections.emotional.confidence.series.count')];
                           }}
                         />
                         <Legend />
-                        <Bar yAxisId="left" dataKey="avgPnl" fill="#10b981" name="Avg P&L" />
-                        <Line yAxisId="right" type="monotone" dataKey="winRate" stroke="#3b82f6" strokeWidth={3} name="Win Rate" />
+                        <Bar yAxisId="left" dataKey="avgPnl" fill="#10b981" name={t('sections.emotional.confidence.series.avgPnl')} />
+                        <Line yAxisId="right" type="monotone" dataKey="winRate" stroke="#3b82f6" strokeWidth={3} name={t('sections.emotional.confidence.series.winRate')} />
                         <ReferenceLine yAxisId="left" y={0} stroke="#ef4444" strokeDasharray="2 2" />
                       </ComposedChart>
                     </ResponsiveContainer>
@@ -1439,9 +1642,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Activity className="h-5 w-5" />
-                      Market Conditions Performance
+                      {t('sections.emotional.market.title')}
                     </CardTitle>
-                    <CardDescription>Your performance in different market environments</CardDescription>
+                    <CardDescription>{t('sections.emotional.market.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -1454,7 +1657,10 @@ const AnalyticsPage = () => {
                             <div>
                               <div className="font-semibold capitalize">{condition.condition}</div>
                               <div className="text-sm text-muted-foreground">
-                                {formatNumber(condition.count)} trades • {formatWinRate(condition.winRate)} win rate
+                                {t('sections.emotional.market.metrics', {
+                                  trades: formatNumber(condition.count),
+                                  winRate: formatWinRate(condition.winRate)
+                                })}
                               </div>
                             </div>
                           </div>
@@ -1465,7 +1671,9 @@ const AnalyticsPage = () => {
                               {formatCurrency(condition.totalPnl)}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              Avg: {formatCurrency(condition.avgPnl)}
+                              {t('sections.emotional.market.average', {
+                                value: formatCurrency(condition.avgPnl)
+                              })}
                             </div>
                           </div>
                         </div>
@@ -1478,9 +1686,9 @@ const AnalyticsPage = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Meh className="h-5 w-5" />
-                      Emotions After Trading
+                      {t('sections.emotional.emotionsAfter.title')}
                     </CardTitle>
-                    <CardDescription>Post-trade emotional states and outcomes</CardDescription>
+                    <CardDescription>{t('sections.emotional.emotionsAfter.description')}</CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -1498,7 +1706,9 @@ const AnalyticsPage = () => {
                             <div>
                               <div className="font-semibold capitalize">{emotion.emotion}</div>
                               <div className="text-sm text-muted-foreground">
-                                {formatNumber(emotion.count)} occurrences
+                                {t('sections.emotional.emotionsAfter.occurrences', {
+                                  value: formatNumber(emotion.count)
+                                })}
                               </div>
                             </div>
                           </div>
@@ -1507,7 +1717,9 @@ const AnalyticsPage = () => {
                               {formatCurrency(emotion.avgPnl)}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              {formatWinRate(emotion.winRate)} win rate
+                              {t('sections.emotional.emotionsAfter.winRate', {
+                                value: formatWinRate(emotion.winRate)
+                              })}
                             </div>
                           </div>
                         </div>
@@ -1522,55 +1734,33 @@ const AnalyticsPage = () => {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Brain className="h-6 w-6" />
-                    Trading Psychology Insights
+                    {t('sections.emotional.summary.title')}
                   </CardTitle>
-                  <CardDescription>Key behavioral patterns affecting your trading performance</CardDescription>
+                  <CardDescription>{t('sections.emotional.summary.description')}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid md:grid-cols-3 gap-6">
                     <div className="text-center">
                       <div className="text-3xl mb-2">🎯</div>
-                      <div className="font-semibold mb-2">Planning Impact</div>
+                      <div className="font-semibold mb-2">{t('sections.emotional.summary.planning.title')}</div>
                       <div className="text-sm text-muted-foreground">
-                        {analyticsMetrics.emotional.planningAnalysis.find(p => p.wasPlanned) && analyticsMetrics.emotional.planningAnalysis.find(p => !p.wasPlanned) ? (
-                          <>
-                            Planned trades perform {' '}
-                            {((analyticsMetrics.emotional.planningAnalysis.find(p => p.wasPlanned)?.avgPnl || 0) - 
-                              (analyticsMetrics.emotional.planningAnalysis.find(p => !p.wasPlanned)?.avgPnl || 0)) >= 0 ? 
-                              'better' : 'worse'} than impulse trades
-                          </>
-                        ) : 'Insufficient data for comparison'}
+                        {psychologySummary.planning}
                       </div>
                     </div>
                     
                     <div className="text-center">
                       <div className="text-3xl mb-2">📏</div>
-                      <div className="font-semibold mb-2">Rule Discipline</div>
+                      <div className="font-semibold mb-2">{t('sections.emotional.summary.rules.title')}</div>
                       <div className="text-sm text-muted-foreground">
-                        {analyticsMetrics.emotional.ruleFollowing.find(r => r.followedRules) && analyticsMetrics.emotional.ruleFollowing.find(r => !r.followedRules) ? (
-                          <>
-                            Following rules improves performance by {' '}
-                            {formatCurrency(Math.abs(
-                              (analyticsMetrics.emotional.ruleFollowing.find(r => r.followedRules)?.avgPnl || 0) - 
-                              (analyticsMetrics.emotional.ruleFollowing.find(r => !r.followedRules)?.avgPnl || 0)
-                            ))} per trade
-                          </>
-                        ) : 'Insufficient data for comparison'}
+                        {psychologySummary.rules}
                       </div>
                     </div>
                     
                     <div className="text-center">
                       <div className="text-3xl mb-2">💪</div>
-                      <div className="font-semibold mb-2">Optimal Confidence</div>
+                      <div className="font-semibold mb-2">{t('sections.emotional.summary.confidence.title')}</div>
                       <div className="text-sm text-muted-foreground">
-                        {analyticsMetrics.emotional.confidenceLevels.length > 0 ? (
-                          <>
-                            Best performance at confidence level {' '}
-                            {analyticsMetrics.emotional.confidenceLevels.reduce((best, current) => 
-                              current.avgPnl > best.avgPnl ? current : best
-                            ).level}/10
-                          </>
-                        ) : 'No confidence data available'}
+                        {psychologySummary.confidence}
                       </div>
                     </div>
                   </div>
@@ -1584,10 +1774,10 @@ const AnalyticsPage = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-2xl">
                 <BarChart3 className="h-6 w-6" />
-                Trading Performance Summary - {timeframe}
+                {t('summary.title', { timeframe: currentTimeframeLabel })}
               </CardTitle>
               <CardDescription className="text-lg">
-                Complete overview of your trading analytics for the selected period
+                {t('summary.description')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -1596,19 +1786,19 @@ const AnalyticsPage = () => {
                   <div className={`text-3xl font-bold ${getTrendColor(analyticsMetrics.overview.totalPnl)}`}>
                     {formatCurrency(analyticsMetrics.overview.totalPnl)}
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Total P&L</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.totalPnl}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold text-blue-600">
                     {formatNumber(analyticsMetrics.overview.totalTrades)}
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Trades</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.totalTrades}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold text-green-600">
                     {formatWinRate(analyticsMetrics.overview.winRate)}
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Win Rate</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.winRate}</div>
                 </div>
                 <div className="text-center">
                   <div className={`text-3xl font-bold ${
@@ -1616,61 +1806,63 @@ const AnalyticsPage = () => {
                   }`}>
                     {analyticsMetrics.overview.profitFactor.toFixed(2)}
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Profit Factor</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.profitFactor}</div>
                 </div>
                 <div className="text-center">
                   <div className={`text-3xl font-bold ${getTrendColor(analyticsMetrics.overview.expectancy)}`}>
                     {formatCurrency(analyticsMetrics.overview.expectancy)}
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Expectancy</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.expectancy}</div>
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold text-purple-600">
                     {analyticsMetrics.overview.riskRewardRatio.toFixed(2)}:1
                   </div>
-                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">Risk/Reward</div>
+                  <div className="text-sm font-medium text-gray-600 dark:text-gray-400">{summaryMetricLabels.riskReward}</div>
                 </div>
               </div>
               
               {/* Performance Badge */}
               <div className="mt-6 flex justify-center">
-                <Badge 
-                  className={`text-lg px-6 py-2 ${getPerformanceBadge(analyticsMetrics.overview.profitFactor).class}`}
-                >
-                  {getPerformanceBadge(analyticsMetrics.overview.profitFactor).label} Trading Performance
-                </Badge>
+                {performanceBadge && (
+                  <Badge 
+                    className={`text-lg px-6 py-2 ${performanceBadge.class}`}
+                  >
+                    {t('summary.performanceBadge', { label: performanceBadge.label })}
+                  </Badge>
+                )}
               </div>
               
               {/* Quick Insights */}
               <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                 <div className="grid md:grid-cols-3 gap-4 text-sm">
                   <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
-                    <div className="font-semibold text-blue-600 mb-2">Best Symbol</div>
+                    <div className="font-semibold text-blue-600 mb-2">{t('summary.quickInsights.bestSymbol.title')}</div>
                     <div className="font-bold text-lg">
-                      {analyticsMetrics.charts.symbolPerformance[0]?.symbol || 'N/A'}
+                      {analyticsMetrics.charts.symbolPerformance[0]?.symbol || t('commonLabels.notAvailable')}
                     </div>
                     <div className="text-gray-600 dark:text-gray-400">
                       {analyticsMetrics.charts.symbolPerformance[0] ? 
-                        formatCurrency(analyticsMetrics.charts.symbolPerformance[0].totalPnl) : 'No data'
+                        formatCurrency(analyticsMetrics.charts.symbolPerformance[0].totalPnl) : t('insights.noData')
                       }
                     </div>
                   </div>
                   <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
-                    <div className="font-semibold text-green-600 mb-2">Consistency Score</div>
+                    <div className="font-semibold text-green-600 mb-2">{t('summary.quickInsights.consistency.title')}</div>
                     <div className="font-bold text-lg">
                       {analyticsMetrics.insights.monthlyConsistency.toFixed(0)}%
                     </div>
                     <div className="text-gray-600 dark:text-gray-400">
-                      Monthly profitability
+                      {t('summary.quickInsights.consistency.subtitle')}
                     </div>
                   </div>
                   <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm">
-                    <div className="font-semibold text-orange-600 mb-2">Avg Trade Size</div>
+                    <div className="font-semibold text-orange-600 mb-2">{t('summary.quickInsights.avgSize.title')}</div>
                     <div className="font-bold text-lg">
                       {formatCurrency(analyticsMetrics.overview.avgTradeSize)}
                     </div>
                     <div className="text-gray-600 dark:text-gray-400">
-                      Position sizing
+                      {t('summary.quickInsights.avgSize.subtitle')}
                     </div>
                   </div>
                 </div>
