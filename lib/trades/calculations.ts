@@ -245,26 +245,57 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
   let closeTime: Date | null = null;
   let averageExitPrice: number | null = null;
 
+  // Calculate remaining quantity after manual closes and take profits
+  const remainingQuantity = Math.max(parsedQuantity - totalClosedQuantity, 0);
+  
   if (isStopLossHit && parsedStopLoss !== null) {
     tradeStatus = 'CANCELLED';
     closeTime = stopLossHitTime;
     currentQuantity = 0;
 
-    try {
-      const pnlResult = PnLCalculator.calculatePnL({
-        symbol: normalizedSymbol,
-        tradeType,
-        lotSize: parsedQuantity,
-        entryPrice: parsedEntryPrice,
-        exitPrice: parsedStopLoss,
-        fees: 0,
-      });
-      realizedPnl = pnlResult.pnl;
-    } catch (error) {
-      console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
-      realizedPnl = (parsedStopLoss - parsedEntryPrice) * parsedQuantity * (tradeType === 'BUY' ? 1 : -1);
+    // Calculate P&L from manual closes/take profits first
+    let manualClosePnl = 0;
+    if (totalClosedQuantity > 0) {
+      const avgManualExitPrice = totalClosedValue / totalClosedQuantity;
+      try {
+        const pnlResult = PnLCalculator.calculatePnL({
+          symbol: normalizedSymbol,
+          tradeType,
+          lotSize: totalClosedQuantity,
+          entryPrice: parsedEntryPrice,
+          exitPrice: avgManualExitPrice,
+          fees: 0,
+        });
+        manualClosePnl = pnlResult.pnl;
+      } catch (error) {
+        console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
+        manualClosePnl = (avgManualExitPrice - parsedEntryPrice) * totalClosedQuantity * (tradeType === 'BUY' ? 1 : -1);
+      }
     }
-    averageExitPrice = parsedStopLoss;
+
+    // Calculate P&L from stop loss on remaining quantity
+    let stopLossPnl = 0;
+    if (remainingQuantity > 0) {
+      try {
+        const pnlResult = PnLCalculator.calculatePnL({
+          symbol: normalizedSymbol,
+          tradeType,
+          lotSize: remainingQuantity,  // Use remaining quantity, not full quantity
+          entryPrice: parsedEntryPrice,
+          exitPrice: parsedStopLoss,
+          fees: 0,
+        });
+        stopLossPnl = pnlResult.pnl;
+      } catch (error) {
+        console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
+        stopLossPnl = (parsedStopLoss - parsedEntryPrice) * remainingQuantity * (tradeType === 'BUY' ? 1 : -1);
+      }
+    }
+    
+    realizedPnl = manualClosePnl + stopLossPnl;
+    averageExitPrice = totalClosedQuantity > 0 
+      ? ((totalClosedValue + (remainingQuantity * parsedStopLoss)) / parsedQuantity)
+      : parsedStopLoss;
   } else if (totalClosedQuantity > 0) {
     currentQuantity = Math.max(parsedQuantity - totalClosedQuantity, 0);
     averageExitPrice = totalClosedValue / totalClosedQuantity;
@@ -358,25 +389,32 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
   }
 
   if (isStopLossHit && parsedStopLoss !== null && stopLossHitTime) {
+    // Calculate remaining quantity after manual closes and take profits
+    const remainingForSL = Math.max(parsedQuantity - totalClosedQuantity, 0);
+    
     let stopLossPnl: number;
-    try {
-      const pnlResult = PnLCalculator.calculatePnL({
-        symbol: normalizedSymbol,
-        tradeType,
-        lotSize: parsedQuantity,
-        entryPrice: parsedEntryPrice,
-        exitPrice: parsedStopLoss,
-        fees: 0,
-      });
-      stopLossPnl = pnlResult.pnl;
-    } catch (error) {
-      console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
-      stopLossPnl = (parsedStopLoss - parsedEntryPrice) * parsedQuantity * (tradeType === 'BUY' ? 1 : -1);
+    if (remainingForSL > 0) {
+      try {
+        const pnlResult = PnLCalculator.calculatePnL({
+          symbol: normalizedSymbol,
+          tradeType,
+          lotSize: remainingForSL,  // Use remaining quantity, not full quantity
+          entryPrice: parsedEntryPrice,
+          exitPrice: parsedStopLoss,
+          fees: 0,
+        });
+        stopLossPnl = pnlResult.pnl;
+      } catch (error) {
+        console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
+        stopLossPnl = (parsedStopLoss - parsedEntryPrice) * remainingForSL * (tradeType === 'BUY' ? 1 : -1);
+      }
+    } else {
+      stopLossPnl = 0; // No remaining quantity to close
     }
 
     exitEntries.push({
       type: 'EXIT',
-      quantity: parsedQuantity.toString(),
+      quantity: remainingForSL.toString(),  // Show actual remaining quantity
       price: parsedStopLoss.toString(),
       fees: '0',
       pnl: stopLossPnl.toString(),

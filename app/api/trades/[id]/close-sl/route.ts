@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { trades } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
+import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
 export async function POST(
   request: NextRequest,
@@ -55,21 +56,37 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized access to this trade' }, { status: 403 });
     }
 
-    // Check if trade can be closed (must be PENDING)
-    if (trade.status !== 'PENDING') {
+    // Check if trade can be closed (must be PENDING or PARTIAL)
+    if (trade.status !== 'PENDING' && trade.status !== 'PARTIAL') {
       return NextResponse.json({ 
-        error: 'Only pending trades can be closed at stop loss' 
+        error: 'Only pending or partially closed trades can be closed at stop loss' 
       }, { status: 400 });
     }
 
-    // Calculate P&L for stop loss
+    // Calculate P&L for stop loss using proper PnL calculator
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     const slPrice = parseFloat(stopLossPrice);
     const currentQuantity = parseFloat(trade.currentQuantity.toString());
     
-    const pnl = trade.type === 'BUY' 
-      ? (slPrice - entryPrice) * currentQuantity  // For BUY: negative when SL hits
-      : (entryPrice - slPrice) * currentQuantity; // For SELL: negative when SL hits
+    let pnl: number;
+    try {
+      // Use PnL calculator for accurate forex calculations
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: currentQuantity,  // Use current quantity (remaining after partial close)
+        entryPrice: entryPrice,
+        exitPrice: slPrice,
+        fees: 0
+      });
+      pnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found in PnL calculator
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      pnl = trade.type === 'BUY' 
+        ? (slPrice - entryPrice) * currentQuantity  // For BUY: negative when SL hits
+        : (entryPrice - slPrice) * currentQuantity; // For SELL: negative when SL hits
+    }
 
     const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
     const newRealizedPnl = currentRealizedPnl + pnl;

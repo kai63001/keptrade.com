@@ -441,7 +441,7 @@ export async function POST(request: Request) {
           tradeId: tradeRecord.id,
           emotionBefore: psychology.emotionBefore?.trim() || null,
           emotionAfter: psychology.emotionAfter?.trim() || null,
-          confidenceLevel: psychology.confidenceLevel ? parseInt(psychology.confidenceLevel) : null,
+          confidenceLevel: psychology.confidenceLevel ? (typeof psychology.confidenceLevel === 'number' ? psychology.confidenceLevel : parseInt(psychology.confidenceLevel.toString())) : null,
           wasPlanned: psychology.wasPlanned ?? true,
           followedRules: psychology.followedRules ?? true,
           marketCondition: psychology.marketCondition?.trim() || null,

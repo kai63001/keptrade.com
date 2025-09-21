@@ -16,7 +16,7 @@ interface StopLossRequest {
 interface TakeProfitRequest {
   price: string;
   quantity: string;
-  isHit?: boolean | null;
+  isHit?: boolean | string | null;
   hitTime?: string | null;
   actualPrice?: string | null;
 }
