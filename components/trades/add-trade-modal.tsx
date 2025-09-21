@@ -1,8 +1,9 @@
 'use client';
 
 import * as React from 'react';
-import { format } from 'date-fns';
 import { CalendarIcon, Plus, Trash2, Upload, Clock, DollarSign } from 'lucide-react';
+import { useDateTimeInput, useConvertDateTime } from '@/hooks/useDateTimeInput';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -69,6 +70,8 @@ interface ManualClose {
 
 export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
+  const { formatters } = useUserTimePreferencesWithFormatters();
+  const { formatForDateTimeLocal, toUtc } = useConvertDateTime();
 
   // Portfolio integration
   const activePortfolio = useActivePortfolio();
@@ -93,7 +96,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setValidationErrors([]);
     }
   }, [symbol, tradeType, entryPrice, quantity, validationErrors.length]);
-  const [executionTime, setExecutionTime] = React.useState<Date>(new Date());
+  const executionTimeInput = useDateTimeInput(new Date());
 
   // Stop loss
   const [stopLoss, setStopLoss] = React.useState<StopLoss>({
@@ -402,7 +405,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         stopLoss: stopLossData,
         takeProfits: takeProfits,
         manualCloses: manualClosesData,
-        executionTime: executionTime.toISOString(),
+        executionTime: executionTimeInput.utcDate.toISOString(),
         notes: notes.trim() || null,
         selectedPlaybookIds: selectedPlaybookIds,
         ruleCompletionData: convertRuleCompletionDataForAPI(selectedPlaybookIds, ruleCompletionData),
@@ -446,7 +449,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setTradeType('BUY');
       setEntryPrice('');
       setQuantity('');
-      setExecutionTime(new Date());
+      executionTimeInput.setFromUtc(new Date());
       setStopLoss({ price: '', datetime: new Date(), isPending: true });
       setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
       setManualCloses([]);
@@ -622,24 +625,20 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       variant="outline"
                       className={cn(
                         "w-full justify-start text-left font-normal",
-                        !executionTime && "text-muted-foreground"
+                        !executionTimeInput.displayDate && "text-muted-foreground"
                       )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {executionTime ? format(executionTime, "PPP p") : <span>Pick a date and time</span>}
+                      {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick a date and time</span>}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <CalendarComponent
                       mode="single"
-                      selected={executionTime}
+                      selected={executionTimeInput.displayDate}
                       onSelect={(date) => {
                         if (date) {
-                          const currentDateTime = executionTime || new Date();
-                          const newDateTime = new Date(date);
-                          newDateTime.setHours(currentDateTime.getHours());
-                          newDateTime.setMinutes(currentDateTime.getMinutes());
-                          setExecutionTime(newDateTime);
+                          executionTimeInput.setDate(date);
                         }
                       }}
                       initialFocus
@@ -649,13 +648,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                         <Label className="text-sm font-medium">Time</Label>
                         <Input
                           type="time"
-                          value={executionTime ? format(executionTime, 'HH:mm') : ''}
+                          value={executionTimeInput.timeValue}
                           onChange={(e) => {
                             const [hours, minutes] = e.target.value.split(':').map(Number);
-                            const newDateTime = new Date(executionTime || new Date());
-                            newDateTime.setHours(hours);
-                            newDateTime.setMinutes(minutes);
-                            setExecutionTime(newDateTime);
+                            executionTimeInput.setTime(hours, minutes);
                           }}
                           className="mt-1"
                         />
@@ -701,7 +697,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                 )}
                               >
                                 <CalendarIcon className="mr-2 h-4 w-4" />
-                                {stopLoss.datetime ? format(stopLoss.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
+                                {stopLoss.datetime ? formatters.formatDetailDate(stopLoss.datetime) : <span>{t('dateTime.selectDateTime')}</span>}
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0">
@@ -725,7 +721,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                   <div className="flex gap-2 mt-2">
                                     <Input
                                       type="time"
-                                      value={stopLoss.datetime ? format(stopLoss.datetime, "HH:mm") : "09:00"}
+                                      value={stopLoss.datetime ? stopLoss.datetime.toTimeString().substring(0, 5) : "09:00"}
                                       onChange={(e) => {
                                         const [hours, minutes] = e.target.value.split(':').map(Number);
                                         const newDateTime = new Date(stopLoss.datetime || new Date());
@@ -908,7 +904,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                   )}
                                 >
                                   <CalendarIcon className="mr-2 h-4 w-4" />
-                                  {target.datetime ? format(target.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
+                                  {target.datetime ? formatters.formatDetailDate(target.datetime) : <span>{t('dateTime.selectDateTime')}</span>}
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0">
@@ -932,7 +928,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                     <div className="flex gap-2 mt-2">
                                       <Input
                                         type="time"
-                                        value={target.datetime ? format(target.datetime, "HH:mm") : "09:00"}
+                                        value={target.datetime ? target.datetime.toTimeString().substring(0, 5) : "09:00"}
                                         onChange={(e) => {
                                           const [hours, minutes] = e.target.value.split(':').map(Number);
                                           const newDateTime = new Date(target.datetime || new Date());
@@ -1024,7 +1020,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                               )}
                             >
                               <CalendarIcon className="mr-2 h-4 w-4" />
-                              {manualClose.datetime ? format(manualClose.datetime, "MMM d, h:mm a") : <span>{t('dateTime.selectDateTime')}</span>}
+                              {manualClose.datetime ? formatters.formatDetailDate(manualClose.datetime) : <span>{t('dateTime.selectDateTime')}</span>}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0">
@@ -1048,7 +1044,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                 <div className="flex gap-2 mt-2">
                                   <Input
                                     type="time"
-                                    value={manualClose.datetime ? format(manualClose.datetime, "HH:mm") : "09:00"}
+                                    value={manualClose.datetime ? manualClose.datetime.toTimeString().substring(0, 5) : "09:00"}
                                     onChange={(e) => {
                                       const [hours, minutes] = e.target.value.split(':').map(Number);
                                       const newDateTime = new Date(manualClose.datetime || new Date());

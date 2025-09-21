@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { format } from 'date-fns';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import {
   Filter, 
   Search, 
@@ -92,6 +92,9 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const locale = pathname.split('/')[1]; // Extract locale from pathname
+  
+  // User timezone preferences
+  const { formatters } = useUserTimePreferencesWithFormatters();
   
   // State management
   const [trades, setTrades] = useState<Trade[]>([]);
@@ -392,7 +395,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                       <TableCell>{getStatusBadge(trade)}</TableCell>
                       <TableCell>{getPnLDisplay(trade)}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(trade.openTime), 'MMM dd, yyyy HH:mm')}
+                        {formatters.formatTradeDate(trade.openTime)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">

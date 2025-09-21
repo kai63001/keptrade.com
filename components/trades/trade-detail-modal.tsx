@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
-import { format } from 'date-fns';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { 
   Calendar,
   Clock,
@@ -107,6 +107,7 @@ interface TradeDetailModalProps {
 }
 
 export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailModalProps) {
+  const { formatters } = useUserTimePreferencesWithFormatters();
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -327,12 +328,12 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
             <CardContent className="space-y-3">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Open Time</p>
-                <p>{format(new Date(trade.openTime), 'PPP p')}</p>
+                <p>{formatters.formatDetailDate(trade.openTime)}</p>
               </div>
               {trade.closeTime && (
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Close Time</p>
-                  <p>{format(new Date(trade.closeTime), 'PPP p')}</p>
+                  <p>{formatters.formatDetailDate(trade.closeTime)}</p>
                 </div>
               )}
             </CardContent>
@@ -441,7 +442,7 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
                       )}
                       {tp.hitTime && (
                         <p className="text-xs text-muted-foreground mt-1">
-                          {format(new Date(tp.hitTime), 'MMM dd, HH:mm')}
+                          {formatters.formatTradeDate(tp.hitTime)}
                         </p>
                       )}
                     </div>
@@ -474,7 +475,7 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
                           {parseFloat(entry.quantity).toString()} @ ${parseFloat(entry.price).toFixed(2)}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {format(new Date(entry.executionTime), 'MMM dd, yyyy HH:mm')}
+                          {formatters.formatDetailDate(entry.executionTime)}
                         </p>
                       </div>
                     </div>

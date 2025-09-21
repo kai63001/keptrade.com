@@ -6,12 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Target, BarChart3, Calendar, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
 import { RealEarningsCalendar } from '@/components/calendar/real-earnings-calendar';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
 
 export function RealDashboardWidgets() {
   const t = useTranslations('dashboard');
+  const { formatters } = useUserTimePreferencesWithFormatters();
   const [selectedDate, setSelectedDate] = React.useState<Date>();
   const { data, loading, error, refetch } = useDashboardData();
 
@@ -279,7 +281,7 @@ export function RealDashboardWidgets() {
                           {netPnL !== 0 ? `${netPnL > 0 ? '+' : ''}${formatCurrency(netPnL)}` : '--'}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          {new Date(trade.openTime).toLocaleDateString()}
+                          {formatters.formatDateOnly(trade.openTime)}
                         </p>
                       </div>
                     </div>
@@ -382,10 +384,7 @@ export function RealDashboardWidgets() {
                   <div key={index} className="flex items-center justify-between p-2 bg-muted/30 rounded">
                     <div className="flex items-center gap-3">
                       <div className="text-sm text-muted-foreground">
-                        {new Date(activity.date).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric'
-                        })}
+                        {formatters.formatDateOnly(activity.date)}
                       </div>
                       <div className="text-sm font-medium">
                         {activity.trades} trade{activity.trades !== 1 ? 's' : ''}

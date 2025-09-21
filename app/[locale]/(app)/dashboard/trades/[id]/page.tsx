@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { format } from 'date-fns';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
+import { useConvertDateTime } from '@/hooks/useDateTimeInput';
 import { 
   ArrowLeft,
   Calendar,
@@ -296,6 +297,10 @@ export default function TradeDetailPage() {
   const router = useRouter();
   const tradeId = params.id as string;
 
+  // User timezone preferences
+  const { formatters } = useUserTimePreferencesWithFormatters();
+  const { formatForDateTimeLocal } = useConvertDateTime();
+
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -491,7 +496,7 @@ export default function TradeDetailPage() {
 
   const formatDateTimeLocal = (date: Date | null) => {
     if (!date) return '';
-    return format(date, "yyyy-MM-dd'T'HH:mm");
+    return formatForDateTimeLocal(date);
   };
 
   const existingAttachments = trade?.files ?? [];
@@ -977,7 +982,7 @@ export default function TradeDetailPage() {
               {getStatusBadge(trade.derivedStatus ?? trade.status)}
             </h1>
             <p className="text-neutral-600 dark:text-neutral-400 mt-1">
-              Trade opened on {format(new Date(trade.openTime), 'PPP')}
+              Trade opened on {formatters.formatDateOnly(trade.openTime)}
             </p>
           </div>
         </div>
@@ -1127,12 +1132,12 @@ export default function TradeDetailPage() {
           <CardContent className="space-y-3">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Open Time</p>
-              <p>{format(new Date(trade.openTime), 'PPP p')}</p>
+              <p>{formatters.formatDetailDate(trade.openTime)}</p>
             </div>
             {trade.closeTime && (
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Close Time</p>
-                <p>{format(new Date(trade.closeTime), 'PPP p')}</p>
+                <p>{formatters.formatDetailDate(trade.closeTime)}</p>
               </div>
             )}
           </CardContent>
@@ -1234,7 +1239,7 @@ export default function TradeDetailPage() {
                         )}
                         {tp.hitTime && (
                           <p className="text-xs text-muted-foreground mt-1">
-                            {format(new Date(tp.hitTime), 'MMM dd, HH:mm')}
+                            {formatters.formatTradeDate(tp.hitTime)}
                           </p>
                         )}
                       </div>
@@ -1275,7 +1280,7 @@ export default function TradeDetailPage() {
                           Closed
                         </Badge>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {format(new Date(mc.executionTime), 'MMM dd, HH:mm')}
+                          {formatters.formatTradeDate(mc.executionTime)}
                         </p>
                         {mc.pnl && parseFloat(mc.pnl) !== 0 && (
                           <p className={`text-xs font-medium mt-1 ${
@@ -1316,7 +1321,7 @@ export default function TradeDetailPage() {
                             {parseFloat(entry.quantity).toString()} @ ${parseFloat(entry.price).toFixed(2)}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {format(new Date(entry.executionTime), 'MMM dd, yyyy HH:mm')}
+                            {formatters.formatDetailDate(entry.executionTime)}
                           </p>
                           {entry.notes && (
                             <p className="text-sm text-muted-foreground italic">{entry.notes}</p>

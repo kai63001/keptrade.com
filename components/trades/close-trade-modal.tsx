@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { format } from 'date-fns';
 import { CalendarIcon, X } from 'lucide-react';
+import { useDateTimeInput } from '@/hooks/useDateTimeInput';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -26,12 +27,13 @@ interface CloseTradeModalProps {
 }
 
 export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseTradeModalProps) {
+  const { formatters } = useUserTimePreferencesWithFormatters();
+  const executionTimeInput = useDateTimeInput(new Date());
   const [loading, setLoading] = useState(false);
   const [closeData, setCloseData] = useState({
     price: '',
     quantity: '',
     fees: '',
-    executionTime: new Date(),
     reason: '',
     notes: ''
   });
@@ -75,7 +77,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
           price: parseFloat(closeData.price),
           quantity: parseFloat(closeData.quantity),
           fees: closeData.fees ? parseFloat(closeData.fees) : 0,
-          executionTime: closeData.executionTime.toISOString(),
+          executionTime: executionTimeInput.utcDate.toISOString(),
           reason: closeData.reason || 'Manual close',
           notes: closeData.notes || null
         }),
@@ -94,10 +96,10 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
         price: '',
         quantity: '',
         fees: '',
-        executionTime: new Date(),
         reason: '',
         notes: ''
       });
+      executionTimeInput.setFromUtc(new Date());
       setErrors([]);
       
       onClose();
@@ -114,10 +116,10 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
       price: '',
       quantity: '',
       fees: '',
-      executionTime: new Date(),
       reason: '',
       notes: ''
     });
+    executionTimeInput.setFromUtc(new Date());
     setErrors([]);
     onOpenChange(false);
   };
@@ -196,24 +198,20 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
                     variant="outline"
                     className={cn(
                       "w-full justify-start text-left font-normal",
-                      !closeData.executionTime && "text-muted-foreground"
+                      !executionTimeInput.displayDate && "text-muted-foreground"
                     )}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
-                    {closeData.executionTime ? format(closeData.executionTime, "PPP p") : <span>Pick date and time</span>}
+                    {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick date and time</span>}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
                   <Calendar
                     mode="single"
-                    selected={closeData.executionTime}
+                    selected={executionTimeInput.displayDate}
                     onSelect={(date) => {
                       if (date) {
-                        const currentTime = closeData.executionTime || new Date();
-                        const newDateTime = new Date(date);
-                        newDateTime.setHours(currentTime.getHours());
-                        newDateTime.setMinutes(currentTime.getMinutes());
-                        setCloseData(prev => ({ ...prev, executionTime: newDateTime }));
+                        executionTimeInput.setDate(date);
                       }
                     }}
                     initialFocus
@@ -222,13 +220,10 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
                     <Label className="text-sm font-medium">Time</Label>
                     <Input
                       type="time"
-                      value={closeData.executionTime ? format(closeData.executionTime, 'HH:mm') : ''}
+                      value={executionTimeInput.timeValue}
                       onChange={(e) => {
                         const [hours, minutes] = e.target.value.split(':').map(Number);
-                        const newDateTime = new Date(closeData.executionTime || new Date());
-                        newDateTime.setHours(hours);
-                        newDateTime.setMinutes(minutes);
-                        setCloseData(prev => ({ ...prev, executionTime: newDateTime }));
+                        executionTimeInput.setTime(hours, minutes);
                       }}
                       className="mt-1"
                     />
