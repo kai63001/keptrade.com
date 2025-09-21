@@ -683,10 +683,6 @@ export default function TradeDetailPage() {
         body: formData,
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to update trade');
-      }
-
       const result = await response.json();
       
       if (result.success) {
@@ -1521,14 +1517,14 @@ export default function TradeDetailPage() {
           handleCloseEditModal();
         }
       }}>
-      <DialogContent className="max-w-6xl max-h-[95vh] w-full overflow-y-auto sm:max-w-6xl">
+      <DialogContent className="max-w-6xl max-h-[95vh] w-full sm:max-w-6xl">
           <DialogHeader>
             <DialogTitle>Edit Trade</DialogTitle>
             <DialogDescription>
               Update trade metadata, emotional context, and attachments for this entry.
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[65vh] overflow-y-auto pr-1 space-y-6">
+          <div className="max-h-[65vh] overflow-y-auto pr-1 space-y-6 scroll-smooth">
                         <section className="space-y-4">
               <div>
                 <h3 className="text-base font-semibold">Trade Basics</h3>

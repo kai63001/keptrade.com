@@ -237,16 +237,17 @@
     "title": "Dashboard",
     "welcome": "Welcome back! Here's an overview of your trading activity.",
     "sidebar": {
-      "dashboard": "Dashboard",
-      "trades": "Trades",
-      "journal": "Journal",
-      "playbooks": "Playbooks",
-      "analytics": "Analytics",
-      "portfolio": "Portfolio",
-      "calendar": "Calendar",
-      "notifications": "Notifications",
-      "settings": "Settings"
-    },
+    "dashboard": "Dashboard",
+    "trades": "Trades",
+    "journal": "Journal",
+    "playbooks": "Playbooks",
+    "analytics": "Analytics",
+    "portfolio": "Portfolio",
+    "files": "Files",
+    "calendar": "Calendar",
+    "notifications": "Notifications",
+    "settings": "Settings"
+  },
     "stats": {
       "totalPL": "Total P&L",
       "winRate": "Win Rate",
