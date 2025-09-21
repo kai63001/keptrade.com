@@ -47,6 +47,30 @@ export const DATE_FORMAT_OPTIONS = [
   { value: 'MMMM dd, yyyy', label: 'Month DD, YYYY' },
 ];
 
+/**
+ * Convert user-friendly date format to date-fns format pattern
+ */
+export function convertDateFormatToPattern(userFormat: string): string {
+  // Map user-friendly format names to date-fns patterns
+  const formatMap: Record<string, string> = {
+    'MM/DD/YYYY': 'MM/dd/yyyy',
+    'DD/MM/YYYY': 'dd/MM/yyyy', 
+    'YYYY-MM-DD': 'yyyy-MM-dd',
+    'DD MMM YYYY': 'dd MMM yyyy',
+    'MMM DD, YYYY': 'MMM dd, yyyy',
+    'Month DD, YYYY': 'MMMM dd, yyyy',
+    // Also handle the correct patterns if they're already in the right format
+    'MM/dd/yyyy': 'MM/dd/yyyy',
+    'dd/MM/yyyy': 'dd/MM/yyyy',
+    'yyyy-MM-dd': 'yyyy-MM-dd',
+    'dd MMM yyyy': 'dd MMM yyyy',
+    'MMM dd, yyyy': 'MMM dd, yyyy',
+    'MMMM dd, yyyy': 'MMMM dd, yyyy',
+  };
+  
+  return formatMap[userFormat] || userFormat;
+}
+
 // Time format options
 export const TIME_FORMAT_OPTIONS = [
   { value: '12h', label: '12-hour (AM/PM)' },
@@ -58,7 +82,8 @@ export const TIME_FORMAT_OPTIONS = [
  */
 export function getDateTimeFormat(dateFormat: string, timeFormat: '12h' | '24h'): string {
   const timePattern = timeFormat === '12h' ? 'h:mm a' : 'HH:mm';
-  return `${dateFormat} ${timePattern}`;
+  const dateFnsPattern = convertDateFormatToPattern(dateFormat);
+  return `${dateFnsPattern} ${timePattern}`;
 }
 
 /**
@@ -66,7 +91,8 @@ export function getDateTimeFormat(dateFormat: string, timeFormat: '12h' | '24h')
  */
 export function getDateTimeFormatWithSeconds(dateFormat: string, timeFormat: '12h' | '24h'): string {
   const timePattern = timeFormat === '12h' ? 'h:mm:ss a' : 'HH:mm:ss';
-  return `${dateFormat} ${timePattern}`;
+  const dateFnsPattern = convertDateFormatToPattern(dateFormat);
+  return `${dateFnsPattern} ${timePattern}`;
 }
 
 /**
@@ -94,7 +120,7 @@ export function formatUserDate(
         ? getDateTimeFormatWithSeconds(userPreferences.dateFormat, userPreferences.timeFormat)
         : getDateTimeFormat(userPreferences.dateFormat, userPreferences.timeFormat);
     } else {
-      formatPattern = userPreferences.dateFormat;
+      formatPattern = convertDateFormatToPattern(userPreferences.dateFormat);
     }
 
     // Format in user's timezone
@@ -119,9 +145,10 @@ export function formatTradeDate(
       return 'Invalid date';
     }
 
-    // Use a compact format for trades list
+    // Use user's preferred date and time format
     const timePattern = userPreferences.timeFormat === '12h' ? 'h:mm a' : 'HH:mm';
-    const formatPattern = `MMM dd, yyyy ${timePattern}`;
+    const dateFnsPattern = convertDateFormatToPattern(userPreferences.dateFormat);
+    const formatPattern = `${dateFnsPattern} ${timePattern}`;
     
     return formatInTimeZone(dateObj, userPreferences.timezone, formatPattern);
   } catch (error) {
