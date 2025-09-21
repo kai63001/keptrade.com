@@ -34,7 +34,7 @@ Keptrade (keptrade.com) is a comprehensive trading journal platform designed to 
 ## Configuration
 Set up the following environment variables:
 - `CLERK_SECRET_KEY`
-- `NEON_DATABASE_URL`
+- `DATABASE_URL`
 - (Add other relevant variables)
 
 ## Contributing

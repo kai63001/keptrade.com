@@ -4,7 +4,7 @@
 
 ### 1. **Environment Setup** ✅ 
 Your environment is already configured with:
-- ✅ `NEON_DATABASE_URL` in `.env.local`
+- ✅ `DATABASE_URL` in `.env.local`
 - ✅ Drizzle config with dotenv loading
 - ✅ All migration scripts in `package.json`
 
@@ -91,7 +91,7 @@ Once migration completes successfully:
 - ✅ You're all set!
 
 **Database connection issues:**
-- Verify `NEON_DATABASE_URL` in `.env.local`
+- Verify `DATABASE_URL` in `.env.local`
 - Check Neon database is running
 - Ensure network connectivity
 

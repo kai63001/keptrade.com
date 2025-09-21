@@ -100,7 +100,7 @@ Users (Clerk ID) → Portfolios (1 active per user) → Trades → TradeEntries/
 ### Environment Requirements
 
 **Essential Variables**:
-- `NEON_DATABASE_URL` - PostgreSQL connection string
+- `DATABASE_URL` - PostgreSQL connection string
 - `CLERK_SECRET_KEY` - Authentication service key
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` - Client-side Clerk config
 

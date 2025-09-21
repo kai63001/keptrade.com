@@ -32,10 +32,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { SymbolSelector } from '@/components/trades/symbol-selector';
+import { TradeTypeSelector } from '@/components/trades/trade-type-selector';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,12 +57,14 @@ import { CloseTradeModal } from '@/components/trades/close-trade-modal';
 import { SlCloseModal } from '@/components/trades/sl-close-modal';
 import { TpCloseModal } from '@/components/trades/tp-close-modal';
 import { PlaybookRuleChecklist } from '@/components/trades/playbook-rule-checklist';
+import { EmotionTracker } from '@/components/trades/emotion-tracker';
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
+import { Switch } from '@/components/ui/switch';
 
 interface TradePlaybook {
   id: string;
@@ -156,6 +168,28 @@ interface TradeDetail {
     fileSize: number;
     createdAt?: string;
   }>;
+}
+
+interface TargetEditor {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: Date | null;
+  isPending: boolean;
+}
+
+interface ManualCloseEditor {
+  id: string;
+  price: string;
+  amount: string;
+  datetime: Date | null;
+  isPending: boolean;
+}
+
+interface StopLossEditorState {
+  price: string;
+  datetime: Date | null;
+  isPending: boolean;
 }
 
 // Component to display rule completions in a readable format
@@ -265,7 +299,8 @@ export default function TradeDetailPage() {
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [isPlaybookEditing, setIsPlaybookEditing] = useState(false);
   const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
   const [selectedPlaybookIds, setSelectedPlaybookIds] = useState<string[]>([]);
@@ -274,13 +309,172 @@ export default function TradeDetailPage() {
   const [slCloseModalOpen, setSlCloseModalOpen] = useState(false);
   const [tpCloseModalOpen, setTpCloseModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
-  const [editForm, setEditForm] = useState({
-    stopLoss: '',
-    notes: ''
+  const [editSymbol, setEditSymbol] = useState('');
+  const [editTradeType, setEditTradeType] = useState<'BUY' | 'SELL'>('BUY');
+  const [editEntryPrice, setEditEntryPrice] = useState('');
+  const [editQuantity, setEditQuantity] = useState('');
+  const [editExecutionTime, setEditExecutionTime] = useState<Date>(new Date());
+  const [editStopLoss, setEditStopLoss] = useState<StopLossEditorState>({
+    price: '',
+    datetime: null,
+    isPending: true,
   });
+  const [editTargets, setEditTargets] = useState<TargetEditor[]>([]);
+  const [editManualCloses, setEditManualCloses] = useState<ManualCloseEditor[]>([]);
+  const [editNotes, setEditNotes] = useState('');
   const [newAttachments, setNewAttachments] = useState<File[]>([]);
   const [newAttachmentPreviews, setNewAttachmentPreviews] = useState<string[]>([]);
   const [attachmentsToRemove, setAttachmentsToRemove] = useState<string[]>([]);
+  const [editPsychologyForm, setEditPsychologyForm] = useState({
+    emotionBefore: '',
+    emotionAfter: '',
+    confidenceLevel: '5',
+    wasPlanned: 'true',
+    followedRules: 'true',
+    marketCondition: '',
+  });
+
+  const resetEditState = (sourceTrade: TradeDetail | null) => {
+    if (!sourceTrade) {
+      return;
+    }
+    const existingConfidence = sourceTrade.psychology?.confidenceLevel;
+    const normalizedConfidence =
+      typeof existingConfidence === 'number' && Number.isFinite(existingConfidence)
+        ? String(Math.min(Math.max(existingConfidence, 1), 10))
+        : '5';
+    setEditSymbol(sourceTrade.symbol ?? '');
+    setEditTradeType(sourceTrade.type);
+    setEditEntryPrice(sourceTrade.averageEntryPrice ?? '');
+    setEditQuantity(sourceTrade.initialQuantity ?? '');
+    setEditExecutionTime(sourceTrade.openTime ? new Date(sourceTrade.openTime) : new Date());
+    setEditStopLoss({
+      price: sourceTrade.stopLoss ?? '',
+      datetime: sourceTrade.status === 'CANCELLED' && sourceTrade.closeTime ? new Date(sourceTrade.closeTime) : null,
+      isPending: !(sourceTrade.status === 'CANCELLED' && Boolean(sourceTrade.closeTime)),
+    });
+    setEditTargets(
+      (sourceTrade.takeProfitLevels ?? []).map((tp, index) => ({
+        id: tp.id ?? `tp-${index}`,
+        price: tp.price ?? '',
+        amount: tp.quantity ?? '',
+        datetime: tp.isHit && tp.hitTime ? new Date(tp.hitTime) : null,
+        isPending: !tp.isHit,
+      }))
+    );
+    setEditManualCloses(
+      (sourceTrade.manualCloses ?? []).map((mc, index) => ({
+        id: mc.id ?? `mc-${index}`,
+        price: mc.price ?? '',
+        amount: mc.quantity ?? '',
+        datetime: mc.executionTime ? new Date(mc.executionTime) : null,
+        isPending: false,
+      }))
+    );
+    setEditNotes(sourceTrade.notes ?? '');
+
+    setEditPsychologyForm({
+      emotionBefore: sourceTrade.psychology?.emotionBefore ?? '',
+      emotionAfter: sourceTrade.psychology?.emotionAfter ?? '',
+      confidenceLevel: normalizedConfidence,
+      wasPlanned: (sourceTrade.psychology?.wasPlanned ?? true) ? 'true' : 'false',
+      followedRules: (sourceTrade.psychology?.followedRules ?? true) ? 'true' : 'false',
+      marketCondition: sourceTrade.psychology?.marketCondition ?? '',
+    });
+
+    setNewAttachments([]);
+    setNewAttachmentPreviews([]);
+    setAttachmentsToRemove([]);
+  };
+
+  const generateId = () => Math.random().toString(36).slice(2);
+
+  const addTarget = () => {
+    setEditTargets((prev) => [
+      ...prev,
+      {
+        id: generateId(),
+        price: '',
+        amount: '',
+        datetime: null,
+        isPending: true,
+      },
+    ]);
+  };
+
+  const removeTarget = (id: string) => {
+    setEditTargets((prev) => prev.filter((target) => target.id !== id));
+  };
+
+  const updateTarget = (
+    id: string,
+    field: keyof TargetEditor,
+    value: unknown,
+  ) => {
+    setEditTargets((prev) =>
+      prev.map((target) => {
+        if (target.id !== id) return target;
+
+        if (field === 'datetime') {
+          return { ...target, datetime: value instanceof Date ? value : null };
+        }
+
+        if (field === 'isPending') {
+          const isPending = Boolean(value);
+          return {
+            ...target,
+            isPending,
+            datetime: isPending ? null : (target.datetime ?? new Date()),
+          };
+        }
+
+        if (field === 'price' || field === 'amount') {
+          return { ...target, [field]: typeof value === 'string' ? value : '' };
+        }
+
+        return target;
+      }),
+    );
+  };
+
+  const addManualClose = () => {
+    setEditManualCloses((prev) => [
+      ...prev,
+      {
+        id: generateId(),
+        price: '',
+        amount: '',
+        datetime: new Date(),
+        isPending: false,
+      },
+    ]);
+  };
+
+  const removeManualClose = (id: string) => {
+    setEditManualCloses((prev) => prev.filter((close) => close.id !== id));
+  };
+
+  const updateManualClose = (
+    id: string,
+    field: keyof ManualCloseEditor,
+    value: unknown,
+  ) => {
+    setEditManualCloses((prev) =>
+      prev.map((close) => {
+        if (close.id !== id) return close;
+
+        if (field === 'datetime') {
+          return { ...close, datetime: value instanceof Date ? value : null };
+        }
+
+        if (field === 'price' || field === 'amount') {
+          return { ...close, [field]: typeof value === 'string' ? value : '' };
+        }
+
+        return close;
+      }),
+    );
+  };
 
   const formatFileSize = (bytes?: number | null) => {
     if (!bytes || Number.isNaN(bytes)) return '0 KB';
@@ -293,6 +487,11 @@ export default function TradeDetailPage() {
     }
     const precision = unitIndex === 0 ? 0 : size < 10 ? 1 : 0;
     return `${size.toFixed(precision)} ${units[unitIndex]}`;
+  };
+
+  const formatDateTimeLocal = (date: Date | null) => {
+    if (!date) return '';
+    return format(date, "yyyy-MM-dd'T'HH:mm");
   };
 
   const existingAttachments = trade?.files ?? [];
@@ -341,15 +540,7 @@ export default function TradeDetailPage() {
       }
 
       setTrade(result.trade);
-      
-      // Update edit form with current trade data
-      setEditForm({
-        stopLoss: result.trade.stopLoss || '',
-        notes: result.trade.notes || ''
-      });
-      setNewAttachments([]);
-      setNewAttachmentPreviews([]);
-      setAttachmentsToRemove([]);
+      resetEditState(result.trade);
 
       // Update playbook data
       if (result.trade.tradePlaybooks) {
@@ -391,35 +582,93 @@ export default function TradeDetailPage() {
     }
   }, [tradeId, fetchTradeDetail, fetchPlaybooks]);
 
-  const handleEditToggle = () => {
-    if (isEditing) {
-      // Reset form when canceling
-      if (trade) {
-        setEditForm({
-          stopLoss: trade.stopLoss || '',
-          notes: trade.notes || ''
-        });
-      }
-      setNewAttachments([]);
-      setNewAttachmentPreviews([]);
-      setAttachmentsToRemove([]);
-    } else {
-      setNewAttachments([]);
-      setNewAttachmentPreviews([]);
-      setAttachmentsToRemove([]);
+  const handleOpenEditModal = () => {
+    if (!trade) return;
+    resetEditState(trade);
+    setIsEditModalOpen(true);
+  };
+
+  const handleCloseEditModal = () => {
+    if (trade) {
+      resetEditState(trade);
     }
-    setIsEditing(!isEditing);
+    setIsEditModalOpen(false);
   };
 
   const handleSaveChanges = async () => {
     if (!trade) return;
+    if (!editSymbol.trim() || !editEntryPrice.trim() || !editQuantity.trim()) {
+      toast.error('Symbol, entry price, and quantity are required.');
+      return;
+    }
 
     try {
+      setIsSavingEdit(true);
       const uniqueRemovals = Array.from(new Set(attachmentsToRemove));
+      const parsedConfidence = Number.parseInt(editPsychologyForm.confidenceLevel, 10);
+      const confidenceLevel = Number.isFinite(parsedConfidence)
+        ? Math.min(Math.max(parsedConfidence, 0), 10)
+        : null;
+      const stopLossPayload = editStopLoss.price
+        ? {
+            price: editStopLoss.price,
+            isHit: !editStopLoss.isPending && Boolean(editStopLoss.datetime),
+            hitTime: !editStopLoss.isPending && editStopLoss.datetime
+              ? editStopLoss.datetime.toISOString()
+              : null,
+          }
+        : null;
+
+      const takeProfitsPayload = editTargets
+        .filter((target) => {
+          const price = Number.parseFloat(target.price);
+          const amount = Number.parseFloat(target.amount);
+          return Number.isFinite(price) && price > 0 && Number.isFinite(amount) && amount > 0;
+        })
+        .map((target) => ({
+          price: Number.parseFloat(target.price).toString(),
+          quantity: Number.parseFloat(target.amount).toString(),
+          isHit: !target.isPending && Boolean(target.datetime),
+          hitTime: !target.isPending && target.datetime ? target.datetime.toISOString() : null,
+          actualPrice: !target.isPending && target.datetime
+            ? Number.parseFloat(target.price).toString()
+            : undefined,
+        }));
+
+      const manualClosesPayload = editManualCloses
+        .filter((close) => {
+          const price = Number.parseFloat(close.price);
+          const amount = Number.parseFloat(close.amount);
+          return Number.isFinite(price) && price > 0 && Number.isFinite(amount) && amount > 0 && close.datetime;
+        })
+        .map((close) => ({
+          price: Number.parseFloat(close.price).toString(),
+          quantity: Number.parseFloat(close.amount).toString(),
+          fees: '0',
+          executionTime: close.datetime ? close.datetime.toISOString() : undefined,
+          reason: 'Manual close',
+          notes: null,
+        }));
+
       const payload = {
-        stopLoss: editForm.stopLoss || null,
-        notes: editForm.notes || null,
+        symbol: editSymbol.trim().toUpperCase(),
+        type: editTradeType,
+        quantity: editQuantity.trim(),
+        entryPrice: editEntryPrice.trim(),
+        executionTime: editExecutionTime ? editExecutionTime.toISOString() : new Date().toISOString(),
+        stopLoss: stopLossPayload,
+        takeProfits: takeProfitsPayload,
+        manualCloses: manualClosesPayload,
+        notes: editNotes.trim() || null,
         removeFileIds: uniqueRemovals,
+        psychology: {
+          emotionBefore: editPsychologyForm.emotionBefore.trim() || null,
+          emotionAfter: editPsychologyForm.emotionAfter.trim() || null,
+          confidenceLevel,
+          wasPlanned: editPsychologyForm.wasPlanned === 'true',
+          followedRules: editPsychologyForm.followedRules === 'true',
+          marketCondition: editPsychologyForm.marketCondition.trim() || null,
+        },
       };
 
       const formData = new FormData();
@@ -442,17 +691,16 @@ export default function TradeDetailPage() {
       
       if (result.success) {
         toast.success('Trade updated successfully!');
+        handleCloseEditModal();
         fetchTradeDetail(); // Refresh trade data
-        setIsEditing(false);
-        setNewAttachments([]);
-        setNewAttachmentPreviews([]);
-        setAttachmentsToRemove([]);
       } else {
         throw new Error(result.error || 'Failed to update trade');
       }
     } catch (err) {
       console.error('Error updating trade:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to update trade');
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -737,62 +985,49 @@ export default function TradeDetailPage() {
         </div>
         
         <div className="flex items-center gap-2">
-          {isEditing ? (
-            <>
-              <Button onClick={handleSaveChanges}>
-                Save Changes
-              </Button>
-              <Button variant="outline" onClick={handleEditToggle}>
-                Cancel
-              </Button>
-            </>
-          ) : (
-            <>
-              {trade.status === 'PENDING' && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline">
-                      <X className="w-4 h-4 mr-2" />
-                      Close Trade
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
-                      Manual Close
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
-                      Take Profit Hit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
-                      Stop Loss Hit
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-              
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={handleEditToggle}>
-                    <Edit className="w-4 h-4 mr-2" />
-                    Edit Trade
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    onClick={handleDeleteTrade}
-                    className="text-red-600 focus:text-red-600"
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Delete Trade
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+          {trade.status === 'PENDING' && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <X className="w-4 h-4 mr-2" />
+                  Close Trade
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
+                  Manual Close
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
+                  Take Profit Hit
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
+                  Stop Loss Hit
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleOpenEditModal}>
+                <Edit className="w-4 h-4 mr-2" />
+                Edit Trade
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                onClick={handleDeleteTrade}
+                className="text-red-600 focus:text-red-600"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Trade
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -858,16 +1093,7 @@ export default function TradeDetailPage() {
 
             <div>
               <p className="text-sm font-medium text-muted-foreground mb-1">Stop Loss</p>
-              {isEditing ? (
-                <Input
-                  type="number"
-                  step="0.01"
-                  placeholder="Enter stop loss price"
-                  value={editForm.stopLoss}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, stopLoss: e.target.value }))}
-                  className="w-32"
-                />
-              ) : trade.stopLoss ? (
+              {trade.stopLoss ? (
                 <Badge variant="destructive" className="flex items-center gap-1 w-fit">
                   <Shield className="w-3 h-3" />
                   ${parseFloat(trade.stopLoss).toFixed(2)}
@@ -925,16 +1151,7 @@ export default function TradeDetailPage() {
               <CardContent>
                 <div>
                   <Label htmlFor="notes" className="text-sm font-medium text-muted-foreground mb-2">Notes</Label>
-                  {isEditing ? (
-                    <Textarea
-                      id="notes"
-                      placeholder="Enter trade notes..."
-                      value={editForm.notes}
-                      onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
-                      className="mt-1"
-                      rows={4}
-                    />
-                  ) : trade.notes ? (
+                  {trade.notes ? (
                     <p className="text-sm mt-1 whitespace-pre-wrap">{trade.notes}</p>
                   ) : (
                     <p className="text-sm text-muted-foreground mt-1">No notes added</p>
@@ -952,101 +1169,35 @@ export default function TradeDetailPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {existingAttachments.length === 0 && newAttachments.length === 0 ? (
+                {existingAttachments.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No attachments yet. Add screenshots or supporting images to enrich this trade.
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {existingAttachments.map((file) => {
-                      const markedForRemoval = attachmentsToRemove.includes(file.id);
-                      return (
-                        <div
-                          key={file.id}
-                          className={`relative overflow-hidden rounded-lg border bg-neutral-50 dark:bg-neutral-900/40 transition-all ${markedForRemoval ? 'border-red-400/80 ring-2 ring-red-400/50 opacity-60' : 'border-neutral-200 dark:border-neutral-700'}`}
-                        >
-                          <a href={file.fileUrl} target="_blank" rel="noreferrer" className="block">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={file.fileUrl}
-                              alt={file.originalName || 'Trade attachment'}
-                              className="h-32 w-full object-cover"
-                              loading="lazy"
-                            />
-                          </a>
-                          <div className="p-2 space-y-1 text-xs">
-                            <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
-                            <p className="text-neutral-500 dark:text-neutral-400">
-                              {formatFileSize(Number(file.fileSize ?? 0))}
-                            </p>
-                          </div>
-                          {isEditing && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleExistingAttachment(file.id)}
-                              className="absolute top-2 right-2 rounded-full bg-neutral-900/80 text-white text-[11px] px-2 py-1 font-medium shadow hover:bg-neutral-900"
-                            >
-                              {markedForRemoval ? 'Undo' : 'Remove'}
-                            </button>
-                          )}
-                          {markedForRemoval && (
-                            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold uppercase text-red-900 dark:text-red-100">
-                              Will remove
-                            </div>
-                          )}
+                    {existingAttachments.map((file) => (
+                      <a
+                        key={file.id}
+                        href={file.fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="group relative overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={file.fileUrl}
+                          alt={file.originalName || 'Trade attachment'}
+                          className="h-32 w-full object-cover transition-transform group-hover:scale-105"
+                          loading="lazy"
+                        />
+                        <div className="p-2 space-y-1 text-xs bg-neutral-50 dark:bg-neutral-900/60">
+                          <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
+                          <p className="text-neutral-500 dark:text-neutral-400">
+                            {formatFileSize(Number(file.fileSize ?? 0))}
+                          </p>
                         </div>
-                      );
-                    })}
-
-                    {newAttachmentPreviews.map((preview, index) => {
-                      const file = newAttachments[index];
-                      return (
-                        <div
-                          key={`new-attachment-${index}`}
-                          className="relative overflow-hidden rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-100/80 dark:bg-neutral-900/40"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={preview}
-                            alt={file?.name || 'New attachment'}
-                            className="h-32 w-full object-cover"
-                          />
-                          <div className="p-2 space-y-1 text-xs">
-                            <p className="font-medium truncate">{file?.name || 'New attachment'}</p>
-                            <p className="text-neutral-500 dark:text-neutral-400">Pending upload</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveNewAttachment(index)}
-                            className="absolute top-2 right-2 rounded-full bg-red-500 text-white text-[11px] px-2 py-1 font-medium shadow hover:bg-red-600"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {isEditing && (
-                  <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 text-center">
-                    <label htmlFor="trade-attachment-upload" className="flex flex-col items-center gap-2 cursor-pointer">
-                      <Upload className="h-6 w-6 text-neutral-400" />
-                      <span className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
-                        Add trade screenshots
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        PNG or JPG up to 10MB each
-                      </span>
-                      <input
-                        id="trade-attachment-upload"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="sr-only"
-                        onChange={handleAttachmentUpload}
-                      />
-                    </label>
+                      </a>
+                    ))}
                   </div>
                 )}
               </CardContent>
@@ -1362,8 +1513,432 @@ export default function TradeDetailPage() {
               </CardContent>
             </Card>
           )}
-        </TabsContent>
+      </TabsContent>
       </Tabs>
+
+      <Dialog open={isEditModalOpen} onOpenChange={(open) => {
+        if (!open) {
+          handleCloseEditModal();
+        }
+      }}>
+      <DialogContent className="max-w-6xl max-h-[95vh] w-full overflow-y-auto sm:max-w-6xl">
+          <DialogHeader>
+            <DialogTitle>Edit Trade</DialogTitle>
+            <DialogDescription>
+              Update trade metadata, emotional context, and attachments for this entry.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[65vh] overflow-y-auto pr-1 space-y-6">
+                        <section className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold">Trade Basics</h3>
+                <p className="text-sm text-muted-foreground">
+                  Update the core details for this trade entry.
+                </p>
+              </div>
+              <div className="space-y-4">
+                <SymbolSelector
+                  value={editSymbol}
+                  onChange={(newSymbol) => {
+                    setEditSymbol(newSymbol);
+                  }}
+                />
+                <TradeTypeSelector value={editTradeType} onChange={setEditTradeType} />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-entry-price">Entry Price</Label>
+                    <Input
+                      id="edit-entry-price"
+                      type="number"
+                      step="0.00001"
+                      value={editEntryPrice}
+                      onChange={(e) => setEditEntryPrice(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-quantity">Quantity</Label>
+                    <Input
+                      id="edit-quantity"
+                      type="number"
+                      step="0.0001"
+                      value={editQuantity}
+                      onChange={(e) => setEditQuantity(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-execution-time">Execution Time</Label>
+                  <Input
+                    id="edit-execution-time"
+                    type="datetime-local"
+                    value={formatDateTimeLocal(editExecutionTime)}
+                    onChange={(e) => setEditExecutionTime(e.target.value ? new Date(e.target.value) : new Date())}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Stop Loss</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <Input
+                      type="number"
+                      step="0.00001"
+                      placeholder="1.2345"
+                      value={editStopLoss.price}
+                      onChange={(e) => setEditStopLoss((prev) => ({ ...prev, price: e.target.value }))}
+                    />
+                    <div className="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-700 p-3">
+                      <div>
+                        <p className="text-sm font-medium">Mark as hit</p>
+                        <p className="text-xs text-muted-foreground">Toggle if the stop loss has already executed.</p>
+                      </div>
+                      <Switch
+                        checked={!editStopLoss.isPending}
+                        onCheckedChange={(checked) =>
+                          setEditStopLoss((prev) => ({
+                            ...prev,
+                            isPending: !checked,
+                            datetime: checked ? (prev.datetime ?? new Date()) : null,
+                          }))
+                        }
+                        aria-label="Toggle stop loss execution status"
+                      />
+                    </div>
+                  </div>
+                  {!editStopLoss.isPending && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="edit-stoploss-time">Execution Time</Label>
+                        <Input
+                          id="edit-stoploss-time"
+                          type="datetime-local"
+                          value={formatDateTimeLocal(editStopLoss.datetime)}
+                          onChange={(e) =>
+                            setEditStopLoss((prev) => ({
+                              ...prev,
+                              datetime: e.target.value ? new Date(e.target.value) : null,
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">Leave the price blank to remove the stop loss.</p>
+                </div>
+                <div>
+                  <Label htmlFor="edit-notes">Notes</Label>
+                  <Textarea
+                    id="edit-notes"
+                    value={editNotes}
+                    onChange={(e) => setEditNotes(e.target.value)}
+                    rows={4}
+                    placeholder="Add context or journal notes for this trade"
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold flex items-center gap-2">
+                  <Target className="h-4 w-4" />
+                  Take Profit Targets
+                </h3>
+                <Button type="button" onClick={addTarget} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add target
+                </Button>
+              </div>
+              {editTargets.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No targets yet. Add planned take profit levels to mirror the original entry.</p>
+              ) : (
+                <div className="space-y-3">
+                  {editTargets.map((target, index) => (
+                    <div key={target.id} className="space-y-3 rounded-lg border border-green-200 dark:border-green-800 p-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">Target {index + 1}</h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeTarget(target.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <Label>Price</Label>
+                          <Input
+                            type="number"
+                            step="0.00001"
+                            value={target.price}
+                            onChange={(e) => updateTarget(target.id, 'price', e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <Label>Quantity</Label>
+                          <Input
+                            type="number"
+                            step="0.0001"
+                            value={target.amount}
+                            onChange={(e) => updateTarget(target.id, 'amount', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-700 p-3">
+                        <div>
+                          <p className="text-sm font-medium">Mark as hit</p>
+                          <p className="text-xs text-muted-foreground">Toggle if this target has already been executed.</p>
+                        </div>
+                        <Switch
+                          checked={!target.isPending}
+                          onCheckedChange={(checked) => updateTarget(target.id, 'isPending', !checked)}
+                          aria-label="Toggle take profit execution status"
+                        />
+                      </div>
+                      {!target.isPending && (
+                        <div>
+                          <Label>Execution Time</Label>
+                          <Input
+                            type="datetime-local"
+                            value={formatDateTimeLocal(target.datetime)}
+                            onChange={(e) =>
+                              updateTarget(
+                                target.id,
+                                'datetime',
+                                e.target.value ? new Date(e.target.value) : null,
+                              )
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold flex items-center gap-2">
+                  <Activity className="h-4 w-4" />
+                  Manual Closes
+                </h3>
+                <Button type="button" onClick={addManualClose} size="sm">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add manual close
+                </Button>
+              </div>
+              {editManualCloses.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Track any manual exits associated with this trade.</p>
+              ) : (
+                <div className="space-y-3">
+                  {editManualCloses.map((close, index) => (
+                    <div key={close.id} className="space-y-3 rounded-lg border border-blue-200 dark:border-blue-800 p-4">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium">Manual Close {index + 1}</h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeManualClose(close.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div>
+                          <Label>Price</Label>
+                          <Input
+                            type="number"
+                            step="0.00001"
+                            value={close.price}
+                            onChange={(e) => updateManualClose(close.id, 'price', e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <Label>Quantity</Label>
+                          <Input
+                            type="number"
+                            step="0.0001"
+                            value={close.amount}
+                            onChange={(e) => updateManualClose(close.id, 'amount', e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <Label>Execution Time</Label>
+                          <Input
+                            type="datetime-local"
+                            value={formatDateTimeLocal(close.datetime)}
+                            onChange={(e) =>
+                              updateManualClose(
+                                close.id,
+                                'datetime',
+                                e.target.value ? new Date(e.target.value) : null,
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold flex items-center gap-2">
+                  <Brain className="h-4 w-4" />
+                  Emotional Snapshot
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Capture how you felt before and after the trade to refine your playbook.
+                </p>
+              </div>
+
+              <EmotionTracker
+                emotionBefore={editPsychologyForm.emotionBefore}
+                onEmotionBeforeChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, emotionBefore: value }))
+                }
+                emotionAfter={editPsychologyForm.emotionAfter}
+                onEmotionAfterChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, emotionAfter: value }))
+                }
+                confidenceLevel={editPsychologyForm.confidenceLevel}
+                onConfidenceLevelChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, confidenceLevel: value }))
+                }
+                wasPlanned={editPsychologyForm.wasPlanned}
+                onWasPlannedChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, wasPlanned: value }))
+                }
+                followedRules={editPsychologyForm.followedRules}
+                onFollowedRulesChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, followedRules: value }))
+                }
+                marketCondition={editPsychologyForm.marketCondition}
+                onMarketConditionChange={(value) =>
+                  setEditPsychologyForm((prev) => ({ ...prev, marketCondition: value }))
+                }
+              />
+            </section>
+
+            <section className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" />
+                  Attachments
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Manage screenshots associated with this trade. Files marked for removal are deleted after saving.
+                </p>
+              </div>
+
+              {existingAttachments.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {existingAttachments.map((file) => {
+                    const markedForRemoval = attachmentsToRemove.includes(file.id);
+                    return (
+                      <div
+                        key={file.id}
+                        className={`relative overflow-hidden rounded-lg border transition-all ${markedForRemoval ? 'border-red-400 ring-2 ring-red-400/50 opacity-70' : 'border-neutral-200 dark:border-neutral-700'}`}
+                      >
+                        <a href={file.fileUrl} target="_blank" rel="noreferrer" className="block">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={file.fileUrl}
+                            alt={file.originalName || 'Trade attachment'}
+                            className="h-36 w-full object-cover"
+                          />
+                        </a>
+                        <div className="p-2 space-y-1 text-xs bg-neutral-50 dark:bg-neutral-900/60">
+                          <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
+                          <p className="text-neutral-500 dark:text-neutral-400">
+                            {formatFileSize(Number(file.fileSize ?? 0))}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleExistingAttachment(file.id)}
+                          className="absolute top-2 right-2 rounded-full bg-neutral-900/80 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-neutral-900"
+                        >
+                          {markedForRemoval ? 'Undo' : 'Remove'}
+                        </button>
+                        {markedForRemoval && (
+                          <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold uppercase text-red-900 dark:text-red-200 bg-red-500/10">
+                            Will remove
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No current attachments.</p>
+              )}
+
+              {newAttachmentPreviews.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {newAttachmentPreviews.map((preview, index) => {
+                    const file = newAttachments[index];
+                    return (
+                      <div
+                        key={`new-attachment-${index}`}
+                        className="relative overflow-hidden rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-100/80 dark:bg-neutral-900/40"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={preview}
+                          alt={file?.name || 'New attachment'}
+                          className="h-36 w-full object-cover"
+                        />
+                        <div className="p-2 space-y-1 text-xs">
+                          <p className="font-medium truncate">{file?.name || 'New attachment'}</p>
+                          <p className="text-neutral-500 dark:text-neutral-400">Pending upload</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveNewAttachment(index)}
+                          className="absolute top-2 right-2 rounded-full bg-red-500 px-2 py-1 text-[11px] font-medium text-white shadow hover:bg-red-600"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 text-center">
+                <label htmlFor="trade-attachment-upload" className="flex flex-col items-center gap-2 cursor-pointer">
+                  <Upload className="h-6 w-6 text-neutral-400" />
+                  <span className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+                    Upload new screenshots
+                  </span>
+                  <span className="text-xs text-muted-foreground">WEBP, PNG, or JPG up to 10MB each</span>
+                  <input
+                    id="trade-attachment-upload"
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="sr-only"
+                    onChange={handleAttachmentUpload}
+                  />
+                </label>
+              </div>
+            </section>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-3">
+            <Button variant="outline" onClick={handleCloseEditModal} disabled={isSavingEdit}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveChanges} disabled={isSavingEdit}>
+              {isSavingEdit ? 'Saving…' : 'Save Changes'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Close Trade Modal */}
       <CloseTradeModal

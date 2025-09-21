@@ -4,9 +4,11 @@ import { config } from 'dotenv';
 // Load environment variables
 config({ path: '.env.local' });
 
-if (!process.env.NEON_DATABASE_URL) {
+const connectionString = process.env.DATABASE_URL || process.env.RENDER_DATABASE_URL;
+
+if (!connectionString) {
   throw new Error(
-    'NEON_DATABASE_URL is not set. Please copy .env.example to .env.local and add your database URL.'
+    'DATABASE_URL is not set. Please copy .env.example to .env.local and add your Render Postgres URL.'
   );
 }
 
@@ -15,7 +17,7 @@ export default defineConfig({
   out: './drizzle',
   dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.NEON_DATABASE_URL,
+    url: connectionString,
   },
   verbose: true,
   strict: true,

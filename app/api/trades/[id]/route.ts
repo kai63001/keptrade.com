@@ -1,17 +1,56 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, userPreferences, files as filesTable } from '@/lib/db/schema';
+import { trades, userPreferences, files as filesTable, tradePsychology, tradeEntries, takeProfitLevels, manualCloses as manualClosesTable } from '@/lib/db/schema';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { eq, inArray, and } from 'drizzle-orm';
 import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-files';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
+import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
+
+interface StopLossRequest {
+  price?: string | null;
+  isHit?: boolean | string | null;
+  hitTime?: string | null;
+}
+
+interface TakeProfitRequest {
+  price: string;
+  quantity: string;
+  isHit?: boolean | null;
+  hitTime?: string | null;
+  actualPrice?: string | null;
+}
+
+interface ManualCloseRequest {
+  price: string;
+  quantity: string;
+  fees?: string | null;
+  executionTime?: string | null;
+  reason?: string | null;
+  notes?: string | null;
+}
+
+interface PsychologyUpdatePayload {
+  emotionBefore?: string | null;
+  emotionAfter?: string | null;
+  confidenceLevel?: string | number | null;
+  wasPlanned?: boolean | string | null;
+  followedRules?: boolean | string | null;
+  marketCondition?: string | null;
+}
 
 interface TradeUpdatePayload {
   symbol?: string;
-  stopLoss?: string | null;
+  type?: 'BUY' | 'SELL' | string;
+  quantity?: string;
+  entryPrice?: string;
+  executionTime?: string;
+  stopLoss?: StopLossRequest | string | null;
+  takeProfits?: TakeProfitRequest[];
+  manualCloses?: ManualCloseRequest[];
   notes?: string | null;
-  status?: 'PENDING' | 'COMPLETED' | 'CANCELLED';
   removeFileIds?: unknown;
+  psychology?: PsychologyUpdatePayload | null;
 }
 
 // GET - Get specific trade with all related data
@@ -164,65 +203,216 @@ export async function PUT(
 
     const {
       symbol,
+      type,
+      quantity,
+      entryPrice,
+      executionTime,
       stopLoss,
+      takeProfits = [],
+      manualCloses = [],
       notes,
-      status,
       removeFileIds = [],
+      psychology,
     } = (payload ?? {}) as TradeUpdatePayload;
 
-    // Get trade with portfolio ownership verification
+    if (!symbol || !type || !quantity || !entryPrice) {
+      return Response.json({ error: 'Missing required fields: symbol, type, quantity, entryPrice' }, { status: 400 });
+    }
+
     const existingTrade = await db.query.trades.findFirst({
       where: eq(trades.id, id),
       with: {
-        portfolio: true
-      }
+        portfolio: true,
+      },
     });
 
     if (!existingTrade) {
       return Response.json({ error: 'Trade not found' }, { status: 404 });
     }
 
-    // Verify user owns the portfolio
     if (existingTrade.portfolio.userId !== clerkUser.id) {
       return Response.json({ error: 'Access denied' }, { status: 403 });
     }
 
-    // Build update data
-    const updateData: {
-      symbol?: string;
-      stopLoss?: string | null;
-      notes?: string | null;
-      status?: 'PENDING' | 'COMPLETED' | 'CANCELLED';
-      updatedAt: Date;
-    } = {
-      updatedAt: new Date(),
-    };
-
-    if (symbol !== undefined) updateData.symbol = symbol.toUpperCase().trim();
-    if (stopLoss !== undefined) {
-      if (stopLoss === null || stopLoss === '') {
-        updateData.stopLoss = null;
+    const stopLossObject: StopLossRequest | string | null | undefined = stopLoss;
+    let normalizedStopLoss: StopLossInput | null = null;
+    if (stopLossObject !== undefined && stopLossObject !== null) {
+      if (typeof stopLossObject === 'string') {
+        normalizedStopLoss = { price: stopLossObject };
       } else {
-        const parsedStopLoss = parseFloat(stopLoss);
-        if (isNaN(parsedStopLoss) || parsedStopLoss <= 0) {
-          return Response.json({ error: 'Invalid stop loss' }, { status: 400 });
-        }
-        updateData.stopLoss = parsedStopLoss.toString();
+        const slIsHit = stopLossObject.isHit;
+        const parsedIsHit = typeof slIsHit === 'string'
+          ? ['true', '1', 'yes', 'y'].includes(slIsHit.trim().toLowerCase())
+          : Boolean(slIsHit);
+        normalizedStopLoss = {
+          price: stopLossObject.price ?? null,
+          isHit: parsedIsHit,
+          hitTime: stopLossObject.hitTime ?? null,
+        };
       }
-    }
-    if (notes !== undefined) updateData.notes = notes?.trim() || null;
-    if (status !== undefined) {
-      if (!['PENDING', 'COMPLETED', 'CANCELLED'].includes(status)) {
-        return Response.json({ error: 'Invalid status' }, { status: 400 });
-      }
-      updateData.status = status;
     }
 
-    // Update trade
-    await db
-      .update(trades)
-      .set(updateData)
-      .where(eq(trades.id, id));
+    const normalizedTakeProfits: TakeProfitInput[] = Array.isArray(takeProfits)
+      ? takeProfits.map((tp) => ({
+          price: tp.price,
+          quantity: tp.quantity,
+          isHit: typeof tp.isHit === 'string'
+            ? ['true', '1', 'yes', 'y'].includes(tp.isHit.trim().toLowerCase())
+            : tp.isHit,
+          hitTime: tp.hitTime ?? null,
+          actualPrice: tp.actualPrice ?? null,
+        }))
+      : [];
+
+    const normalizedManualCloses: ManualCloseInput[] = Array.isArray(manualCloses)
+      ? manualCloses.map((mc) => ({
+          price: mc.price,
+          quantity: mc.quantity,
+          fees: mc.fees,
+          executionTime: mc.executionTime,
+          reason: mc.reason,
+          notes: mc.notes,
+        }))
+      : [];
+
+    let computation: TradeComputationResult;
+    try {
+      computation = prepareTradeComputation({
+        symbol,
+        type: type.toUpperCase() as 'BUY' | 'SELL',
+        quantity,
+        entryPrice,
+        executionTime: executionTime ?? existingTrade.openTime?.toISOString(),
+        stopLoss: normalizedStopLoss,
+        takeProfits: normalizedTakeProfits,
+        manualCloses: normalizedManualCloses,
+      });
+    } catch (error) {
+      if (error instanceof TradeValidationError) {
+        return Response.json({ error: error.message }, { status: 400 });
+      }
+      throw error;
+    }
+
+    const normalizedNotes = notes !== undefined ? (notes?.trim() || null) : existingTrade.notes ?? null;
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(trades)
+        .set({
+          symbol: computation.normalizedSymbol,
+          type: computation.tradeValues.type,
+          initialQuantity: computation.tradeValues.initialQuantity,
+          currentQuantity: computation.tradeValues.currentQuantity,
+          averageEntryPrice: computation.tradeValues.averageEntryPrice,
+          averageExitPrice: computation.tradeValues.averageExitPrice,
+          stopLoss: computation.tradeValues.stopLoss,
+          status: computation.tradeValues.status,
+          realizedPnl: computation.tradeValues.realizedPnl,
+          unrealizedPnl: computation.tradeValues.unrealizedPnl,
+          totalFees: existingTrade.totalFees ?? '0',
+          notes: normalizedNotes,
+          openTime: computation.tradeExecutionTime,
+          closeTime: computation.tradeValues.closeTime,
+          updatedAt: new Date(),
+        })
+        .where(eq(trades.id, id));
+
+      await tx.delete(tradeEntries).where(eq(tradeEntries.tradeId, id));
+      await tx.delete(takeProfitLevels).where(eq(takeProfitLevels.tradeId, id));
+      await tx.delete(manualClosesTable).where(eq(manualClosesTable.tradeId, id));
+
+      await tx.insert(tradeEntries).values({
+        tradeId: id,
+        ...computation.initialEntry,
+      });
+
+      if (computation.exitEntries.length > 0) {
+        await tx.insert(tradeEntries).values(
+          computation.exitEntries.map((entry) => ({
+            tradeId: id,
+            ...entry,
+          })),
+        );
+      }
+
+      if (computation.takeProfitLevels.length > 0) {
+        await tx.insert(takeProfitLevels).values(
+          computation.takeProfitLevels.map((level) => ({
+            tradeId: id,
+            ...level,
+          })),
+        );
+      }
+
+      if (computation.manualCloses.length > 0) {
+        await tx.insert(manualClosesTable).values(
+          computation.manualCloses.map((close) => ({
+            tradeId: id,
+            ...close,
+          })),
+        );
+      }
+    });
+
+    if (psychology === null) {
+      await db.delete(tradePsychology)
+        .where(eq(tradePsychology.tradeId, existingTrade.id));
+    } else if (psychology !== undefined) {
+      const normalizeString = (value?: string | null) => {
+        if (typeof value !== 'string') return null;
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      };
+
+      const parseBoolean = (value: boolean | string | null | undefined, fallback: boolean) => {
+        if (typeof value === 'boolean') return value;
+        if (typeof value === 'string') {
+          const normalized = value.trim().toLowerCase();
+          if (['true', '1', 'yes', 'y'].includes(normalized)) return true;
+          if (['false', '0', 'no', 'n'].includes(normalized)) return false;
+        }
+        return fallback;
+      };
+
+      const parseConfidence = (value: string | number | null | undefined) => {
+        if (typeof value === 'number') {
+          return Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), 10) : null;
+        }
+        if (typeof value === 'string') {
+          const parsed = Number.parseInt(value, 10);
+          if (Number.isFinite(parsed)) {
+            return Math.min(Math.max(parsed, 0), 10);
+          }
+        }
+        return null;
+      };
+
+      const currentPsychology = await db.query.tradePsychology.findFirst({
+        where: eq(tradePsychology.tradeId, existingTrade.id),
+      });
+
+      const normalizedPsychology = {
+        emotionBefore: normalizeString(psychology.emotionBefore ?? null),
+        emotionAfter: normalizeString(psychology.emotionAfter ?? null),
+        confidenceLevel: parseConfidence(psychology.confidenceLevel),
+        wasPlanned: parseBoolean(psychology.wasPlanned, currentPsychology?.wasPlanned ?? true),
+        followedRules: parseBoolean(psychology.followedRules, currentPsychology?.followedRules ?? true),
+        marketCondition: normalizeString(psychology.marketCondition ?? null),
+      };
+
+      if (currentPsychology) {
+        await db.update(tradePsychology)
+          .set(normalizedPsychology)
+          .where(eq(tradePsychology.tradeId, existingTrade.id));
+      } else {
+        await db.insert(tradePsychology).values({
+          tradeId: existingTrade.id,
+          ...normalizedPsychology,
+          createdAt: new Date(),
+        });
+      }
+    }
 
     const filesToRemove = Array.isArray(removeFileIds)
       ? removeFileIds.filter((value: unknown): value is string => typeof value === 'string')
@@ -277,6 +467,12 @@ export async function PUT(
       },
     });
 
+    const previousRealized = Number.parseFloat(existingTrade.realizedPnl || '0');
+    const balanceDelta = Number(computation.realizedPnlNumber.toFixed(2)) - Number(previousRealized.toFixed(2));
+    if (balanceDelta !== 0) {
+      await incrementPortfolioBalance(db, existingTrade.portfolioId, balanceDelta);
+    }
+
     return Response.json({
       success: true,
       message: 'Trade updated successfully',
@@ -285,12 +481,11 @@ export async function PUT(
 
   } catch (error) {
     console.error('Error updating trade:', error);
-    return Response.json({ 
-      error: 'Failed to update trade' 
+    return Response.json({
+      error: 'Failed to update trade'
     }, { status: 500 });
   }
 }
-
 // DELETE - Delete trade
 export async function DELETE(
   request: Request,

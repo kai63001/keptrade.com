@@ -43,7 +43,7 @@ This is a **Next.js 15** trading journal platform (Keptrade) with the following 
 
 ### Environment Variables Required
 - `CLERK_SECRET_KEY` - Clerk authentication
-- `NEON_DATABASE_URL` - Database connection
+- `DATABASE_URL` - Database connection (Render Postgres)
 
 ## Development Notes
 

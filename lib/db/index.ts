@@ -1,14 +1,35 @@
-import { drizzle } from 'drizzle-orm/neon-http';
-import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
 import * as schema from './schema';
-import { eq } from 'drizzle-orm';
+import { eq, sql as rawSql } from 'drizzle-orm';
 
-if (!process.env.NEON_DATABASE_URL) {
-  throw new Error('NEON_DATABASE_URL environment variable is not set');
+const connectionString = process.env.DATABASE_URL || process.env.RENDER_DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error('DATABASE_URL environment variable is not set');
 }
 
-const sql = neon(process.env.NEON_DATABASE_URL);
-export const db = drizzle(sql, { schema });
+declare global {
+  var __drizzlePool: Pool | undefined;
+}
+
+// Configure pool for Render PostgreSQL
+const poolConfig = {
+  connectionString,
+  ssl: { rejectUnauthorized: false }, // Always use SSL for Render PostgreSQL
+  max: 20, // Maximum number of clients in the pool
+  idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
+  connectionTimeoutMillis: 10000, // Return an error after 10 seconds if connection could not be established
+  maxUses: 7500, // Close (and replace) a connection after it has been used 7500 times
+};
+
+const pool = globalThis.__drizzlePool ?? new Pool(poolConfig);
+
+if (process.env.NODE_ENV !== 'production') {
+  globalThis.__drizzlePool = pool;
+}
+
+export const db = drizzle(pool, { schema });
 
 // Storage helper functions
 export const storageHelpers = {
@@ -28,7 +49,7 @@ export const storageHelpers = {
   async updateStorageUsage(userId: string, sizeChange: number) {
     await db.update(schema.users)
       .set({ 
-        storageUsed: sql`storage_used + ${sizeChange}` as unknown as number,
+        storageUsed: rawSql<number>`storage_used + ${sizeChange}`,
         updatedAt: new Date()
       })
       .where(eq(schema.users.id, userId));

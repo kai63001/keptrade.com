@@ -23,7 +23,7 @@ cp .env.example .env.local
 ```
 
 **Critical Security Requirements:**
-- `NEON_DATABASE_URL` - Contains database credentials
+- `DATABASE_URL` - Contains database credentials
 - `CLERK_SECRET_KEY` - Server-side authentication key
 
 ### 2. How It Works
