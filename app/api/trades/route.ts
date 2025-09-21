@@ -85,7 +85,7 @@ export async function GET(request: Request) {
     const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
     const perPage = Number.isFinite(perPageParam) && perPageParam > 0 ? Math.min(perPageParam, 100) : 10;
 
-    const allowedStatusFilters = new Set(['ALL', 'PENDING', 'TP', 'SL', 'MANUAL', 'BREAKEVEN']);
+    const allowedStatusFilters = new Set(['ALL', 'PENDING', 'TP', 'SL', 'MANUAL', 'BREAKEVEN', 'MULTIPLE']);
     const statusFilter = allowedStatusFilters.has(statusFilterParam) ? statusFilterParam : 'ALL';
 
     const allowedTypeFilters = new Set(['ALL', 'BUY', 'SELL']);
@@ -150,8 +150,13 @@ export async function GET(request: Request) {
       const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || trade.status === 'PARTIAL';
       const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
       const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
+      const hasStopLoss = trade.status === 'CANCELLED';
+      
+      // Check for multiple closing events
+      const closingEventCount = [hasManualCloses, hasHitTakeProfits, hasStopLoss].filter(Boolean).length;
+      const hasMultipleEvents = closingEventCount > 1;
 
-      let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' = 'PENDING';
+      let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE' = 'PENDING';
 
       if (!isClosed) {
         derivedStatus = 'PENDING';
@@ -167,14 +172,15 @@ export async function GET(request: Request) {
 
         if (breakevenMatch) {
           derivedStatus = 'BREAKEVEN';
+        } else if (hasMultipleEvents) {
+          // If trade has multiple closing events, use MULTIPLE status
+          derivedStatus = 'MULTIPLE';
         } else if (trade.status === 'CANCELLED') {
           derivedStatus = 'SL';
         } else if (hasManualCloses && !hasHitTakeProfits) {
           derivedStatus = 'MANUAL';
         } else if (hasHitTakeProfits && !hasManualCloses) {
           derivedStatus = 'TP';
-        } else if (hasManualCloses && hasHitTakeProfits) {
-          derivedStatus = netPnl >= 0 ? 'TP' : 'MANUAL';
         } else if (netPnl > 0) {
           derivedStatus = 'TP';
         } else if (netPnl < 0) {

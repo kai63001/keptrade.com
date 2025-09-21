@@ -114,7 +114,7 @@ interface TradeDetail {
   averageExitPrice: string | null;
   stopLoss: string | null;
   status: 'PENDING' | 'COMPLETED' | 'CANCELLED' | 'PARTIAL';
-  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
+  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE';
   netPnl?: number;
   realizedPnl: string | null;
   unrealizedPnl: string | null;
@@ -870,6 +870,8 @@ export default function TradeDetailPage() {
         return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
       case 'BREAKEVEN':
         return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">≈ Breakeven</Badge>;
+      case 'MULTIPLE':
+        return <Badge variant="outline" className="border-orange-500 text-orange-600 dark:border-orange-400 dark:text-orange-400"><Activity className="w-3 h-3 mr-1" />Multiple Events</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }

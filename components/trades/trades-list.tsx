@@ -13,7 +13,8 @@ import {
   X,
   TrendingUp,
   TrendingDown,
-  Clock
+  Clock,
+  Activity
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,11 +66,11 @@ interface Trade {
     id: string;
     isHit: boolean;
   }>;
-  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
+  derivedStatus?: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE';
   netPnl?: number;
 }
 
-type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN';
+type TradeStatus = 'ALL' | 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE';
 type TradeType = 'ALL' | 'BUY' | 'SELL';
 type SortField = 'openTime' | 'symbol' | 'pnl' | 'quantity';
 type SortOrder = 'asc' | 'desc';
@@ -180,7 +181,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
 
   // Filter and sort trades
 
-  // Get status badge - Now with intelligent detection of close type
+  // Get status badge - Now with intelligent detection of close type including multiple events
   const getStatusBadge = (trade: Trade) => {
     const status = trade.derivedStatus ?? trade.status;
 
@@ -195,6 +196,8 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
         return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
       case 'BREAKEVEN':
         return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">≈ Breakeven</Badge>;
+      case 'MULTIPLE':
+        return <Badge variant="outline" className="border-orange-500 text-orange-600 dark:border-orange-400 dark:text-orange-400"><Activity className="w-3 h-3 mr-1" />Multiple Events</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
