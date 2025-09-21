@@ -469,8 +469,10 @@
       "title": "เพิ่มการเทรดใหม่",
       "sections": {
         "basicInfo": "ข้อมูลพื้นฐาน",
+        "basicInfoDescription": "ข้อมูลพื้นฐานและรายละเอียดของการเทรด",
         "targetsAndSL": "เป้าหมายและ SL",
-        "playbookRules": "กฎเพลย์บุ๊ก",
+        "playbookRules": "กฎ Playbook",
+        "psychology": "จิตวิทยา",
         "journal": "บันทึก"
       },
       "portfolio": {
@@ -603,7 +605,22 @@
         "tradeNotesDescription": "เพิ่มหมายเหตุเฉพาะการเทรดที่นี่ หมายเหตุด้านจิตวิทยาอยู่ในส่วนด้านบน",
         "screenshotsCharts": "ภาพหน้าจอและกราฟ",
         "clickToUpload": "คลิกเพื่ออัปโลดภาพหน้าจอ",
-        "uploadFormat": "PNG, JPG สูงสุด 10MB ต่อไฟล์"
+        "uploadFormat": "PNG, JPG สูงสุด 10MB ต่อไฟล์",
+        "journalEntry": "บันทึกรายละเอียด",
+        "journalEntryPlaceholder": "เขียนบันทึกรายละเอียดเกี่ยวกับการเทรดนี้...",
+        "quickNotes": "บันทึกย่อ",
+        "quickNotesPlaceholder": "ข้อสังเกตหรือการเตือนความจำอย่างรวดเร็ว...",
+        "lessonsLearned": "บทเรียนที่ได้รับ",
+        "lessonsLearnedPlaceholder": "คุณได้เรียนรู้อะไรจากการเทรดนี้?",
+        "whatWentWell": "สิ่งที่ดี",
+        "whatWentWellPlaceholder": "แง่มุมใดของการเทรดนี้ที่ประสบความสำเร็จ?",
+        "whatToImprove": "สิ่งที่ต้องปรับปรุง",
+        "whatToImprovePlaceholder": "สิ่งใดที่สามารถปรับปรุงสำหรับการเทรดในอนาคต?",
+        "journalEntryDescription": "การวิเคราะห์รายละเอียดและความคิดเกี่ยวกับการเทรดนี้",
+        "quickNotesDescription": "บันทึกสั้นและข้อสังเกตสำคัญ",
+        "lessonsLearnedDescription": "ข้อสรุปสำคัญและข้อมูลเชิงลึกที่ได้รับ",
+        "whatWentWellDescription": "แง่มุมเชิงบวกและองค์ประกอบที่ประสบความสำเร็จ",
+        "whatToImproveDescription": "พื้นที่สำหรับการปรับปรุงและการพิจารณาในอนาคต"
       },
       "dateTime": {
         "selectDateTime": "เลือกวันที่และเวลา",

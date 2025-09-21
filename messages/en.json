@@ -468,8 +468,10 @@
       "title": "Add New Trade",
       "sections": {
         "basicInfo": "Basic Info",
+        "basicInfoDescription": "Basic trade information and details",
         "targetsAndSL": "Targets & SL",
         "playbookRules": "Playbook Rules",
+        "psychology": "Psychology",
         "journal": "Journal"
       },
       "portfolio": {
@@ -602,7 +604,22 @@
         "tradeNotesDescription": "Add any trade-specific notes here. Psychology notes go in the section above.",
         "screenshotsCharts": "Screenshots & Charts",
         "clickToUpload": "Click to upload screenshots",
-        "uploadFormat": "PNG, JPG up to 10MB each"
+        "uploadFormat": "PNG, JPG up to 10MB each",
+        "journalEntry": "Journal Entry",
+        "journalEntryPlaceholder": "Write a detailed journal entry about this trade...",
+        "quickNotes": "Quick Notes",
+        "quickNotesPlaceholder": "Quick observations or reminders...",
+        "lessonsLearned": "Lessons Learned",
+        "lessonsLearnedPlaceholder": "What did you learn from this trade?",
+        "whatWentWell": "What Went Well",
+        "whatWentWellPlaceholder": "What aspects of this trade were successful?",
+        "whatToImprove": "What To Improve",
+        "whatToImprovePlaceholder": "What could be improved for future trades?",
+        "journalEntryDescription": "Detailed analysis and thoughts about this trade",
+        "quickNotesDescription": "Brief notes and key observations",
+        "lessonsLearnedDescription": "Key takeaways and insights gained",
+        "whatWentWellDescription": "Positive aspects and successful elements",
+        "whatToImproveDescription": "Areas for improvement and future considerations"
       },
       "dateTime": {
         "selectDateTime": "Select Date & Time",

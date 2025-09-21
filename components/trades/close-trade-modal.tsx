@@ -34,8 +34,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
     price: '',
     quantity: '',
     fees: '',
-    reason: '',
-    notes: ''
+    reason: ''
   });
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -79,7 +78,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
           fees: closeData.fees ? parseFloat(closeData.fees) : 0,
           executionTime: executionTimeInput.utcDate.toISOString(),
           reason: closeData.reason || 'Manual close',
-          notes: closeData.notes || null
+          notes: null
         }),
       });
 
@@ -96,8 +95,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
         price: '',
         quantity: '',
         fees: '',
-        reason: '',
-        notes: ''
+        reason: ''
       });
       executionTimeInput.setFromUtc(new Date());
       setErrors([]);
@@ -116,8 +114,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
       price: '',
       quantity: '',
       fees: '',
-      reason: '',
-      notes: ''
+      reason: ''
     });
     executionTimeInput.setFromUtc(new Date());
     setErrors([]);
@@ -243,16 +240,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="close-notes">Notes (Optional)</Label>
-            <Textarea
-              id="close-notes"
-              placeholder="Additional notes about this close..."
-              value={closeData.notes}
-              onChange={(e) => setCloseData(prev => ({ ...prev, notes: e.target.value }))}
-              rows={3}
-            />
-          </div>
         </div>
 
         {/* Action Buttons */}

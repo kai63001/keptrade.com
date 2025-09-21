@@ -54,7 +54,6 @@ interface Trade {
   closeTime: string | null;
   portfolioName?: string;
   stopLoss: string | null;
-  notes: string | null;
   tags: string | null;
   manualCloses?: Array<{
     id: string;

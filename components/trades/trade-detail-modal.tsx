@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { 
   Calendar,
@@ -54,7 +55,6 @@ interface TradeDetail {
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   totalFees: string | null;
-  notes: string | null;
   tags: string | null;
   openTime: string;
   closeTime: string | null;
@@ -89,6 +89,13 @@ interface TradeDetail {
     sessionNotes: string | null;
     ruleCompletionData?: string | null;
   };
+  journal?: {
+    journalEntry: string | null;
+    quickNotes: string | null;
+    lessonsLearned: string | null;
+    whatWentWell: string | null;
+    whatToImprove: string | null;
+  };
   playbook?: Playbook;
   files?: Array<{
     id: string;
@@ -107,6 +114,7 @@ interface TradeDetailModalProps {
 }
 
 export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailModalProps) {
+  const t = useTranslations();
   const { formatters } = useUserTimePreferencesWithFormatters();
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -339,37 +347,29 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
             </CardContent>
           </Card>
 
-          {/* Notes and Tags */}
+          {/* Tags */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                Notes & Tags
+                <Tag className="w-4 h-4" />
+                Tags
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {trade.notes && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground mb-1">Notes</p>
-                  <p className="text-sm">{trade.notes}</p>
+            <CardContent>
+              {trade.tags ? (
+                <div className="flex flex-wrap gap-1">
+                  {formatTags(trade.tags).map((tag, index) => (
+                    <Badge key={index} variant="outline" className="text-xs">
+                      <Tag className="w-3 h-3 mr-1" />
+                      {tag}
+                    </Badge>
+                  ))}
                 </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No tags added</p>
               )}
-              
-          {trade.tags && (
-            <div>
-              <p className="text-sm font-medium text-muted-foreground mb-2">Tags</p>
-              <div className="flex flex-wrap gap-1">
-                {formatTags(trade.tags).map((tag, index) => (
-                  <Badge key={index} variant="outline" className="text-xs">
-                    <Tag className="w-3 h-3 mr-1" />
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
       {trade.files && trade.files.length > 0 && (
         <Card>
@@ -539,6 +539,50 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
                 <div>
                   <p className="text-sm font-medium text-muted-foreground mb-1">Session Notes</p>
                   <p className="text-sm">{trade.psychology.sessionNotes}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Journal Section */}
+        {trade.journal && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                {t('sections.journal')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {trade.journal.journalEntry && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{t('journal.journalEntry')}</p>
+                  <p className="text-sm whitespace-pre-wrap">{trade.journal.journalEntry}</p>
+                </div>
+              )}
+              {trade.journal.quickNotes && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{t('journal.quickNotes')}</p>
+                  <p className="text-sm whitespace-pre-wrap">{trade.journal.quickNotes}</p>
+                </div>
+              )}
+              {trade.journal.lessonsLearned && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{t('journal.lessonsLearned')}</p>
+                  <p className="text-sm whitespace-pre-wrap">{trade.journal.lessonsLearned}</p>
+                </div>
+              )}
+              {trade.journal.whatWentWell && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{t('journal.whatWentWell')}</p>
+                  <p className="text-sm whitespace-pre-wrap">{trade.journal.whatWentWell}</p>
+                </div>
+              )}
+              {trade.journal.whatToImprove && (
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground mb-1">{t('journal.whatToImprove')}</p>
+                  <p className="text-sm whitespace-pre-wrap">{trade.journal.whatToImprove}</p>
                 </div>
               )}
             </CardContent>

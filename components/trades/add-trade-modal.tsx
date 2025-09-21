@@ -115,7 +115,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Journal and emotional tracking
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
-  const [notes, setNotes] = React.useState('');
   
   // Playbook system
   const [selectedPlaybookIds, setSelectedPlaybookIds] = React.useState<string[]>([]);
@@ -129,6 +128,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [wasPlanned, setWasPlanned] = React.useState('true');
   const [followedRules, setFollowedRules] = React.useState('true');
   const [marketCondition, setMarketCondition] = React.useState('');
+  
+  // Journal specific fields
+  const [journalEntry, setJournalEntry] = React.useState('');
+  const [quickNotes, setQuickNotes] = React.useState('');
+  const [lessonsLearned, setLessonsLearned] = React.useState('');
+  const [whatWentWell, setWhatWentWell] = React.useState('');
+  const [whatToImprove, setWhatToImprove] = React.useState('');
 
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
@@ -406,7 +412,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         takeProfits: takeProfits,
         manualCloses: manualClosesData,
         executionTime: executionTimeInput.utcDate.toISOString(),
-        notes: notes.trim() || null,
+
         selectedPlaybookIds: selectedPlaybookIds,
         ruleCompletionData: convertRuleCompletionDataForAPI(selectedPlaybookIds, ruleCompletionData),
         psychology: {
@@ -416,6 +422,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
           marketCondition: marketCondition || null
+        },
+        journal: {
+          journalEntry: journalEntry.trim() || null,
+          quickNotes: quickNotes.trim() || null,
+          lessonsLearned: lessonsLearned.trim() || null,
+          whatWentWell: whatWentWell.trim() || null,
+          whatToImprove: whatToImprove.trim() || null
         }
       };
 
@@ -453,7 +466,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       setStopLoss({ price: '', datetime: new Date(), isPending: true });
       setTargets([{ id: '1', price: '', amount: '', datetime: new Date(), isPending: true }]);
       setManualCloses([]);
-      setNotes('');
+  
       setSelectedPlaybookIds([]);
       setRuleCompletionData([]);
       setEmotionBefore('');
@@ -532,6 +545,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               { id: 'basic', label: t('sections.basicInfo') },
               { id: 'targets', label: t('sections.targetsAndSL') },
               { id: 'playbook', label: t('sections.playbookRules') },
+              { id: 'psychology', label: t('sections.psychology') },
               { id: 'journal', label: t('sections.journal') },
             ].map((section) => (
               <button
@@ -1091,8 +1105,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             </div>
           )}
 
-          {/* Journal Section */}
-          {activeSection === 'journal' && (
+          {/* Psychology Section */}
+          {activeSection === 'psychology' && (
             <div className="space-y-6">
               {/* Emotional Tracking - New Component */}
               <EmotionTracker
@@ -1109,22 +1123,100 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 marketCondition={marketCondition}
                 onMarketConditionChange={setMarketCondition}
               />
+            </div>
+          )}
 
-              {/* Trade Notes */}
+          {/* Journal Section */}
+          {activeSection === 'journal' && (
+            <div className="space-y-6">
+
+              {/* Journal Entry */}
               <div className="space-y-3">
-                <Label htmlFor="tradeNotes" className="text-sm font-medium">
-                  {t('journal.tradeNotes')}
+                <Label htmlFor="journalEntry" className="text-sm font-medium">
+                  {t('journal.journalEntry')}
                 </Label>
                 <Textarea
-                  id="tradeNotes"
-                  placeholder={t('journal.tradeNotesPlaceholder')}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  id="journalEntry"
+                  placeholder={t('journal.journalEntryPlaceholder') || 'Write a detailed journal entry about this trade...'}
+                  value={journalEntry}
+                  onChange={(e) => setJournalEntry(e.target.value)}
                   rows={4}
                   className="w-full"
                 />
                 <p className="text-xs text-muted-foreground">
-                  {t('journal.tradeNotesDescription')}
+                  {t('journal.journalEntryDescription')}
+                </p>
+              </div>
+
+              {/* Quick Notes */}
+              <div className="space-y-3">
+                <Label htmlFor="quickNotes" className="text-sm font-medium">
+                  {t('journal.quickNotes')}
+                </Label>
+                <Textarea
+                  id="quickNotes"
+                  placeholder={t('journal.quickNotesPlaceholder') || 'Quick observations or reminders...'}
+                  value={quickNotes}
+                  onChange={(e) => setQuickNotes(e.target.value)}
+                  rows={2}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t('journal.quickNotesDescription')}
+                </p>
+              </div>
+
+              {/* Lessons Learned */}
+              <div className="space-y-3">
+                <Label htmlFor="lessonsLearned" className="text-sm font-medium">
+                  {t('journal.lessonsLearned')}
+                </Label>
+                <Textarea
+                  id="lessonsLearned"
+                  placeholder={t('journal.lessonsLearnedPlaceholder') || 'What did you learn from this trade?'}
+                  value={lessonsLearned}
+                  onChange={(e) => setLessonsLearned(e.target.value)}
+                  rows={3}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t('journal.lessonsLearnedDescription')}
+                </p>
+              </div>
+
+              {/* What Went Well */}
+              <div className="space-y-3">
+                <Label htmlFor="whatWentWell" className="text-sm font-medium">
+                  {t('journal.whatWentWell')}
+                </Label>
+                <Textarea
+                  id="whatWentWell"
+                  placeholder={t('journal.whatWentWellPlaceholder') || 'What aspects of this trade were successful?'}
+                  value={whatWentWell}
+                  onChange={(e) => setWhatWentWell(e.target.value)}
+                  rows={3}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t('journal.whatWentWellDescription')}
+                </p>
+              </div>
+
+              {/* What To Improve */}
+              <div className="space-y-3">
+                <Label htmlFor="whatToImprove" className="text-sm font-medium">
+                  {t('journal.whatToImprove')}
+                </Label>
+                <Textarea
+                  id="whatToImprove"
+                  placeholder={t('journal.whatToImprovePlaceholder') || 'What could be improved for future trades?'}
+                  value={whatToImprove}
+                  onChange={(e) => setWhatToImprove(e.target.value)}
+                  rows={3}
+                  className="w-full"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t('journal.whatToImproveDescription')}
                 </p>
               </div>
 

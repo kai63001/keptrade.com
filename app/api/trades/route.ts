@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences } from '@/lib/db/schema';
+import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences, tradeJournal } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
@@ -22,7 +22,6 @@ interface ManualCloseRequest {
   fees?: string;
   executionTime?: string;
   reason?: string;
-  notes?: string;
 }
 
 interface StopLossRequest {
@@ -35,7 +34,6 @@ interface RuleCompletionData {
   playbookId: string;
   completions?: Record<string, boolean | string | number>;
   overallCompliance?: boolean;
-  notes?: string;
 }
 
 interface PsychologyPayload {
@@ -45,6 +43,14 @@ interface PsychologyPayload {
   wasPlanned?: boolean;
   followedRules?: boolean;
   marketCondition?: string | null;
+}
+
+interface JournalPayload {
+  journalEntry?: string | null;
+  quickNotes?: string | null;
+  lessonsLearned?: string | null;
+  whatWentWell?: string | null;
+  whatToImprove?: string | null;
 }
 
 interface TradeCreationPayload {
@@ -57,10 +63,10 @@ interface TradeCreationPayload {
   takeProfits?: TakeProfitRequest[];
   manualCloses?: ManualCloseRequest[];
   executionTime?: string;
-  notes?: string | null;
   psychology?: PsychologyPayload;
   selectedPlaybookIds?: string[];
   ruleCompletionData?: RuleCompletionData[];
+  journal?: JournalPayload;
 }
 
 // GET - List all trades for user's active portfolio
@@ -210,8 +216,7 @@ export async function GET(request: Request) {
     if (searchQuery) {
       filteredTrades = filteredTrades.filter(trade => {
         const symbolMatch = trade.symbol?.toLowerCase().includes(searchQuery);
-        const notesMatch = trade.notes?.toLowerCase().includes(searchQuery);
-        return symbolMatch || notesMatch;
+        return symbolMatch;
       });
     }
 
@@ -314,10 +319,10 @@ export async function POST(request: Request) {
       takeProfits = [],
       manualCloses = [],
       executionTime,
-      notes,
       psychology,
       selectedPlaybookIds = [],
       ruleCompletionData = [],
+      journal,
     } = (payload ?? {}) as Partial<TradeCreationPayload>;
 
     if (!portfolioId || !symbol || !type || !quantity || !entryPrice) {
@@ -365,7 +370,6 @@ export async function POST(request: Request) {
           fees: mc.fees,
           executionTime: mc.executionTime,
           reason: mc.reason,
-          notes: mc.notes,
         }))
       : [];
 
@@ -403,7 +407,6 @@ export async function POST(request: Request) {
         realizedPnl: computation.tradeValues.realizedPnl,
         unrealizedPnl: computation.tradeValues.unrealizedPnl,
         totalFees: '0',
-        notes: notes?.trim() || null,
         openTime: computation.tradeExecutionTime,
         closeTime: computation.tradeValues.closeTime,
         createdAt: new Date(),
@@ -466,13 +469,29 @@ export async function POST(request: Request) {
             playbookId,
             ruleCompletions: playbookRuleData ? JSON.stringify(playbookRuleData.completions) : null,
             overallCompliance: playbookRuleData ? playbookRuleData.overallCompliance : null,
-            complianceNotes: playbookRuleData ? playbookRuleData.notes : null,
+            complianceNotes: null,
             createdAt: new Date(),
             updatedAt: new Date(),
           };
         });
 
         await tx.insert(tradePlaybooks).values(tradePlaybookData);
+      }
+
+      // Insert journal data if provided
+      if (journal && (journal.journalEntry || journal.quickNotes || journal.lessonsLearned || journal.whatWentWell || journal.whatToImprove)) {
+        const journalData = {
+          tradeId: tradeRecord.id,
+          journalEntry: journal.journalEntry?.trim() || null,
+          quickNotes: journal.quickNotes?.trim() || null,
+          lessonsLearned: journal.lessonsLearned?.trim() || null,
+          whatWentWell: journal.whatWentWell?.trim() || null,
+          whatToImprove: journal.whatToImprove?.trim() || null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        await tx.insert(tradeJournal).values(journalData);
       }
 
       const delta = Number(computation.realizedPnlNumber.toFixed(2));

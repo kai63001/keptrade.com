@@ -14,7 +14,6 @@ export const tradeHelpers = {
     stopLoss,
     takeProfitLevels,
     fees = 0,
-    notes,
     executionTime,
   }: {
     portfolioId: string;
@@ -25,7 +24,6 @@ export const tradeHelpers = {
     stopLoss?: number;
     takeProfitLevels?: Array<{ level: number; price: number; quantity: number }>;
     fees?: number;
-    notes?: string;
     executionTime: Date;
   }) {
     // Create main trade record
@@ -39,7 +37,6 @@ export const tradeHelpers = {
       stopLoss: stopLoss?.toString(),
       status: 'PENDING',
       totalFees: fees.toString(),
-      notes,
       openTime: executionTime,
     }).returning();
 

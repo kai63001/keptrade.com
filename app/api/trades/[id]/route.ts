@@ -1,6 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, userPreferences, files as filesTable, tradePsychology, tradeEntries, takeProfitLevels, manualCloses as manualClosesTable } from '@/lib/db/schema';
+import { trades, userPreferences, files as filesTable, tradePsychology, tradeEntries, takeProfitLevels, manualCloses as manualClosesTable, tradeJournal } from '@/lib/db/schema';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { eq, inArray, and } from 'drizzle-orm';
 import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-files';
@@ -27,7 +27,6 @@ interface ManualCloseRequest {
   fees?: string | null;
   executionTime?: string | null;
   reason?: string | null;
-  notes?: string | null;
 }
 
 interface PsychologyUpdatePayload {
@@ -39,6 +38,14 @@ interface PsychologyUpdatePayload {
   marketCondition?: string | null;
 }
 
+interface JournalUpdatePayload {
+  journalEntry?: string | null;
+  quickNotes?: string | null;
+  lessonsLearned?: string | null;
+  whatWentWell?: string | null;
+  whatToImprove?: string | null;
+}
+
 interface TradeUpdatePayload {
   symbol?: string;
   type?: 'BUY' | 'SELL' | string;
@@ -48,9 +55,9 @@ interface TradeUpdatePayload {
   stopLoss?: StopLossRequest | string | null;
   takeProfits?: TakeProfitRequest[];
   manualCloses?: ManualCloseRequest[];
-  notes?: string | null;
   removeFileIds?: unknown;
   psychology?: PsychologyUpdatePayload | null;
+  journal?: JournalUpdatePayload | null;
 }
 
 // GET - Get specific trade with all related data
@@ -216,7 +223,6 @@ export async function PUT(
       stopLoss,
       takeProfits = [],
       manualCloses = [],
-      notes,
       removeFileIds = [],
       psychology,
     } = (payload ?? {}) as TradeUpdatePayload;
@@ -277,7 +283,6 @@ export async function PUT(
           fees: mc.fees,
           executionTime: mc.executionTime,
           reason: mc.reason,
-          notes: mc.notes,
         }))
       : [];
 
@@ -300,8 +305,6 @@ export async function PUT(
       throw error;
     }
 
-    const normalizedNotes = notes !== undefined ? (notes?.trim() || null) : existingTrade.notes ?? null;
-
     await db.transaction(async (tx) => {
       await tx
         .update(trades)
@@ -317,7 +320,6 @@ export async function PUT(
           realizedPnl: computation.tradeValues.realizedPnl,
           unrealizedPnl: computation.tradeValues.unrealizedPnl,
           totalFees: existingTrade.totalFees ?? '0',
-          notes: normalizedNotes,
           openTime: computation.tradeExecutionTime,
           closeTime: computation.tradeValues.closeTime,
           updatedAt: new Date(),
@@ -553,11 +555,91 @@ export async function DELETE(
       success: true,
       message: 'Trade deleted successfully'
     });
-
   } catch (error) {
     console.error('Error deleting trade:', error);
-    return Response.json({ 
-      error: 'Failed to delete trade' 
-    }, { status: 500 });
+    return Response.json(
+      { error: 'Failed to delete trade' },
+      { status: 500 }
+    );
+  }
+}
+
+// PATCH - Update journal data for a specific trade
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const clerkUser = await currentUser();
+
+    if (!clerkUser) {
+      return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const { journal } = body as { journal: JournalUpdatePayload };
+
+    if (!journal) {
+      return Response.json({ error: 'Journal data is required' }, { status: 400 });
+    }
+
+    // Verify trade ownership
+    const trade = await db.query.trades.findFirst({
+      where: eq(trades.id, id),
+      with: {
+        portfolio: true
+      }
+    });
+
+    if (!trade) {
+      return Response.json({ error: 'Trade not found' }, { status: 404 });
+    }
+
+    if (trade.portfolio.userId !== clerkUser.id) {
+      return Response.json({ error: 'Unauthorized' }, { status: 403 });
+    }
+
+    // Check if journal entry exists
+    const existingJournal = await db.query.tradeJournal.findFirst({
+      where: eq(tradeJournal.tradeId, id)
+    });
+
+    if (existingJournal) {
+      // Update existing journal
+      await db.update(tradeJournal)
+        .set({
+          journalEntry: journal.journalEntry,
+          quickNotes: journal.quickNotes,
+          lessonsLearned: journal.lessonsLearned,
+          whatWentWell: journal.whatWentWell,
+          whatToImprove: journal.whatToImprove,
+          updatedAt: new Date()
+        })
+        .where(eq(tradeJournal.tradeId, id));
+    } else {
+      // Create new journal entry
+      await db.insert(tradeJournal).values({
+        tradeId: id,
+        journalEntry: journal.journalEntry,
+        quickNotes: journal.quickNotes,
+        lessonsLearned: journal.lessonsLearned,
+        whatWentWell: journal.whatWentWell,
+        whatToImprove: journal.whatToImprove,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+    }
+
+    return Response.json({
+      success: true,
+      message: 'Journal updated successfully'
+    });
+  } catch (error) {
+    console.error('Error updating journal:', error);
+    return Response.json(
+      { error: 'Failed to update journal' },
+      { status: 500 }
+    );
   }
 }

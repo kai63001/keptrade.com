@@ -55,7 +55,6 @@ export function TpCloseModal({
   const [loading, setLoading] = useState(false);
   const [tpLevels, setTpLevels] = useState<TpLevel[]>([]);
   const [executionTime, setExecutionTime] = useState(new Date());
-  const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
 
   // Initialize TP levels from current trade data
@@ -172,7 +171,7 @@ export function TpCloseModal({
             quantity: parseFloat(tp.quantity)
           })),
           executionTime: executionTime.toISOString(),
-          notes: notes || null
+          notes: null
         }),
       });
 
@@ -185,7 +184,7 @@ export function TpCloseModal({
       toast.success('Trade closed at Take Profit successfully!');
       
       // Reset form
-      setNotes('');
+  
       setExecutionTime(new Date());
       setErrors([]);
       
@@ -199,7 +198,6 @@ export function TpCloseModal({
   };
 
   const handleCancel = () => {
-    setNotes('');
     setExecutionTime(new Date());
     setErrors([]);
     onOpenChange(false);
@@ -345,18 +343,6 @@ export function TpCloseModal({
                 </div>
               </PopoverContent>
             </Popover>
-          </div>
-
-          {/* Notes */}
-          <div className="space-y-2">
-            <Label htmlFor="tp-notes">Notes (Optional)</Label>
-            <Textarea
-              id="tp-notes"
-              placeholder="Additional notes about the take profit execution..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-            />
           </div>
 
           {/* Info Alert */}

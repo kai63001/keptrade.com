@@ -36,8 +36,7 @@ export function SlCloseModal({
   const [loading, setLoading] = useState(false);
   const [slData, setSlData] = useState({
     stopLossPrice: currentStopLoss || '',
-    executionTime: new Date(),
-    notes: ''
+    executionTime: new Date()
   });
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -98,7 +97,7 @@ export function SlCloseModal({
         body: JSON.stringify({
           stopLossPrice: parseFloat(slData.stopLossPrice),
           executionTime: slData.executionTime.toISOString(),
-          notes: slData.notes || null
+          notes: null
         }),
       });
 
@@ -113,8 +112,7 @@ export function SlCloseModal({
       // Reset form
       setSlData({
         stopLossPrice: currentStopLoss || '',
-        executionTime: new Date(),
-        notes: ''
+        executionTime: new Date()
       });
       setErrors([]);
       
@@ -130,8 +128,7 @@ export function SlCloseModal({
   const handleCancel = () => {
     setSlData({
       stopLossPrice: currentStopLoss || '',
-      executionTime: new Date(),
-      notes: ''
+      executionTime: new Date()
     });
     setErrors([]);
     onOpenChange(false);
@@ -234,16 +231,7 @@ export function SlCloseModal({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="sl-notes">Notes (Optional)</Label>
-            <Textarea
-              id="sl-notes"
-              placeholder="Additional notes about the stop loss execution..."
-              value={slData.notes}
-              onChange={(e) => setSlData(prev => ({ ...prev, notes: e.target.value }))}
-              rows={3}
-            />
-          </div>
+
 
           {/* Info Alert */}
           <Alert>

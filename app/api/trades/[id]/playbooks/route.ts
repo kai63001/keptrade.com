@@ -7,7 +7,6 @@ interface PlaybookCompletionData {
   playbookId: string;
   completions: Record<string, boolean>;
   overallCompliance: boolean | null;
-  notes: string | null;
 }
 
 // PUT - Update trade playbooks
@@ -58,7 +57,7 @@ export async function PUT(
         playbookId: completion.playbookId,
         ruleCompletions: JSON.stringify(completion.completions),
         overallCompliance: completion.overallCompliance,
-        complianceNotes: completion.notes,
+        complianceNotes: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       }));
