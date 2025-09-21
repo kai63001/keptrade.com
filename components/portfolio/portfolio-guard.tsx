@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { usePortfolioStore } from '@/store/portfolio-store';
 
@@ -12,14 +12,17 @@ interface PortfolioGuardProps {
 export default function PortfolioGuard({ children }: PortfolioGuardProps) {
   const { isLoaded, user } = useUser();
   const pathname = usePathname();
+  const router = useRouter();
   const [isReady, setIsReady] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   
-  const fetchPortfolios = usePortfolioStore(state => state.fetchPortfolios);
+  const { fetchPortfolios, portfolios } = usePortfolioStore();
 
-  // Pages that should be accessible even without authentication
+  // Pages that should be accessible even without authentication or portfolios
   const publicPages = ['/sign-in', '/sign-up'];
+  const portfolioCreatePage = '/dashboard/portfolio/create';
   const isPublicPage = publicPages.some(page => pathname.includes(page));
+  const isPortfolioCreatePage = pathname.includes(portfolioCreatePage);
 
   useEffect(() => {
     let isMounted = true;
@@ -88,7 +91,7 @@ export default function PortfolioGuard({ children }: PortfolioGuardProps) {
     return () => {
       isMounted = false;
     };
-  }, [isLoaded, user, isPublicPage, fetchPortfolios]); // Added fetchPortfolios to dependencies
+  }, [isLoaded, user, isPublicPage, fetchPortfolios]); // Added new dependencies
 
   // Show loading while checking authentication and setting up user
   if (!isLoaded || isChecking) {
@@ -104,8 +107,26 @@ export default function PortfolioGuard({ children }: PortfolioGuardProps) {
     );
   }
 
-  // If user is ready or on public page, render children
+  // If user is ready, check portfolio requirements
   if (isReady) {
+    // If user is authenticated and not on public page, check portfolio requirements
+    if (user && !isPublicPage) {
+      // If user has no portfolios and not on create page, redirect
+       if (portfolios.length === 0 && !isPortfolioCreatePage) {
+         router.push(portfolioCreatePage);
+         return (
+           <div className="flex items-center justify-center min-h-screen">
+             <div className="flex flex-col items-center gap-4">
+               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+               <div className="text-muted-foreground">
+                 Redirecting to portfolio setup...
+               </div>
+             </div>
+           </div>
+         );
+       }
+    }
+    
     return <>{children}</>;
   }
 

@@ -50,39 +50,18 @@ export async function POST() {
         }
       }
 
-      // Check if user has any portfolios, if not create one
+      // Check if user has any portfolios
       const hasPortfolio = await db.query.portfolios.findFirst({
         where: eq(portfolios.userId, clerkUser.id),
         columns: { id: true }
       });
-
-      if (!hasPortfolio) {
-        // Create default portfolio for existing user
-        await db.insert(portfolios).values({
-          userId: clerkUser.id,
-          name: 'My Trading Portfolio',
-          description: 'Default portfolio created automatically',
-          accountType: 'DEMO',
-          balance: '10000.00',
-          currency: 'USD',
-          color: 'blue',
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-
-        console.log('Default portfolio created for existing user:', {
-          id: clerkUser.id,
-          email: existingUser.email,
-        });
-      }
 
       return Response.json({ 
         success: true,
         message: 'User synced',
         userId: clerkUser.id,
         isNew: false,
-        portfolioCreated: !hasPortfolio
+        hasPortfolio: !!hasPortfolio
       });
     }
 
@@ -118,20 +97,6 @@ export async function POST() {
       updatedAt: new Date(),
     });
 
-    // Create default portfolio
-    await db.insert(portfolios).values({
-      userId: clerkUser.id,
-      name: 'My Trading Portfolio',
-      description: 'Default portfolio created automatically',
-      accountType: 'DEMO',
-      balance: '10000.00',
-      currency: 'USD',
-      color: 'blue',
-      isActive: true,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-
     console.log('New user created on first access:', {
       id: clerkUser.id,
       email: primaryEmail.emailAddress,
@@ -141,7 +106,8 @@ export async function POST() {
       success: true,
       message: 'User created successfully',
       userId: clerkUser.id,
-      isNew: true 
+      isNew: true,
+      hasPortfolio: false
     });
 
   } catch (error) {
