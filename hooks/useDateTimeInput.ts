@@ -1,6 +1,12 @@
 import { useState, useCallback } from 'react';
-import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { useUserTimePreferencesOnly } from './useUserTimePreferences';
+
+// Ensure dayjs plugins are loaded
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export interface UseDateTimeInputResult {
   // The actual UTC date that should be saved to the database
@@ -34,13 +40,13 @@ export function useDateTimeInput(initialDate?: Date | string): UseDateTimeInputR
   const [utcDate, setUtcDate] = useState<Date>(initDate);
   
   // Convert UTC date to user's timezone for display
-  const displayDate = toZonedTime(utcDate, userPrefs.timezone);
+  const displayDate = dayjs(utcDate).tz(userPrefs.timezone).toDate();
   
   // Set date from user's timezone (e.g., from form inputs)
   const setFromUserTimezone = useCallback((date: Date | string) => {
     const inputDate = typeof date === 'string' ? new Date(date) : date;
     // Convert from user's timezone to UTC for storage
-    const utc = fromZonedTime(inputDate, userPrefs.timezone);
+    const utc = dayjs.tz(inputDate, userPrefs.timezone).utc().toDate();
     setUtcDate(utc);
   }, [userPrefs.timezone]);
   
@@ -51,25 +57,13 @@ export function useDateTimeInput(initialDate?: Date | string): UseDateTimeInputR
   }, []);
   
   // Format for datetime-local input (browser expects local time format)
-  const dateTimeLocalValue = formatInTimeZone(
-    utcDate, 
-    userPrefs.timezone, 
-    "yyyy-MM-dd'T'HH:mm"
-  );
+  const dateTimeLocalValue = dayjs(utcDate).tz(userPrefs.timezone).format('YYYY-MM-DDTHH:mm');
   
   // Format for date input
-  const dateValue = formatInTimeZone(
-    utcDate,
-    userPrefs.timezone,
-    'yyyy-MM-dd'
-  );
+  const dateValue = dayjs(utcDate).tz(userPrefs.timezone).format('YYYY-MM-DD');
   
   // Format for time input
-  const timeValue = formatInTimeZone(
-    utcDate,
-    userPrefs.timezone,
-    'HH:mm'
-  );
+  const timeValue = dayjs(utcDate).tz(userPrefs.timezone).format('HH:mm');
   
   // Handle datetime-local input changes
   const setDateTimeLocal = useCallback((value: string) => {
@@ -82,7 +76,7 @@ export function useDateTimeInput(initialDate?: Date | string): UseDateTimeInputR
   
   // Set date part only (preserve time)
   const setDate = useCallback((date: Date) => {
-    const currentDisplay = toZonedTime(utcDate, userPrefs.timezone);
+    const currentDisplay = dayjs(utcDate).tz(userPrefs.timezone).toDate();
     const newDateTime = new Date(date);
     newDateTime.setHours(currentDisplay.getHours());
     newDateTime.setMinutes(currentDisplay.getMinutes());
@@ -92,7 +86,7 @@ export function useDateTimeInput(initialDate?: Date | string): UseDateTimeInputR
   
   // Set time part only (preserve date)
   const setTime = useCallback((hours: number, minutes: number) => {
-    const currentDisplay = toZonedTime(utcDate, userPrefs.timezone);
+    const currentDisplay = dayjs(utcDate).tz(userPrefs.timezone).toDate();
     const newDateTime = new Date(currentDisplay);
     newDateTime.setHours(hours);
     newDateTime.setMinutes(minutes);
@@ -119,17 +113,17 @@ export function useConvertDateTime() {
   
   const toUserTimezone = useCallback((utcDate: Date | string) => {
     const date = typeof utcDate === 'string' ? new Date(utcDate) : utcDate;
-    return toZonedTime(date, userPrefs.timezone);
+    return dayjs(date).tz(userPrefs.timezone).toDate();
   }, [userPrefs.timezone]);
   
   const toUtc = useCallback((userDate: Date | string) => {
     const date = typeof userDate === 'string' ? new Date(userDate) : userDate;
-    return fromZonedTime(date, userPrefs.timezone);
+    return dayjs.tz(date, userPrefs.timezone).utc().toDate();
   }, [userPrefs.timezone]);
   
   const formatForDateTimeLocal = useCallback((utcDate: Date | string) => {
     const date = typeof utcDate === 'string' ? new Date(utcDate) : utcDate;
-    return formatInTimeZone(date, userPrefs.timezone, "yyyy-MM-dd'T'HH:mm");
+    return dayjs(date).tz(userPrefs.timezone).format('YYYY-MM-DDTHH:mm');
   }, [userPrefs.timezone]);
   
   return {

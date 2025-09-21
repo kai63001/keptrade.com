@@ -5,9 +5,11 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, BarChart3, Calendar } from 'lucide-react';
 import { RealEarningsCalendar } from '@/components/calendar/real-earnings-calendar';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 
 export function DashboardWidgets() {
   const t = useTranslations('dashboard');
+  const { formatters } = useUserTimePreferencesWithFormatters();
   const [selectedDate, setSelectedDate] = React.useState<Date>();
 
   return (
@@ -22,12 +24,7 @@ export function DashboardWidgets() {
             </div>
             {selectedDate && (
               <div className="text-sm text-muted-foreground font-medium">
-                {selectedDate.toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-                })}
+                {formatters.formatDateOnly(selectedDate)}
               </div>
             )}
           </CardTitle>

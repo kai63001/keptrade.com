@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useUser } from '@clerk/nextjs';
+import { useUserTimePreferences } from '@/hooks/useUserTimePreferences';
+import { formatDateOnly } from '@/lib/utils/timezone';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -254,6 +256,7 @@ const AnalyticsPage = () => {
   const locale = useLocale();
   const formatCurrency = useCallback((value: unknown) => formatCurrencyValue(value, locale), [locale]);
   const { user } = useUser();
+  const { preferences } = useUserTimePreferences();
   const activePortfolio = useActivePortfolio();
   const [timeframe, setTimeframe] = useState<string>('30d');
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
@@ -361,7 +364,7 @@ const AnalyticsPage = () => {
     const dailyChart = (performance.daily || []).map((d, index) => {
       const pnl = safeNumber(d.totalPnl);
       return {
-        date: d.date ? new Date(d.date).toLocaleDateString() : t('charts.daily.defaultLabel', { index: index + 1 }),
+        date: d.date ? formatDateOnly(new Date(d.date), preferences) : t('charts.daily.defaultLabel', { index: index + 1 }),
         totalPnl: pnl,
         totalTrades: safeNumber(d.totalTrades),
         wins: safeNumber(d.wins),
@@ -380,9 +383,10 @@ const AnalyticsPage = () => {
 
     // Process monthly data
     const monthlyChart = (performance.monthly || []).map((m, index) => ({
-      month: m.month ? new Date(m.month + '-01').toLocaleDateString('en-US', { 
+      month: m.month ? new Date(m.month + '-01').toLocaleDateString(undefined, { 
         year: 'numeric', 
-        month: 'short' 
+        month: 'short',
+        timeZone: preferences.timezone
       }) : t('charts.monthly.defaultLabel', { index: index + 1 }),
       totalTrades: safeNumber(m.totalTrades),
       totalPnl: safeNumber(m.totalPnl),

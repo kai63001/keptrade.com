@@ -3,6 +3,7 @@
 import { useState, useEffect, ChangeEvent } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { useTranslations } from 'next-intl';
+import { useUserTimePreferences } from '@/hooks/useUserTimePreferences';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -64,6 +65,7 @@ interface UserSettings {
 export default function SettingsPage() {
   const { user, isLoaded } = useUser();
   const t = useTranslations('dashboardSettings');
+  const { preferences, updatePreferences } = useUserTimePreferences();
   const [settings, setSettings] = useState<UserSettings>({
     timezone: 'UTC',
     dateFormat: 'MM/DD/YYYY',
@@ -214,6 +216,18 @@ export default function SettingsPage() {
         breakevenTo: sanitizedBreakevenTo,
       };
 
+      // Update time preferences using the hook (handles both API and localStorage)
+      const timePreferencesUpdated = await updatePreferences({
+        timezone: settings.timezone,
+        dateFormat: settings.dateFormat,
+        timeFormat: settings.timeFormat as '12h' | '24h',
+      });
+
+      if (!timePreferencesUpdated) {
+        throw new Error('Failed to update time preferences');
+      }
+
+      // Update other settings via API
       const response = await fetch('/api/user/settings', {
         method: 'PUT',
         headers: {
@@ -685,7 +699,12 @@ export default function SettingsPage() {
                 <div>
                   <Label>{t('account.created')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'Unknown'}
+                    {user?.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, {
+                      year: 'numeric',
+                      month: preferences.dateFormat.includes('MMM') ? 'short' : '2-digit',
+                      day: '2-digit',
+                      timeZone: preferences.timezone
+                    }) : 'Unknown'}
                   </p>
                 </div>
               </div>

@@ -1,5 +1,14 @@
-import { formatInTimeZone, toZonedTime, fromZonedTime } from 'date-fns-tz';
-import { isValid } from 'date-fns';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+
+// Initialize dayjs plugins
+dayjs.extend(utc);
+dayjs.extend(timezone);
+dayjs.extend(relativeTime);
+dayjs.extend(customParseFormat);
 
 export interface UserTimePreferences {
   timezone: string;
@@ -48,24 +57,24 @@ export const DATE_FORMAT_OPTIONS = [
 ];
 
 /**
- * Convert user-friendly date format to date-fns format pattern
+ * Convert user-friendly date format to dayjs format pattern
  */
 export function convertDateFormatToPattern(userFormat: string): string {
-  // Map user-friendly format names to date-fns patterns
+  // Map user-friendly format names to dayjs patterns
   const formatMap: Record<string, string> = {
-    'MM/DD/YYYY': 'MM/dd/yyyy',
-    'DD/MM/YYYY': 'dd/MM/yyyy', 
-    'YYYY-MM-DD': 'yyyy-MM-dd',
-    'DD MMM YYYY': 'dd MMM yyyy',
-    'MMM DD, YYYY': 'MMM dd, yyyy',
-    'Month DD, YYYY': 'MMMM dd, yyyy',
-    // Also handle the correct patterns if they're already in the right format
-    'MM/dd/yyyy': 'MM/dd/yyyy',
-    'dd/MM/yyyy': 'dd/MM/yyyy',
-    'yyyy-MM-dd': 'yyyy-MM-dd',
-    'dd MMM yyyy': 'dd MMM yyyy',
-    'MMM dd, yyyy': 'MMM dd, yyyy',
-    'MMMM dd, yyyy': 'MMMM dd, yyyy',
+    'MM/DD/YYYY': 'MM/DD/YYYY',
+    'DD/MM/YYYY': 'DD/MM/YYYY', 
+    'YYYY-MM-DD': 'YYYY-MM-DD',
+    'DD MMM YYYY': 'DD MMM YYYY',
+    'MMM DD, YYYY': 'MMM DD, YYYY',
+    'Month DD, YYYY': 'MMMM DD, YYYY',
+    // Also handle lowercase patterns
+    'MM/dd/yyyy': 'MM/DD/YYYY',
+    'dd/MM/yyyy': 'DD/MM/YYYY',
+    'yyyy-MM-dd': 'YYYY-MM-DD',
+    'dd MMM yyyy': 'DD MMM YYYY',
+    'MMM dd, yyyy': 'MMM DD, YYYY',
+    'MMMM dd, yyyy': 'MMMM DD, YYYY',
   };
   
   return formatMap[userFormat] || userFormat;
@@ -81,18 +90,18 @@ export const TIME_FORMAT_OPTIONS = [
  * Converts a date format pattern to include time based on user preferences
  */
 export function getDateTimeFormat(dateFormat: string, timeFormat: '12h' | '24h'): string {
-  const timePattern = timeFormat === '12h' ? 'h:mm a' : 'HH:mm';
-  const dateFnsPattern = convertDateFormatToPattern(dateFormat);
-  return `${dateFnsPattern} ${timePattern}`;
+  const timePattern = timeFormat === '12h' ? 'h:mm A' : 'HH:mm';
+  const dayjsPattern = convertDateFormatToPattern(dateFormat);
+  return `${dayjsPattern} ${timePattern}`;
 }
 
 /**
  * Converts a date format pattern to include time with seconds based on user preferences
  */
 export function getDateTimeFormatWithSeconds(dateFormat: string, timeFormat: '12h' | '24h'): string {
-  const timePattern = timeFormat === '12h' ? 'h:mm:ss a' : 'HH:mm:ss';
-  const dateFnsPattern = convertDateFormatToPattern(dateFormat);
-  return `${dateFnsPattern} ${timePattern}`;
+  const timePattern = timeFormat === '12h' ? 'h:mm:ss A' : 'HH:mm:ss';
+  const dayjsPattern = convertDateFormatToPattern(dateFormat);
+  return `${dayjsPattern} ${timePattern}`;
 }
 
 /**
@@ -105,15 +114,12 @@ export function formatUserDate(
   includeSeconds: boolean = false
 ): string {
   try {
-    // Convert to Date object if needed
-    const dateObj = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+    const dayjsDate = dayjs(date);
     
-    // Validate date
-    if (!isValid(dateObj)) {
-      return 'Invalid date';
+    if (!dayjsDate.isValid()) {
+      return 'Invalid Date';
     }
 
-    // Determine format pattern
     let formatPattern: string;
     if (includeTime) {
       formatPattern = includeSeconds 
@@ -123,11 +129,10 @@ export function formatUserDate(
       formatPattern = convertDateFormatToPattern(userPreferences.dateFormat);
     }
 
-    // Format in user's timezone
-    return formatInTimeZone(dateObj, userPreferences.timezone, formatPattern);
+    return dayjsDate.tz(userPreferences.timezone).format(formatPattern);
   } catch (error) {
-    console.error('Error formatting date:', error);
-    return 'Invalid date';
+    console.error('Error formatting user date:', error);
+    return 'Invalid Date';
   }
 }
 
@@ -139,21 +144,17 @@ export function formatTradeDate(
   userPreferences: UserTimePreferences
 ): string {
   try {
-    const dateObj = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+    const dayjsDate = dayjs(date);
     
-    if (!isValid(dateObj)) {
-      return 'Invalid date';
+    if (!dayjsDate.isValid()) {
+      return 'Invalid Date';
     }
 
-    // Use user's preferred date and time format
-    const timePattern = userPreferences.timeFormat === '12h' ? 'h:mm a' : 'HH:mm';
-    const dateFnsPattern = convertDateFormatToPattern(userPreferences.dateFormat);
-    const formatPattern = `${dateFnsPattern} ${timePattern}`;
-    
-    return formatInTimeZone(dateObj, userPreferences.timezone, formatPattern);
+    const formatPattern = getDateTimeFormat(userPreferences.dateFormat, userPreferences.timeFormat);
+    return dayjsDate.tz(userPreferences.timezone).format(formatPattern);
   } catch (error) {
     console.error('Error formatting trade date:', error);
-    return 'Invalid date';
+    return 'Invalid Date';
   }
 }
 
@@ -168,7 +169,7 @@ export function formatDetailDate(
 }
 
 /**
- * Formats only the date part (no time)
+ * Formats a date to show only the date part (no time)
  */
 export function formatDateOnly(
   date: Date | string | number,
@@ -185,14 +186,14 @@ export function formatTimeOnly(
   userPreferences: UserTimePreferences
 ): string {
   try {
-    const dateObj = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+    const dayjsDate = dayjs(date);
     
-    if (!isValid(dateObj)) {
+    if (!dayjsDate.isValid()) {
       return 'Invalid time';
     }
 
-    const timePattern = userPreferences.timeFormat === '12h' ? 'h:mm a' : 'HH:mm';
-    return formatInTimeZone(dateObj, userPreferences.timezone, timePattern);
+    const timePattern = userPreferences.timeFormat === '12h' ? 'h:mm A' : 'HH:mm';
+    return dayjsDate.tz(userPreferences.timezone).format(timePattern);
   } catch (error) {
     console.error('Error formatting time:', error);
     return 'Invalid time';
@@ -207,14 +208,13 @@ export function convertToUTC(
   userTimezone: string
 ): Date {
   try {
-    const dateObj = typeof date === 'string' ? new Date(date) : date;
+    const dayjsDate = dayjs(date);
     
-    if (!isValid(dateObj)) {
+    if (!dayjsDate.isValid()) {
       throw new Error('Invalid date');
     }
 
-    // If the date is already in UTC or doesn't need conversion
-    return fromZonedTime(dateObj, userTimezone);
+    return dayjs.tz(date, userTimezone).utc().toDate();
   } catch (error) {
     console.error('Error converting to UTC:', error);
     return new Date();
@@ -229,13 +229,13 @@ export function convertFromUTC(
   userTimezone: string
 ): Date {
   try {
-    const dateObj = typeof utcDate === 'string' ? new Date(utcDate) : utcDate;
+    const dayjsDate = dayjs(utcDate);
     
-    if (!isValid(dateObj)) {
+    if (!dayjsDate.isValid()) {
       throw new Error('Invalid date');
     }
 
-    return toZonedTime(dateObj, userTimezone);
+    return dayjsDate.utc().tz(userTimezone).toDate();
   } catch (error) {
     console.error('Error converting from UTC:', error);
     return new Date();
@@ -246,7 +246,7 @@ export function convertFromUTC(
  * Gets the current time in user's timezone
  */
 export function getCurrentTimeInUserTimezone(userTimezone: string): Date {
-  return convertFromUTC(new Date(), userTimezone);
+  return dayjs().tz(userTimezone).toDate();
 }
 
 /**
@@ -255,7 +255,7 @@ export function getCurrentTimeInUserTimezone(userTimezone: string): Date {
 export function isValidTimezone(timezone: string): boolean {
   try {
     // Try to format a date with the timezone
-    formatInTimeZone(new Date(), timezone, 'yyyy-MM-dd');
+    dayjs().tz(timezone).format('YYYY-MM-DD');
     return true;
   } catch {
     return false;
@@ -281,34 +281,16 @@ export function formatRelativeTime(
   userTimezone: string = 'UTC'
 ): string {
   try {
-    const dateObj = typeof date === 'string' || typeof date === 'number' ? new Date(date) : date;
+    const dayjsDate = dayjs(date);
     
-    if (!isValid(dateObj)) {
+    if (!dayjsDate.isValid()) {
       return 'Invalid date';
     }
 
-    const now = getCurrentTimeInUserTimezone(userTimezone);
-    const diffMs = now.getTime() - dateObj.getTime();
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    const diffHours = Math.floor(diffMinutes / 60);
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffMinutes < 1) {
-      return 'Just now';
-    } else if (diffMinutes < 60) {
-      return `${diffMinutes} minute${diffMinutes === 1 ? '' : 's'} ago`;
-    } else if (diffHours < 24) {
-      return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`;
-    } else if (diffDays < 30) {
-      return `${diffDays} day${diffDays === 1 ? '' : 's'} ago`;
-    } else {
-      // For older dates, show formatted date
-      return formatDateOnly(dateObj, {
-        timezone: userTimezone,
-        dateFormat: 'MMM dd, yyyy',
-        timeFormat: '12h',
-      });
-    }
+    const now = dayjs().tz(userTimezone);
+    const targetDate = dayjsDate.tz(userTimezone);
+    
+    return targetDate.from(now);
   } catch (error) {
     console.error('Error formatting relative time:', error);
     return 'Unknown';

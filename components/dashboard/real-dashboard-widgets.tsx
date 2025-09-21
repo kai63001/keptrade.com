@@ -205,12 +205,7 @@ export function RealDashboardWidgets() {
             </div>
             {selectedDate && (
               <div className="text-sm text-muted-foreground font-medium">
-                {selectedDate.toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-                })}
+                {formatters.formatDateOnly(selectedDate)}
               </div>
             )}
           </CardTitle>
