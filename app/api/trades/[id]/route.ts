@@ -1,9 +1,18 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, userPreferences } from '@/lib/db/schema';
+import { trades, userPreferences, files as filesTable } from '@/lib/db/schema';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
-import { eq } from 'drizzle-orm';
+import { eq, inArray, and } from 'drizzle-orm';
+import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-files';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
+
+interface TradeUpdatePayload {
+  symbol?: string;
+  stopLoss?: string | null;
+  notes?: string | null;
+  status?: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  removeFileIds?: unknown;
+}
 
 // GET - Get specific trade with all related data
 export async function GET(
@@ -28,6 +37,7 @@ export async function GET(
         manualCloses: true,
         psychology: true,
         journal: true,
+        files: true,
         tradePlaybooks: {
           with: {
             playbook: true,
@@ -126,13 +136,39 @@ export async function PUT(
       return Response.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const contentType = request.headers.get('content-type') ?? '';
+    let payload: unknown;
+    let screenshotFiles: File[] = [];
+
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const rawPayload = formData.get('payload');
+
+      if (typeof rawPayload !== 'string') {
+        return Response.json({ error: 'Missing or invalid payload' }, { status: 400 });
+      }
+
+      try {
+        payload = JSON.parse(rawPayload);
+      } catch (error) {
+        console.error('Invalid trade update payload:', error);
+        return Response.json({ error: 'Invalid payload JSON' }, { status: 400 });
+      }
+
+      screenshotFiles = formData
+        .getAll('screenshots')
+        .filter((value): value is File => value instanceof File && value.size > 0);
+    } else {
+      payload = await request.json();
+    }
+
     const {
       symbol,
       stopLoss,
       notes,
-      status
-    } = body;
+      status,
+      removeFileIds = [],
+    } = (payload ?? {}) as TradeUpdatePayload;
 
     // Get trade with portfolio ownership verification
     const existingTrade = await db.query.trades.findFirst({
@@ -183,16 +219,68 @@ export async function PUT(
     }
 
     // Update trade
-    const [updatedTrade] = await db
+    await db
       .update(trades)
       .set(updateData)
-      .where(eq(trades.id, id))
-      .returning();
+      .where(eq(trades.id, id));
+
+    const filesToRemove = Array.isArray(removeFileIds)
+      ? removeFileIds.filter((value: unknown): value is string => typeof value === 'string')
+      : [];
+
+    if (filesToRemove.length > 0) {
+      const removable = await db.query.files.findMany({
+        where: and(
+          eq(filesTable.tradeId, existingTrade.id),
+          inArray(filesTable.id, filesToRemove),
+        ),
+        columns: {
+          id: true,
+        },
+      });
+
+      const removableIds = removable.map((file) => file.id);
+      if (removableIds.length > 0) {
+        await deleteTradeFiles(removableIds);
+      }
+    }
+
+    if (screenshotFiles.length > 0) {
+      try {
+        await uploadTradeScreenshots({
+          userId: clerkUser.id,
+          tradeId: existingTrade.id,
+          files: screenshotFiles,
+        });
+      } catch (error) {
+        console.error('Failed to upload trade screenshots during update:', error);
+        return Response.json({
+          error: error instanceof Error ? error.message : 'Failed to upload trade screenshots',
+        }, { status: 500 });
+      }
+    }
+
+    const refreshedTrade = await db.query.trades.findFirst({
+      where: eq(trades.id, existingTrade.id),
+      with: {
+        entries: true,
+        takeProfitLevels: true,
+        manualCloses: true,
+        files: true,
+        tradePlaybooks: {
+          with: {
+            playbook: true,
+          },
+        },
+        psychology: true,
+        journal: true,
+      },
+    });
 
     return Response.json({
       success: true,
       message: 'Trade updated successfully',
-      trade: updatedTrade
+      trade: refreshedTrade,
     });
 
   } catch (error) {
@@ -234,6 +322,17 @@ export async function DELETE(
     }
 
     const realizedPnl = Number.parseFloat(existingTrade.realizedPnl || '0');
+
+    const tradeFiles = await db.query.files.findMany({
+      where: eq(filesTable.tradeId, id),
+      columns: {
+        id: true,
+      },
+    });
+
+    if (tradeFiles.length > 0) {
+      await deleteTradeFiles(tradeFiles.map((file) => file.id));
+    }
 
     // Delete the trade (cascade will handle related records)
     await db.delete(trades).where(eq(trades.id, id));

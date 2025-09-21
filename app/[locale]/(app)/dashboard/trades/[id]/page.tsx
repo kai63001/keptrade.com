@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, ChangeEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -24,7 +24,9 @@ import {
   Activity,
   Plus,
   CheckCircle,
-  Circle
+  Circle,
+  Image as ImageIcon,
+  Upload,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,6 +148,14 @@ interface TradeDetail {
     marketCondition: string | null;
   };
   tradePlaybooks?: TradePlaybook[];
+  files?: Array<{
+    id: string;
+    fileUrl: string;
+    originalName: string;
+    mimeType: string;
+    fileSize: number;
+    createdAt?: string;
+  }>;
 }
 
 // Component to display rule completions in a readable format
@@ -268,6 +278,24 @@ export default function TradeDetailPage() {
     stopLoss: '',
     notes: ''
   });
+  const [newAttachments, setNewAttachments] = useState<File[]>([]);
+  const [newAttachmentPreviews, setNewAttachmentPreviews] = useState<string[]>([]);
+  const [attachmentsToRemove, setAttachmentsToRemove] = useState<string[]>([]);
+
+  const formatFileSize = (bytes?: number | null) => {
+    if (!bytes || Number.isNaN(bytes)) return '0 KB';
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let size = bytes;
+    let unitIndex = 0;
+    while (size >= 1024 && unitIndex < units.length - 1) {
+      size /= 1024;
+      unitIndex += 1;
+    }
+    const precision = unitIndex === 0 ? 0 : size < 10 ? 1 : 0;
+    return `${size.toFixed(precision)} ${units[unitIndex]}`;
+  };
+
+  const existingAttachments = trade?.files ?? [];
 
   const fetchPlaybooks = useCallback(async () => {
     try {
@@ -280,6 +308,20 @@ export default function TradeDetailPage() {
       console.error('Error fetching playbooks:', error);
     }
   }, []);
+
+  useEffect(() => {
+    if (newAttachments.length === 0) {
+      setNewAttachmentPreviews([]);
+      return;
+    }
+
+    const urls = newAttachments.map((file) => URL.createObjectURL(file));
+    setNewAttachmentPreviews(urls);
+
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [newAttachments]);
 
   const fetchTradeDetail = useCallback(async () => {
     try {
@@ -305,6 +347,9 @@ export default function TradeDetailPage() {
         stopLoss: result.trade.stopLoss || '',
         notes: result.trade.notes || ''
       });
+      setNewAttachments([]);
+      setNewAttachmentPreviews([]);
+      setAttachmentsToRemove([]);
 
       // Update playbook data
       if (result.trade.tradePlaybooks) {
@@ -355,6 +400,13 @@ export default function TradeDetailPage() {
           notes: trade.notes || ''
         });
       }
+      setNewAttachments([]);
+      setNewAttachmentPreviews([]);
+      setAttachmentsToRemove([]);
+    } else {
+      setNewAttachments([]);
+      setNewAttachmentPreviews([]);
+      setAttachmentsToRemove([]);
     }
     setIsEditing(!isEditing);
   };
@@ -363,15 +415,23 @@ export default function TradeDetailPage() {
     if (!trade) return;
 
     try {
+      const uniqueRemovals = Array.from(new Set(attachmentsToRemove));
+      const payload = {
+        stopLoss: editForm.stopLoss || null,
+        notes: editForm.notes || null,
+        removeFileIds: uniqueRemovals,
+      };
+
+      const formData = new FormData();
+      formData.append('payload', JSON.stringify(payload));
+
+      newAttachments.forEach((file) => {
+        formData.append('screenshots', file);
+      });
+
       const response = await fetch(`/api/trades/${tradeId}`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          stopLoss: editForm.stopLoss || null,
-          notes: editForm.notes || null
-        }),
+        body: formData,
       });
 
       if (!response.ok) {
@@ -384,6 +444,9 @@ export default function TradeDetailPage() {
         toast.success('Trade updated successfully!');
         fetchTradeDetail(); // Refresh trade data
         setIsEditing(false);
+        setNewAttachments([]);
+        setNewAttachmentPreviews([]);
+        setAttachmentsToRemove([]);
       } else {
         throw new Error(result.error || 'Failed to update trade');
       }
@@ -391,6 +454,25 @@ export default function TradeDetailPage() {
       console.error('Error updating trade:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to update trade');
     }
+  };
+
+  const handleAttachmentUpload = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    setNewAttachments((prev) => [...prev, ...files]);
+    event.target.value = '';
+  };
+
+  const handleRemoveNewAttachment = (index: number) => {
+    setNewAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleToggleExistingAttachment = (fileId: string) => {
+    setAttachmentsToRemove((prev) =>
+      prev.includes(fileId)
+        ? prev.filter((id) => id !== fileId)
+        : [...prev, fileId]
+    );
   };
 
   const handlePlaybookEditToggle = () => {
@@ -858,6 +940,115 @@ export default function TradeDetailPage() {
                     <p className="text-sm text-muted-foreground mt-1">No notes added</p>
                   )}
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Attachments */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4" />
+                  Trade Attachments
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {existingAttachments.length === 0 && newAttachments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No attachments yet. Add screenshots or supporting images to enrich this trade.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {existingAttachments.map((file) => {
+                      const markedForRemoval = attachmentsToRemove.includes(file.id);
+                      return (
+                        <div
+                          key={file.id}
+                          className={`relative overflow-hidden rounded-lg border bg-neutral-50 dark:bg-neutral-900/40 transition-all ${markedForRemoval ? 'border-red-400/80 ring-2 ring-red-400/50 opacity-60' : 'border-neutral-200 dark:border-neutral-700'}`}
+                        >
+                          <a href={file.fileUrl} target="_blank" rel="noreferrer" className="block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={file.fileUrl}
+                              alt={file.originalName || 'Trade attachment'}
+                              className="h-32 w-full object-cover"
+                              loading="lazy"
+                            />
+                          </a>
+                          <div className="p-2 space-y-1 text-xs">
+                            <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
+                            <p className="text-neutral-500 dark:text-neutral-400">
+                              {formatFileSize(Number(file.fileSize ?? 0))}
+                            </p>
+                          </div>
+                          {isEditing && (
+                            <button
+                              type="button"
+                              onClick={() => handleToggleExistingAttachment(file.id)}
+                              className="absolute top-2 right-2 rounded-full bg-neutral-900/80 text-white text-[11px] px-2 py-1 font-medium shadow hover:bg-neutral-900"
+                            >
+                              {markedForRemoval ? 'Undo' : 'Remove'}
+                            </button>
+                          )}
+                          {markedForRemoval && (
+                            <div className="absolute inset-0 flex items-center justify-center text-[11px] font-semibold uppercase text-red-900 dark:text-red-100">
+                              Will remove
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {newAttachmentPreviews.map((preview, index) => {
+                      const file = newAttachments[index];
+                      return (
+                        <div
+                          key={`new-attachment-${index}`}
+                          className="relative overflow-hidden rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-100/80 dark:bg-neutral-900/40"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={preview}
+                            alt={file?.name || 'New attachment'}
+                            className="h-32 w-full object-cover"
+                          />
+                          <div className="p-2 space-y-1 text-xs">
+                            <p className="font-medium truncate">{file?.name || 'New attachment'}</p>
+                            <p className="text-neutral-500 dark:text-neutral-400">Pending upload</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveNewAttachment(index)}
+                            className="absolute top-2 right-2 rounded-full bg-red-500 text-white text-[11px] px-2 py-1 font-medium shadow hover:bg-red-600"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {isEditing && (
+                  <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 text-center">
+                    <label htmlFor="trade-attachment-upload" className="flex flex-col items-center gap-2 cursor-pointer">
+                      <Upload className="h-6 w-6 text-neutral-400" />
+                      <span className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+                        Add trade screenshots
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        PNG or JPG up to 10MB each
+                      </span>
+                      <input
+                        id="trade-attachment-upload"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="sr-only"
+                        onChange={handleAttachmentUpload}
+                      />
+                    </label>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>

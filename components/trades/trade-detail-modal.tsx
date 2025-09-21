@@ -13,7 +13,8 @@ import {
   Shield,
   FileText,
   Tag,
-  BarChart3
+  BarChart3,
+  Image as ImageIcon
 } from 'lucide-react';
 import {
   Dialog,
@@ -89,6 +90,14 @@ interface TradeDetail {
     ruleCompletionData?: string | null;
   };
   playbook?: Playbook;
+  files?: Array<{
+    id: string;
+    fileUrl: string;
+    originalName: string;
+    mimeType: string;
+    fileSize: number;
+    createdAt?: string;
+  }>;
 }
 
 interface TradeDetailModalProps {
@@ -345,24 +354,62 @@ export function TradeDetailModal({ tradeId, open, onOpenChange }: TradeDetailMod
                 </div>
               )}
               
-              {trade.tags && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground mb-2">Tags</p>
-                  <div className="flex flex-wrap gap-1">
-                    {formatTags(trade.tags).map((tag, index) => (
-                      <Badge key={index} variant="outline" className="text-xs">
-                        <Tag className="w-3 h-3 mr-1" />
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+          {trade.tags && (
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-2">Tags</p>
+              <div className="flex flex-wrap gap-1">
+                {formatTags(trade.tags).map((tag, index) => (
+                  <Badge key={index} variant="outline" className="text-xs">
+                    <Tag className="w-3 h-3 mr-1" />
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-        {/* Take Profit Levels */}
+      {trade.files && trade.files.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4" />
+              Attachments
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-3">
+              {trade.files.map((file) => (
+                <a
+                  key={file.id}
+                  href={file.fileUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group relative overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={file.fileUrl}
+                    alt={file.originalName || 'Trade attachment'}
+                    className="h-28 w-full object-cover transition-transform group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="p-2 text-xs bg-neutral-50 dark:bg-neutral-900/50">
+                    <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
+                    <p className="text-neutral-500 dark:text-neutral-400">
+                      {Math.max(1, Math.round(Number(file.fileSize ?? 0) / 1024))} KB
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+
+    {/* Take Profit Levels */}
         {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
           <Card>
             <CardHeader>

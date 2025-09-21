@@ -416,12 +416,18 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         }
       };
 
+      const formData = new FormData();
+      formData.append('payload', JSON.stringify(tradeData));
+
+      if (uploadedImages.length > 0) {
+        uploadedImages.forEach((file) => {
+          formData.append('screenshots', file);
+        });
+      }
+
       const response = await fetch('/api/trades', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(tradeData),
+        body: formData,
       });
 
       const result = await response.json();

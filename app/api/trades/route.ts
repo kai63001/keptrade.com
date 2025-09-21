@@ -5,6 +5,7 @@ import { eq, and, desc } from 'drizzle-orm';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
+import { uploadTradeScreenshots } from '@/lib/storage/trade-files';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -35,6 +36,31 @@ interface RuleCompletionData {
   completions?: Record<string, boolean | string | number>;
   overallCompliance?: boolean;
   notes?: string;
+}
+
+interface PsychologyPayload {
+  emotionBefore?: string | null;
+  emotionAfter?: string | null;
+  confidenceLevel?: string | number | null;
+  wasPlanned?: boolean;
+  followedRules?: boolean;
+  marketCondition?: string | null;
+}
+
+interface TradeCreationPayload {
+  portfolioId: string;
+  symbol: string;
+  type: 'BUY' | 'SELL';
+  quantity: string;
+  entryPrice: string;
+  stopLoss?: string | StopLossRequest | null;
+  takeProfits?: TakeProfitRequest[];
+  manualCloses?: ManualCloseRequest[];
+  executionTime?: string;
+  notes?: string | null;
+  psychology?: PsychologyPayload;
+  selectedPlaybookIds?: string[];
+  ruleCompletionData?: RuleCompletionData[];
 }
 
 // GET - List all trades for user's active portfolio
@@ -108,6 +134,7 @@ export async function GET(request: Request) {
         manualCloses: true,
         psychology: true,
         journal: true,
+        files: true,
         tradePlaybooks: {
           with: {
             playbook: true,
@@ -245,7 +272,32 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const contentType = request.headers.get('content-type') ?? '';
+    let payload: unknown;
+    let screenshotFiles: File[] = [];
+
+    if (contentType.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const rawPayload = formData.get('payload');
+
+      if (typeof rawPayload !== 'string') {
+        return Response.json({ error: 'Missing or invalid payload' }, { status: 400 });
+      }
+
+      try {
+        payload = JSON.parse(rawPayload);
+      } catch (error) {
+        console.error('Invalid trade payload JSON:', error);
+        return Response.json({ error: 'Invalid payload JSON' }, { status: 400 });
+      }
+
+      screenshotFiles = formData
+        .getAll('screenshots')
+        .filter((value): value is File => value instanceof File && value.size > 0);
+    } else {
+      payload = await request.json();
+    }
+
     const {
       portfolioId,
       symbol,
@@ -260,7 +312,7 @@ export async function POST(request: Request) {
       psychology,
       selectedPlaybookIds = [],
       ruleCompletionData = []
-    } = body;
+    } = (payload ?? {}) as Partial<TradeCreationPayload>;
 
     // Validate required fields
     if (!portfolioId || !symbol || !type || !quantity || !entryPrice) {
@@ -638,6 +690,23 @@ export async function POST(request: Request) {
       await db.insert(tradePlaybooks).values(tradePlaybookData);
     }
 
+    if (screenshotFiles.length > 0) {
+      try {
+        await uploadTradeScreenshots({
+          userId: clerkUser.id,
+          tradeId: newTrade.id,
+          files: screenshotFiles,
+        });
+      } catch (error) {
+        console.error('Failed to upload trade screenshots:', error);
+        await db.delete(trades).where(eq(trades.id, newTrade.id));
+
+        return Response.json({
+          error: error instanceof Error ? error.message : 'Failed to upload trade screenshots',
+        }, { status: 500 });
+      }
+    }
+
     // Return the created trade with all related data
     const createdTrade = await db.query.trades.findFirst({
       where: eq(trades.id, newTrade.id),
@@ -645,6 +714,7 @@ export async function POST(request: Request) {
         entries: true,
         takeProfitLevels: true,
         manualCloses: true,
+        files: true,
         tradePlaybooks: {
           with: {
             playbook: true,
