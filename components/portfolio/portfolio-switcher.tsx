@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { 
-  useActivePortfolio, 
-  usePortfolios, 
+import {
+  useActivePortfolio,
+  usePortfolios,
   usePortfolioLoading,
   useSwitchPortfolio,
   useRefreshPortfolios
@@ -21,6 +21,7 @@ import { Portfolio } from '@/lib/db/schema';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { getPortfolioColorHex } from '@/lib/portfolio-colors';
+import { formatCurrency } from '@/lib/currency-format';
 
 export function PortfolioSwitcher() {
   const activePortfolio = useActivePortfolio();
@@ -49,7 +50,7 @@ export function PortfolioSwitcher() {
   };
 
   const formatBalance = (amount: string) => {
-    return `$${parseFloat(amount).toLocaleString()}`;
+    return formatCurrency(amount);
   };
 
   // Loading

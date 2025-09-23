@@ -20,20 +20,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { formatCurrency } from '@/lib/currency-format';
 
 function formatBalance(amount: string, currency: string) {
-  const numeric = Number.parseFloat(amount);
-  if (!Number.isFinite(numeric)) {
-    return amount;
-  }
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency,
-    }).format(numeric);
-  } catch {
-    return numeric.toFixed(2);
-  }
+  return formatCurrency(amount, currency);
 }
 
 export default function PortfolioPage() {

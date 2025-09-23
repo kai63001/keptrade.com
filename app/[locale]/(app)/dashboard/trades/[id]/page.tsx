@@ -27,11 +27,9 @@ import {
   CheckCircle,
   Circle,
   Image as ImageIcon,
-  
+
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -48,6 +46,7 @@ import { CloseTradeModal } from '@/components/trades/close-trade-modal';
 import { SlCloseModal } from '@/components/trades/sl-close-modal';
 import { TpCloseModal } from '@/components/trades/tp-close-modal';
 import { PlaybookRuleChecklist } from '@/components/trades/playbook-rule-checklist';
+import { formatCurrency } from '@/lib/currency-format';
 
 import { EditTradeModal } from '@/components/trades/edit-trade-modal';
 import {
@@ -559,21 +558,21 @@ export default function TradeDetailPage() {
     return (
       <div className="text-right">
         <div className={`text-lg font-semibold ${netPnL > 0 ? 'text-green-600' : netPnL < 0 ? 'text-red-600' : 'text-muted-foreground'}`}>
-          {netPnL > 0 ? '+' : ''}${netPnL.toFixed(2)}
+          {netPnL > 0 ? '+' : ''}{formatCurrency(netPnL.toString())}
         </div>
         {realized !== 0 && (
           <div className="text-sm text-muted-foreground">
-            Realized: ${realized.toFixed(2)}
+            Realized: {formatCurrency(realized.toString())}
           </div>
         )}
         {unrealized !== 0 && (
           <div className="text-sm text-muted-foreground">
-            Unrealized: ${unrealized.toFixed(2)}
+            Unrealized: {formatCurrency(unrealized.toString())}
           </div>
         )}
         {totalFees > 0 && (
           <div className="text-sm text-muted-foreground">
-            Fees: -${totalFees.toFixed(2)}
+            Fees: -{formatCurrency(totalFees.toString())}
           </div>
         )}
       </div>
@@ -756,11 +755,11 @@ export default function TradeDetailPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Entry Price</p>
-                <p>{trade.averageEntryPrice ? `$${parseFloat(trade.averageEntryPrice).toFixed(2)}` : 'N/A'}</p>
+                <p>{trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Exit Price</p>
-                <p>{trade.averageExitPrice ? `$${parseFloat(trade.averageExitPrice).toFixed(2)}` : 'N/A'}</p>
+                <p>{trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}</p>
               </div>
             </div>
 
@@ -769,7 +768,7 @@ export default function TradeDetailPage() {
               {trade.stopLoss ? (
                 <Badge variant="destructive" className="flex items-center gap-1 w-fit">
                   <Shield className="w-3 h-3" />
-                  ${parseFloat(trade.stopLoss).toFixed(2)}
+                  {formatCurrency(trade.stopLoss)}
                 </Badge>
               ) : (
                 <span className="text-muted-foreground text-sm">Not set</span>
@@ -874,7 +873,7 @@ export default function TradeDetailPage() {
                       <div className="flex items-center gap-3">
                         <Badge variant="outline">TP {tp.level}</Badge>
                         <div>
-                          <p className="font-medium">${parseFloat(tp.price).toFixed(2)}</p>
+                          <p className="font-medium">{formatCurrency(tp.price)}</p>
                           <p className="text-sm text-muted-foreground">
                             Quantity: {parseFloat(tp.quantity).toString()}
                           </p>
@@ -883,7 +882,7 @@ export default function TradeDetailPage() {
                       <div className="text-right">
                         {tp.isHit ? (
                           <Badge variant="default" className="bg-green-600">
-                            Hit at ${parseFloat(tp.actualPrice || tp.price).toFixed(2)}
+                            Hit at {formatCurrency(tp.actualPrice || tp.price)}
                           </Badge>
                         ) : (
                           <Badge variant="secondary">Pending</Badge>
@@ -917,7 +916,7 @@ export default function TradeDetailPage() {
                       <div className="flex items-center gap-3">
                         <Badge variant="outline" className="border-blue-600 text-blue-600">MC {index + 1}</Badge>
                         <div>
-                          <p className="font-medium">${parseFloat(mc.price).toFixed(2)}</p>
+                          <p className="font-medium">{formatCurrency(mc.price)}</p>
                           <p className="text-sm text-muted-foreground">
                             Quantity: {parseFloat(mc.quantity).toString()}
                           </p>
@@ -937,7 +936,7 @@ export default function TradeDetailPage() {
                           <p className={`text-xs font-medium mt-1 ${
                             parseFloat(mc.pnl) > 0 ? 'text-green-600' : 'text-red-600'
                           }`}>
-                            P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}${parseFloat(mc.pnl).toFixed(2)}
+                            P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}{formatCurrency(mc.pnl)}
                           </p>
                         )}
                       </div>
@@ -969,7 +968,7 @@ export default function TradeDetailPage() {
                         </Badge>
                         <div>
                           <p className="font-medium">
-                            {parseFloat(entry.quantity).toString()} @ ${parseFloat(entry.price).toFixed(2)}
+                            {parseFloat(entry.quantity).toString()} @ {formatCurrency(entry.price)}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {formatters.formatDetailDate(entry.executionTime)}
@@ -982,12 +981,12 @@ export default function TradeDetailPage() {
                       <div className="text-right">
                         {entry.pnl && parseFloat(entry.pnl) !== 0 && (
                           <p className={`font-medium ${parseFloat(entry.pnl) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {parseFloat(entry.pnl) > 0 ? '+' : ''}${parseFloat(entry.pnl).toFixed(2)}
+                            {parseFloat(entry.pnl) > 0 ? '+' : ''}{formatCurrency(entry.pnl)}
                           </p>
                         )}
                         {entry.fees && parseFloat(entry.fees) > 0 && (
                           <p className="text-sm text-muted-foreground">
-                            Fees: ${parseFloat(entry.fees).toFixed(2)}
+                            Fees: {formatCurrency(entry.fees)}
                           </p>
                         )}
                       </div>

@@ -5,11 +5,11 @@ import { useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import {
-  Filter, 
-  Search, 
-  ChevronLeft, 
-  ChevronRight, 
-  Eye, 
+  Filter,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
   X,
   TrendingUp,
   TrendingDown,
@@ -37,6 +37,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { CloseTradeModal } from './close-trade-modal';
+import { formatCurrency } from '@/lib/currency-format';
 
 interface Trade {
   id: string;
@@ -210,12 +211,12 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
     const netPnL = typeof trade.netPnl === 'number'
       ? trade.netPnl
       : (parseFloat(trade.realizedPnl || trade.unrealizedPnl || '0') - parseFloat(trade.totalFees || '0'));
-    
-    if (netPnL === 0) return <span className="text-muted-foreground">$0.00</span>;
-    
+
+    if (netPnL === 0) return <span className="text-muted-foreground">{formatCurrency('0')}</span>;
+
     return (
       <span className={netPnL > 0 ? 'text-green-600 font-medium' : 'text-red-600 font-medium'}>
-        {netPnL > 0 ? '+' : ''}${netPnL.toFixed(2)}
+        {netPnL > 0 ? '+' : ''}{formatCurrency(netPnL.toString())}
       </span>
     );
   };
@@ -389,7 +390,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                         {trade.initialQuantity && !isNaN(parseFloat(trade.initialQuantity)) ? parseFloat(trade.initialQuantity).toString() : 'N/A'}
                       </TableCell>
                       <TableCell>
-                        {trade.averageEntryPrice && !isNaN(parseFloat(trade.averageEntryPrice)) ? `$${parseFloat(trade.averageEntryPrice).toFixed(2)}` : 'N/A'}
+                        {trade.averageEntryPrice && !isNaN(parseFloat(trade.averageEntryPrice)) ? formatCurrency(trade.averageEntryPrice) : 'N/A'}
                       </TableCell>
                       <TableCell>{getStatusBadge(trade)}</TableCell>
                       <TableCell>{getPnLDisplay(trade)}</TableCell>

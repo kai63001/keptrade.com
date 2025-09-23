@@ -20,6 +20,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { formatCurrency } from '@/lib/currency-format';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -522,7 +523,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   {t('portfolio.addingTradeTo')}: {activePortfolio.name}
                 </p>
                 <p className="text-xs text-blue-600 dark:text-blue-300">
-                  ${parseFloat(activePortfolio.balance).toLocaleString()} • {activePortfolio.accountType}
+                  {formatCurrency(activePortfolio.balance, activePortfolio.currency)} • {activePortfolio.accountType}
                 </p>
               </div>
               <div className="text-blue-600 dark:text-blue-400">
