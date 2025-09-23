@@ -546,6 +546,7 @@
         "price": "Close Price",
         "amount": "Close Amount",
         "dateTime": "Close Date & Time",
+        "dateTimeDescription": "Enter the date and time when you manually closed this position",
         "reason": "Close Reason",
         "reasonPlaceholder": "Why did you close this position?"
       },

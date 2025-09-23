@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { portfolios, portfolioTransactions } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
+import { canUserPerformAction } from '@/lib/utils/plan-validation';
 
 // GET - List all user portfolios
 export async function GET() {
@@ -53,6 +54,15 @@ export async function POST(request: Request) {
 
     if (!currency || !currency.trim()) {
       return Response.json({ error: 'Currency is required' }, { status: 400 });
+    }
+
+    // Check if user can create more portfolios based on their plan
+    const portfolioValidation = await canUserPerformAction('create_portfolio');
+    if (!portfolioValidation.canPerform) {
+      return Response.json({
+        error: portfolioValidation.reason || 'Portfolio limit exceeded',
+        upgradeRequired: portfolioValidation.upgradeRequired,
+      }, { status: 403 });
     }
 
     const parsedColor = typeof color === 'string' && color.trim().length > 0 ? color.trim() : 'blue';

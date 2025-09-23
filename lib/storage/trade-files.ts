@@ -43,7 +43,7 @@ export async function uploadTradeScreenshots({
   let currentUsage = Number(user.storageUsed ?? 0);
 
   if (planLimit === 0) {
-    throw new Error('Your current plan does not support file uploads.');
+    throw new Error('Your current plan does not support file uploads. Upgrade to STARTER (500MB) or PRO (2GB) to upload trade screenshots and documents.');
   }
 
   const uploadedRecords: DbStoredFile[] = [];
@@ -57,7 +57,11 @@ export async function uploadTradeScreenshots({
       const optimized = await optimizeScreenshotImage(buffer);
 
       if (planLimit > 0 && currentUsage + optimized.optimizedSize > planLimit) {
-        throw new Error('Uploading these files would exceed your storage limit.');
+        const availableSpace = planLimit - currentUsage;
+        const upgradeSuggestion = user.plan === 'STARTER'
+          ? 'Upgrade to PRO for 2GB storage (4x more than STARTER)'
+          : 'Upgrade to STARTER (500MB) or PRO (2GB) for more storage';
+        throw new Error(`You need ${optimized.optimizedSize} bytes but only have ${availableSpace} bytes available. ${upgradeSuggestion}`);
       }
 
       const key = `users/${userId}/trades/${tradeId}/${Date.now()}-${index}-${randomUUID()}.${optimized.extension}`;

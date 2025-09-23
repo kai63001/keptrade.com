@@ -1,6 +1,6 @@
 import { planLimits } from '@/lib/db';
 
-export type PlanType = 'FREE' | 'PRO' | 'PREMIUM';
+export type PlanType = 'FREE' | 'STARTER' | 'PRO';
 
 // Check if user can perform action based on plan
 export const planHelpers = {
@@ -11,17 +11,43 @@ export const planHelpers = {
 
   // Check if user can access real-time data
   canAccessRealtimeData(plan: PlanType): boolean {
-    return plan === 'PRO' || plan === 'PREMIUM';
+    return plan === 'STARTER' || plan === 'PRO';
   },
 
   // Check if user can access chart data
   canAccessChartData(plan: PlanType): boolean {
-    return plan === 'PRO' || plan === 'PREMIUM';
+    return plan === 'STARTER' || plan === 'PRO';
   },
 
   // Check if user can access real-time chart data
   canAccessRealtimeChartData(plan: PlanType): boolean {
-    return plan === 'PREMIUM';
+    return plan === 'PRO';
+  },
+
+  // Check if user can use psychology tracking
+  canUsePsychologyTracking(plan: PlanType): boolean {
+    return plan === 'STARTER' || plan === 'PRO';
+  },
+
+  // Check if user can use multi-entry/exit
+  canUseMultiEntry(plan: PlanType): boolean {
+    return plan === 'STARTER' || plan === 'PRO';
+  },
+
+  // Check if user can use manual close
+  canUseManualClose(plan: PlanType): boolean {
+    return plan === 'STARTER' || plan === 'PRO';
+  },
+
+  // Check if user can create more playbooks
+  canCreatePlaybook(plan: PlanType, currentCount: number): boolean {
+    const limit = planLimits[plan].maxPlaybooks;
+    return limit === -1 || currentCount < limit;
+  },
+
+  // Get max playbooks for plan
+  getMaxPlaybooks(plan: PlanType): number {
+    return planLimits[plan].maxPlaybooks;
   },
 
   // Check if user can create more portfolios
@@ -94,11 +120,14 @@ export const planHelpers = {
 
 // Plan upgrade suggestions
 export const upgradeReasons = {
-  morePortfolios: 'Upgrade to PRO to create up to 10 portfolios or PREMIUM for unlimited portfolios',
-  moreTrades: 'Upgrade to PRO or PREMIUM for unlimited trades per month',
-  imageUploads: 'Upgrade to PRO (500MB) or PREMIUM (2GB) to upload trade screenshots and documents',
-  realtimeData: 'Upgrade to PRO or PREMIUM for real-time market data',
-  chartData: 'Upgrade to PRO or PREMIUM for advanced chart analysis',
-  realtimeCharts: 'Upgrade to PREMIUM for real-time chart data and advanced analytics',
-  moreStorage: 'Upgrade to PREMIUM for 2GB storage (4x more than PRO)',
+  morePortfolios: 'Upgrade to STARTER for 3 portfolios or PRO for unlimited portfolios',
+  moreTrades: 'Upgrade to STARTER or PRO for unlimited trades per month',
+  imageUploads: 'Upgrade to STARTER (500MB) or PRO (2GB) to upload trade screenshots and documents',
+  realtimeData: 'Upgrade to STARTER or PRO for real-time market data',
+  chartData: 'Upgrade to STARTER or PRO for advanced chart analysis',
+  realtimeCharts: 'Upgrade to PRO for real-time chart data and advanced analytics',
+  moreStorage: 'Upgrade to PRO for 2GB storage (4x more than STARTER)',
+  morePlaybooks: 'Upgrade to STARTER for 5 playbooks or PRO for unlimited playbooks',
+  psychologyTracking: 'Upgrade to STARTER or PRO for psychology tracking features',
+  multiEntry: 'Upgrade to STARTER or PRO for multi-entry/exit and manual close features',
 };

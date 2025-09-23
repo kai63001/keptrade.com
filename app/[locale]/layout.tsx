@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { LocaleHtml } from "@/components/locale-html";
 import { PortfolioProvider } from "@/components/portfolio/portfolio-provider";
 import { UserProvider } from "@/components/auth/user-provider";
+import { QueryProvider } from "@/components/providers/query-provider";
 
 // Optimal fonts for English and Thai
 const inter = Inter({
@@ -48,12 +49,14 @@ export default async function LocaleLayout({
       locale === "th" ? "font-noto-thai" : "font-inter"
     } antialiased`}>
       <NextIntlClientProvider locale={locale} messages={messages}>
-        <UserProvider>
-          <PortfolioProvider>
-            <LocaleHtml />
-            {children}
-          </PortfolioProvider>
-        </UserProvider>
+        <QueryProvider>
+          <UserProvider>
+            <PortfolioProvider>
+              <LocaleHtml />
+              {children}
+            </PortfolioProvider>
+          </UserProvider>
+        </QueryProvider>
       </NextIntlClientProvider>
     </div>
   );

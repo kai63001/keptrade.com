@@ -124,52 +124,52 @@ export const portfolioHelpers = {
   },
 };
 
-// Plan limits configuration
+// Plan limits configuration - Updated to match pricing plans
 export const planLimits = {
   FREE: {
     storageLimit: 0, // No image upload
     maxPortfolios: 1,
-    maxTradesPerMonth: 10,
+    maxTradesPerMonth: 15,
+    maxPlaybooks: 1,
     features: [
       'basic_analytics',
       'manual_trade_entry',
     ],
     restrictions: [
       'no_image_upload',
-      'no_realtime_data', 
+      'no_realtime_data',
       'no_chart_data',
+      'no_psychology_tracking',
+      'no_multi_entry',
+      'no_manual_close',
+    ],
+  },
+  STARTER: {
+    storageLimit: 524288000, // 500MB
+    maxPortfolios: 3,
+    maxTradesPerMonth: -1, // unlimited
+    maxPlaybooks: 5,
+    features: [
+      'unlimited_trades',
+      'psychology_tracking',
+      'realtime_data',
+      'full_entry_features',
+      'image_upload',
+      'multi_entry',
+      'manual_close',
     ],
   },
   PRO: {
-    storageLimit: 524288000, // 500MB
-    maxPortfolios: 10,
-    maxTradesPerMonth: -1, // unlimited
-    features: [
-      'ai_analytics',
-      'psychology_tracking',
-      'advanced_reporting',
-      'risk_management',
-      'image_upload',
-      'realtime_data',
-      'chart_data',
-      'api_access',
-    ],
-  },
-  PREMIUM: {
     storageLimit: 2147483648, // 2GB
     maxPortfolios: -1, // unlimited
     maxTradesPerMonth: -1, // unlimited
+    maxPlaybooks: -1, // unlimited
     features: [
-      'ai_analytics',
-      'psychology_tracking',
-      'advanced_reporting',
-      'risk_management',
-      'unlimited_image_upload',
-      'realtime_data',
-      'realtime_chart_data',
+      'everything_in_starter',
+      'unlimited_playbooks',
+      'unlimited_portfolios',
+      'advanced_analytics',
       'priority_support',
-      'api_access',
-      'advanced_integrations',
     ],
   },
 } as const;

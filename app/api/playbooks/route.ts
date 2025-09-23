@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { playbooks } from '@/lib/db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, count } from 'drizzle-orm';
+import { getUserPlanType } from '@/lib/utils/plan-validation';
+import { planLimits } from '@/lib/db';
 
 export async function GET(request: NextRequest) {
   try {
@@ -108,6 +110,31 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
+    // Check if user can create more playbooks based on their plan
+    const planType = await getUserPlanType();
+    const limit = planLimits[planType].maxPlaybooks;
+
+    if (limit !== -1) {
+      // Count existing playbooks for this user
+      const [result] = await db
+        .select({ count: count() })
+        .from(playbooks)
+        .where(eq(playbooks.userId, userId));
+
+      const currentCount = result.count;
+
+      if (currentCount >= limit) {
+        return NextResponse.json({
+          error: `You've reached the maximum of ${limit} playbooks for your plan`,
+          upgradeRequired: limit === 1
+            ? 'Upgrade to STARTER for 5 playbooks or PRO for unlimited playbooks'
+            : 'Upgrade to PRO for unlimited playbooks',
+          currentCount,
+          limit,
+        }, { status: 403 });
+      }
+    }
+
     // Check if playbook name already exists for this user
     const existingPlaybook = await db.query.playbooks.findFirst({
       where: and(
@@ -117,8 +144,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (existingPlaybook) {
-      return NextResponse.json({ 
-        error: 'A playbook with this name already exists' 
+      return NextResponse.json({
+        error: 'A playbook with this name already exists'
       }, { status: 400 });
     }
 

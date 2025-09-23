@@ -1,11 +1,12 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, portfolios, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences, tradeJournal } from '@/lib/db/schema';
+import { trades, portfolios, users, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences, tradeJournal } from '@/lib/db/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { uploadTradeScreenshots } from '@/lib/storage/trade-files';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
+import { canCreateTrade, canUseAdvancedTradeFeatures, canUsePsychologyTracking } from '@/lib/utils/trade-validation';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -331,6 +332,17 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
+    // Check if user can create more trades this month
+    const tradeValidation = await canCreateTrade();
+    if (!tradeValidation.canCreate) {
+      return Response.json({
+        error: tradeValidation.reason || 'Trade limit exceeded',
+        upgradeRequired: tradeValidation.upgradeRequired,
+        currentCount: tradeValidation.currentCount,
+        limit: tradeValidation.limit,
+      }, { status: 403 });
+    }
+
     const portfolio = await db.query.portfolios.findFirst({
       where: and(
         eq(portfolios.id, portfolioId),
@@ -372,6 +384,36 @@ export async function POST(request: Request) {
           reason: mc.reason,
         }))
       : [];
+
+    // Check if user can use advanced features (multi-entry, manual close)
+    if (normalizedTakeProfits.length > 1 || normalizedManualCloses.length > 0) {
+      const advancedFeaturesCheck = await canUseAdvancedTradeFeatures();
+      if (!advancedFeaturesCheck.canUse) {
+        return Response.json({
+          error: advancedFeaturesCheck.reason || 'Advanced trading features not available',
+          upgradeRequired: advancedFeaturesCheck.upgradeRequired,
+        }, { status: 403 });
+      }
+    }
+
+    // Limit manual closes to 1 per trade
+    if (normalizedManualCloses.length > 1) {
+      return Response.json({
+        error: 'Only 1 manual close is allowed per trade',
+        upgradeRequired: 'Upgrade to PRO for unlimited manual closes',
+      }, { status: 400 });
+    }
+
+    // Check if user can use psychology tracking
+    if (psychology) {
+      const psychologyCheck = await canUsePsychologyTracking();
+      if (!psychologyCheck.canUse) {
+        return Response.json({
+          error: psychologyCheck.reason || 'Psychology tracking not available',
+          upgradeRequired: psychologyCheck.upgradeRequired,
+        }, { status: 403 });
+      }
+    }
 
     let computation: TradeComputationResult;
 
@@ -500,6 +542,36 @@ export async function POST(request: Request) {
     });
 
     if (screenshotFiles.length > 0) {
+      // Check if user can upload images based on their plan
+      const user = await db.query.users.findFirst({
+        where: eq(users.id, clerkUser.id),
+        columns: {
+          plan: true,
+          storageUsed: true,
+          storageLimit: true,
+        },
+      });
+
+      if (!user || user.storageLimit === 0) {
+        await db.delete(trades).where(eq(trades.id, newTrade.id));
+        return Response.json({
+          error: 'Image upload is not available on your plan',
+          upgradeRequired: 'Upgrade to STARTER or PRO to upload images',
+        }, { status: 403 });
+      }
+
+      // Calculate total file size
+      const totalFileSize = screenshotFiles.reduce((total, file) => total + file.size, 0);
+
+      // Check if user has enough storage space
+      if (user.storageUsed + totalFileSize > user.storageLimit) {
+        await db.delete(trades).where(eq(trades.id, newTrade.id));
+        return Response.json({
+          error: 'Not enough storage space for image upload',
+          upgradeRequired: 'Upgrade to PRO for more storage space',
+        }, { status: 403 });
+      }
+
       try {
         await uploadTradeScreenshots({
           userId: clerkUser.id,

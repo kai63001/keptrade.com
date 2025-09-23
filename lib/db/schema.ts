@@ -2,7 +2,7 @@ import { pgTable, text, timestamp, uuid, integer, decimal, boolean, bigint, pgEn
 import { relations } from 'drizzle-orm';
 
 // Enums
-export const userPlanEnum = pgEnum('user_plan', ['FREE', 'PRO', 'PREMIUM']);
+export const userPlanEnum = pgEnum('user_plan', ['FREE', 'STARTER', 'PRO']);
 export const accountTypeEnum = pgEnum('account_type', ['FUNDED_ACCOUNT', 'PERSONAL', 'DEMO', 'LIVE']);
 export const currencyEnum = pgEnum('currency', ['USD', 'EUR', 'GBP', 'THB']);
 export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'PARTIAL', 'COMPLETED', 'CANCELLED']);

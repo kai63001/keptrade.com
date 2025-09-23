@@ -27,12 +27,14 @@ import { cn } from '@/lib/utils';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { toast } from 'sonner';
 import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
+import { useUserPlan } from '@/hooks/useUserPlan';
 import { SymbolSelector } from './symbol-selector';
 import { TradeTypeSelector } from './trade-type-selector';
 import { EmotionTracker } from './emotion-tracker';
 import { PlaybookRuleChecklist } from './playbook-rule-checklist';
 import { type SymbolData } from '@/lib/data/symbols';
 import { type Playbook } from '@/lib/db/schema';
+import { Crown } from 'lucide-react';
 
 interface RuleCompletionData {
   ruleId: string;
@@ -79,6 +81,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Real-time updates
   const { triggerRefresh } = useTriggerDashboardUpdate();
+
+  // User plan for feature restrictions
+  const { data: userPlan, isLoading: planLoading } = useUserPlan();
   
   // Loading state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -774,11 +779,26 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">{t('targets.title')}</h3>
-                  <Button onClick={addTarget} size="sm">
+                  <Button
+                    onClick={addTarget}
+                    size="sm"
+                    disabled={planLoading || !userPlan?.limits.canUseAdvancedFeatures || targets.length >= 1}
+                    title={planLoading ? "Loading plan information..." : !userPlan?.limits.canUseAdvancedFeatures ? "Multi Take Profit requires STARTER or PRO plan" : targets.length >= 1 ? "Maximum 1 Take Profit target" : undefined}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     {t('targets.addTarget')}
                   </Button>
                 </div>
+
+                {!userPlan?.limits.canUseAdvancedFeatures && (
+                  <Alert className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20">
+                    <Crown className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-sm">
+                      Multiple Take Profit targets require a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
+                      <span className="text-amber-600 font-medium cursor-pointer hover:underline">Upgrade now</span>
+                    </AlertDescription>
+                  </Alert>
+                )}
 
                 {/* Quantity Allocation Summary */}
                 {/* {quantity && parseFloat(quantity) > 0 && (
@@ -982,11 +1002,26 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">{t('manualClose.title')}</h3>
-                  <Button onClick={addManualClose} size="sm">
+                  <Button
+                    onClick={addManualClose}
+                    size="sm"
+                    disabled={planLoading || !userPlan?.limits.canUseAdvancedFeatures || manualCloses.length >= 1}
+                    title={planLoading ? "Loading plan information..." : !userPlan?.limits.canUseAdvancedFeatures ? "Manual Close requires STARTER or PRO plan" : manualCloses.length >= 1 ? "Maximum 1 Manual Close per trade" : undefined}
+                  >
                     <Plus className="h-4 w-4 mr-2" />
                     Add Manual Close
                   </Button>
                 </div>
+
+                {!userPlan?.limits.canUseAdvancedFeatures && (
+                  <Alert className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20">
+                    <Crown className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-sm">
+                      Manual Close feature requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
+                      <span className="text-amber-600 font-medium cursor-pointer hover:underline">Upgrade now</span>
+                    </AlertDescription>
+                  </Alert>
+                )}
 
                 {manualCloses.length > 0 && manualCloses.map((manualClose, index) => (
                   <div key={manualClose.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
