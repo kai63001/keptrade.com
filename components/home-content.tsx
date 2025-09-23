@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,9 +26,13 @@ import {
   Sparkles,
   MapPin,
 } from "lucide-react";
+import { PricingModal } from "@/components/pricing/pricing-modal";
+import { pricingPlans } from "@/lib/pricing-plans";
 
 export function HomeContent() {
   const t = useTranslations();
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
+  const [isYearly, setIsYearly] = useState(false);
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white">
@@ -42,6 +48,13 @@ export function HomeContent() {
           </div>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
+            <Button
+              variant="ghost"
+              className="text-gray-400 hover:text-white hover:bg-neutral-800/50"
+              onClick={() => setIsPricingModalOpen(true)}
+            >
+              Pricing
+            </Button>
             <Link href="/sign-in">
               <Button
                 variant="ghost"
@@ -549,156 +562,178 @@ export function HomeContent() {
         </div>
       </section>
 
-      {/* Enhanced Pricing Section */}
+      {/* Pricing Section */}
       <section className="py-20 px-6 bg-gradient-to-b from-black to-neutral-950 relative z-10">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-light text-white mb-6">
-              {t("pricing.title")}
-              <span className="block font-normal">{t("pricing.titleHighlight")}</span>
+              Simple, Transparent Pricing
             </h2>
             <div className="w-16 h-0.5 bg-white mx-auto mb-8" />
             <p className="text-xl text-gray-400 mb-8">
-              {t("pricing.subtitle")}
+              Choose the perfect plan for your trading journey
             </p>
 
             {/* Billing Toggle */}
             <div className="flex items-center justify-center gap-4 mb-12">
-              <span className="text-gray-400">{t("pricing.monthlyBilling")}</span>
+              <span className="text-gray-400">Monthly</span>
               <div className="relative">
                 <input
                   type="checkbox"
-                  id="billing-toggle"
+                  id="yearly-billing"
                   className="sr-only peer"
+                  checked={isYearly}
+                  onChange={(e) => setIsYearly(e.target.checked)}
                 />
                 <label
-                  htmlFor="billing-toggle"
-                  className="block w-12 h-6 bg-neutral-700 peer-checked:bg-white rounded-full cursor-pointer transition-colors"
+                  htmlFor="yearly-billing"
+                  className="block w-14 h-7 bg-neutral-700 peer-checked:bg-white rounded-full cursor-pointer transition-colors"
                 >
-                  <div className="w-5 h-5 bg-white peer-checked:bg-black rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-6 transition-transform"></div>
+                  <div className="w-6 h-6 bg-white peer-checked:bg-black rounded-full absolute top-0.5 left-0.5 peer-checked:translate-x-7 transition-transform"></div>
                 </label>
               </div>
-              <span className="text-white">{t("pricing.yearlyBilling")}</span>
+              <span className="text-white">Yearly</span>
               <Badge className="bg-green-500/20 border-green-500/50 text-green-400 px-2 py-1 text-xs">
-                {t("pricing.yearlySavings")}
+                Save 16%
               </Badge>
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Free Plan */}
-            <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
-              <CardHeader className="text-center pb-4">
-                <CardTitle className="text-2xl font-semibold text-white mb-2">
-                  {t("pricing.free.name")}
-                </CardTitle>
-                <p className="text-gray-400 text-sm mb-4">{t("pricing.free.description")}</p>
-                <div className="mb-6">
-                  <span className="text-4xl font-bold text-white">{t("pricing.free.price")}</span>
-                  <p className="text-gray-500 mt-1">{t("pricing.free.period")}</p>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <ul className="space-y-4">
-                  {[...Array(6)].map((_, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-300">{t(`pricing.free.features.${i}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button className="w-full bg-neutral-800 hover:bg-neutral-700 text-white border-0 py-3 font-medium rounded-lg">
-                  {t("pricing.free.cta")}
-                </Button>
-              </CardContent>
-            </Card>
-
-            {/* Pro Plan - Most Popular */}
-            <Card className="bg-gradient-to-b from-white/5 to-neutral-950/50 backdrop-blur-sm border-2 border-white hover:border-gray-300 transition-all duration-300 relative rounded-xl shadow-2xl shadow-white/10">
-              <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                <Badge className="bg-white text-black px-4 py-2 font-semibold rounded-full">
-                  {t("pricing.pro.badge")}
-                </Badge>
-              </div>
-              <CardHeader className="text-center pb-4 pt-8">
-                <CardTitle className="text-2xl font-semibold text-white mb-2">
-                  {t("pricing.pro.name")}
-                </CardTitle>
-                <p className="text-gray-300 text-sm mb-4">{t("pricing.pro.description")}</p>
-                <div className="mb-6">
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-4xl font-bold text-white">{t("pricing.pro.price")}</span>
-                    <span className="text-gray-400">{t("pricing.pro.period")}</span>
+          <div className="grid md:grid-cols-3 gap-8 items-stretch">
+            {pricingPlans.map((plan) => (
+              <Card
+                key={plan.id}
+                className={`relative transition-all duration-300 hover:scale-105 flex flex-col h-full ${
+                  plan.popular
+                    ? 'bg-gradient-to-b from-white/5 to-neutral-950 border-2 border-white shadow-2xl shadow-white/10'
+                    : 'bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700'
+                } rounded-xl`}
+              >
+                {plan.popular && (
+                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 z-50 whitespace-nowrap">
+                    <Badge className="bg-white text-black px-3 py-1.5 font-semibold rounded-full shadow-lg text-sm">
+                      Popular
+                    </Badge>
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <ul className="space-y-4">
-                  {[...Array(7)].map((_, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
-                      <span className="text-white">{t(`pricing.pro.features.${i}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button className="w-full bg-white text-black hover:bg-gray-200 border-0 py-3 font-semibold rounded-lg shadow-lg">
-                  {t("pricing.pro.cta")}
-                </Button>
-              </CardContent>
-            </Card>
+                )}
 
-            {/* Premium Plan */}
-            <Card className="bg-neutral-950/50 backdrop-blur-sm border border-neutral-800 hover:border-neutral-700 transition-all duration-300 rounded-xl">
-              <CardHeader className="text-center pb-4">
-                <CardTitle className="text-2xl font-semibold text-white mb-2">
-                  {t("pricing.premium.name")}
-                </CardTitle>
-                <p className="text-gray-400 text-sm mb-4">{t("pricing.premium.description")}</p>
-                <div className="mb-6">
-                  <div className="flex items-center justify-center gap-2">
-                    <span className="text-4xl font-bold text-white">{t("pricing.premium.price")}</span>
-                    <span className="text-gray-400">{t("pricing.premium.period")}</span>
+                <CardHeader className="text-center pb-4">
+                  <CardTitle className={`text-2xl font-semibold mb-2 ${
+                    plan.popular ? 'text-white' : 'text-gray-300'
+                  }`}>
+                    {plan.name}
+                  </CardTitle>
+                  <p className={`text-sm mb-4 ${
+                    plan.popular ? 'text-gray-300' : 'text-gray-400'
+                  }`}>
+                    {plan.description}
+                  </p>
+
+                  <div className="mb-6">
+                    <div className="flex items-baseline justify-center gap-1">
+                      <span className={`text-4xl font-bold ${
+                        plan.popular ? 'text-white' : 'text-gray-300'
+                      }`}>
+                        {isYearly ? plan.yearlyPrice === 0 ? 'Free' : `$${plan.yearlyPrice}` : plan.monthlyPrice === 0 ? 'Free' : `$${plan.monthlyPrice}`}
+                      </span>
+                      {(isYearly ? plan.yearlyPrice > 0 : plan.monthlyPrice > 0) && (
+                        <span className="text-gray-500">/{isYearly ? 'year' : 'month'}</span>
+                      )}
+                    </div>
+                    {isYearly && plan.monthlyPrice > 0 && (
+                      <div className="text-sm text-green-400 mt-1">
+                        Save ${(plan.monthlyPrice * 12 - plan.yearlyPrice).toFixed(2)}/year
+                      </div>
+                    )}
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <ul className="space-y-4">
-                  {[...Array(8)].map((_, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 flex-shrink-0" />
-                      <span className="text-gray-300">{t(`pricing.premium.features.${i}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button
-                  className="w-full border border-neutral-600 hover:border-white text-white hover:bg-neutral-900 bg-transparent py-3 font-medium rounded-lg"
-                  variant="outline"
-                >
-                  {t("pricing.premium.cta")}
-                </Button>
-              </CardContent>
-            </Card>
+                </CardHeader>
+
+                <CardContent className="space-y-6 flex-grow flex flex-col">
+                  <div>
+                    <h4 className={`font-medium mb-3 ${
+                      plan.popular ? 'text-white' : 'text-gray-300'
+                    }`}>
+                      Features
+                    </h4>
+                    <ul className="space-y-3">
+                      {plan.features.map((feature, index) => (
+                        <li key={index} className="flex items-start gap-3">
+                          <CheckCircle className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                            plan.popular ? 'text-green-400' : 'text-green-500'
+                          }`} />
+                          <span className={`text-sm ${
+                            plan.popular ? 'text-gray-300' : 'text-gray-400'
+                          }`}>
+                            {feature}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {plan.limitations.length > 0 && (
+                    <div>
+                      <h4 className={`font-medium mb-3 ${
+                        plan.popular ? 'text-white' : 'text-gray-300'
+                      }`}>
+                        Limitations
+                      </h4>
+                      <ul className="space-y-3">
+                        {plan.limitations.map((limitation, index) => (
+                          <li key={index} className="flex items-start gap-3">
+                            <div className="w-5 h-5 mt-0.5 flex-shrink-0 flex items-center justify-center">
+                              <div className="w-3 h-0.5 bg-gray-500 rounded-full" />
+                            </div>
+                            <span className={`text-sm ${
+                              plan.popular ? 'text-gray-400' : 'text-gray-500'
+                            }`}>
+                              {limitation}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="mt-auto"> {/* This pushes the button to the bottom */}
+                    <Button
+                    className={`w-full py-3 font-medium rounded-lg transition-all duration-300 ${
+                      plan.popular
+                        ? 'bg-white text-black hover:bg-gray-200 font-semibold shadow-lg'
+                        : plan.id === 'free'
+                        ? 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
+                        : 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
+                    }`}
+                    onClick={() => setIsPricingModalOpen(true)}
+                  >
+                    {plan.cta}
+                    <ArrowRight className="ml-2 w-4 h-4" />
+                  </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
 
           {/* Pricing Footer */}
           <div className="text-center mt-16">
             <div className="bg-neutral-900/50 backdrop-blur-sm border border-neutral-800 rounded-xl p-8 max-w-4xl mx-auto">
               <div className="flex flex-wrap justify-center items-center gap-8 text-gray-300 mb-4">
-                {/* <div className="flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-400" />
-                  <span>{t("pricing.guarantee.moneyBack")}</span>
-                </div> */}
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-400" />
-                  <span>{t("pricing.guarantee.cancelAnytime")}</span>
+                  <span>Cancel anytime</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-400" />
-                  <span>{t("pricing.guarantee.noHiddenFees")}</span>
+                  <span>No hidden fees</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-blue-400" />
+                  <span>Instant access</span>
                 </div>
               </div>
               <p className="text-gray-400">
-                {t("pricing.footer")}
+                All plans include our core trading journal features. Upgrade or downgrade anytime.
               </p>
             </div>
           </div>
@@ -839,6 +874,12 @@ export function HomeContent() {
           </div>
         </div>
       </footer>
+
+      {/* Pricing Modal */}
+      <PricingModal
+        open={isPricingModalOpen}
+        onOpenChange={setIsPricingModalOpen}
+      />
     </div>
   );
 }
