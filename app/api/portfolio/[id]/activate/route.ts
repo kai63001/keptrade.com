@@ -50,12 +50,7 @@ export async function POST(
       ))
       .returning();
 
-    console.log('Portfolio switched:', {
-      userId: clerkUser.id,
-      newActivePortfolio: id,
-      portfolioName: targetPortfolio.name
-    });
-
+    
     return Response.json({
       success: true,
       message: 'Portfolio switched successfully',

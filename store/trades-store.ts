@@ -56,8 +56,7 @@ export const useTradesStore = create<TradesState>()(
           
           if (data.success) {
             set({ trades: data.trades });
-            console.log('📈 Trades loaded:', data.trades.length);
-          } else {
+            } else {
             throw new Error(data.error || 'Failed to load trades');
           }
         } catch (error) {

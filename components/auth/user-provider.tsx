@@ -50,7 +50,6 @@ export function UserProvider({ children }: UserProviderProps) {
         setIsNewUser(data.isNew);
         
         if (data.isNew) {
-          console.log('Welcome! Your account has been set up automatically.');
         }
       } else {
         throw new Error(data.error || 'Failed to sync user');

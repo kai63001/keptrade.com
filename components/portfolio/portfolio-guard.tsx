@@ -65,7 +65,6 @@ export default function PortfolioGuard({ children }: PortfolioGuardProps) {
         const syncData = await syncResponse.json();
         
         if (syncData.portfolioCreated) {
-          console.log('📁 Portfolio automatically created for user');
         }
 
         // Load portfolios into Zustand store

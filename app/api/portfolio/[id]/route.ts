@@ -183,12 +183,7 @@ export async function DELETE(
         eq(portfolios.userId, clerkUser.id)
       ));
 
-    console.log('Portfolio deleted:', {
-      userId: clerkUser.id,
-      portfolioId: id,
-      portfolioName: existingPortfolio.name
-    });
-
+    
     return Response.json({
       success: true,
       message: 'Portfolio deleted successfully'

@@ -83,7 +83,6 @@ export function useSubscriptionManager({
 
       // For now, simulate the checkout process since Clerk's billing API requires additional setup
       // In a real implementation, this would open Clerk's billing portal
-      console.log(`Processing upgrade to ${planId} plan (${billingPeriod} billing)`);
 
       // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -102,7 +101,6 @@ export function useSubscriptionManager({
     try {
       // For now, simulate the downgrade process
       // In a real implementation, this would open Clerk's billing portal
-      console.log('Opening billing portal for cancellation');
 
       // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 1000));
@@ -119,7 +117,6 @@ export function useSubscriptionManager({
       // You would typically update the user's subscription via Clerk's API
       // This is a placeholder for the actual implementation
 
-      console.log(`Upgrading to ${planId} plan (no payment required)`);
       onUpgradeSuccess?.();
 
     } catch (err) {
@@ -133,7 +130,6 @@ export function useSubscriptionManager({
     try {
       // For now, simulate opening the billing portal
       // In a real implementation, this would open Clerk's billing portal
-      console.log('Opening billing portal for subscription management');
 
       // Simulate API call delay
       await new Promise(resolve => setTimeout(resolve, 500));

@@ -40,13 +40,8 @@ export function PortfolioSwitcher() {
   }, [portfolios.length, isLoading, refreshPortfolios]);
 
   const handleSwitchPortfolio = (portfolio: Portfolio) => {
-    console.log('🔄 Switching to portfolio:', portfolio.name, 'ID:', portfolio.id);
-    
     // Switch to any portfolio - no restrictions
     switchPortfolio(portfolio.id);
-    
-    // Console log for dashboard hook to pick up
-    console.log('📊 Dashboard should fetch data for portfolio ID:', portfolio.id);
   };
 
   const formatBalance = (amount: string) => {

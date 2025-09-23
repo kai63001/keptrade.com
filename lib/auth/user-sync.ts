@@ -78,8 +78,7 @@ async function createUserFromClerk(clerkUser: User) {
     });
   });
 
-  console.log('User created on first login:', clerkUser.id);
-}
+  }
 
 async function updateUserInfo(clerkUser: User) {
   const primaryEmail = clerkUser.emailAddresses.find(

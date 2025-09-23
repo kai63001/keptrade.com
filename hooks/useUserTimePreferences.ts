@@ -162,8 +162,7 @@ export function useUserTimePreferences(): UseUserTimePreferencesResult {
         }
       } else {
         // For guest users, just save to localStorage
-        console.log('Guest user preferences updated in localStorage');
-      }
+        }
 
       return true;
     } catch (err) {

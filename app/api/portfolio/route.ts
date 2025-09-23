@@ -131,12 +131,7 @@ export async function POST(request: Request) {
       );
     }
 
-    console.log('New portfolio created:', {
-      userId: clerkUser.id,
-      portfolioId: newPortfolio.id,
-      name: name.trim(),
-    });
-
+    
     return Response.json({
       success: true,
       message: 'Portfolio created successfully',

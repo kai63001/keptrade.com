@@ -106,13 +106,7 @@ export async function DELETE(request: NextRequest) {
     // - Storage usage decrease in user table
     await deleteTradeFiles(userFiles.map(file => file.id));
 
-    console.log('Files deleted:', {
-      userId: clerkUser.id,
-      fileIds: userFiles.map(file => file.id),
-      totalFiles: userFiles.length,
-      totalSize: userFiles.reduce((sum, file) => sum + Number(file.fileSize || 0), 0),
-    });
-
+  
     return NextResponse.json({
       success: true,
       message: `${userFiles.length} file(s) deleted successfully`,

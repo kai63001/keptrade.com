@@ -126,12 +126,9 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
   // Remove existing image
   const removeExistingImage = async (fileId: string) => {
-    console.log('Delete button clicked for file:', fileId);
-    console.log('Current filesToRemove:', filesToRemove);
     try {
       // Add to files to remove array
       setFilesToRemove(prev => {
-        console.log('Updating filesToRemove from', prev, 'to', [...prev, fileId]);
         return [...prev, fileId];
       });
     } catch (error) {
@@ -191,7 +188,6 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
       }
 
       const result = await response.json();
-      console.log('Update success:', result);
 
       toast.success(t('trades.edit.messages.updateSuccess'));
       // Reset state after successful save
@@ -430,8 +426,6 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
-                          console.log('Delete button clicked!');
-                          console.log('File ID:', file.id);
                           removeExistingImage(file.id);
                         }}
                         className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-sm cursor-pointer z-10"

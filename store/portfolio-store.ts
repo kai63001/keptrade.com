@@ -108,8 +108,6 @@ export const usePortfolioStore = create<PortfolioState>()(
 
               setStoredPortfolioId(portfolioToSet ? portfolioToSet.id : null);
 
-              console.log('📊 Portfolios loaded:', portfolios.length);
-              console.log('🎯 Active portfolio:', portfolioToSet?.name);
             } else {
               throw new Error(data.error || 'Failed to load portfolios');
             }
@@ -124,7 +122,6 @@ export const usePortfolioStore = create<PortfolioState>()(
         // Switch active portfolio (local state only)
         switchPortfolio: async (portfolioId) => {
           try {
-            console.log('🔄 Switching to portfolio ID:', portfolioId);
             
             const { portfolios } = get();
             
@@ -145,8 +142,6 @@ export const usePortfolioStore = create<PortfolioState>()(
 
               setStoredPortfolioId(portfolioId);
               
-              console.log('✅ Portfolio switched in Zustand to:', newActive.name);
-              console.log('📊 Active portfolio updated for dashboard');
             } else {
               throw new Error('Portfolio not found in state');
             }
@@ -216,7 +211,6 @@ export const usePortfolioStore = create<PortfolioState>()(
             if (data.success) {
               // Refresh portfolios to get the latest state
               await get().fetchPortfolios();
-              console.log('✅ Portfolio created:', data.portfolio.name);
               return data.portfolio;
             } else {
               throw new Error(data.error || 'Failed to create portfolio');
@@ -249,7 +243,6 @@ export const usePortfolioStore = create<PortfolioState>()(
             if (data.success) {
               // Refresh portfolios to get the latest state
               await get().fetchPortfolios();
-              console.log('✅ Portfolio updated:', data.portfolio.name);
               return data.portfolio;
             } else {
               throw new Error(data.error || 'Failed to update portfolio');
@@ -283,7 +276,6 @@ export const usePortfolioStore = create<PortfolioState>()(
               setStoredPortfolioId(activePortfolio?.id ?? null);
             }
 
-            console.log('✅ Portfolio deleted');
           } catch (error) {
             console.error('❌ Error deleting portfolio:', error);
             set({ error: error instanceof Error ? error.message : 'Failed to delete portfolio' });

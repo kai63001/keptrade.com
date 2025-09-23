@@ -23,8 +23,7 @@ export function UpgradePrompt({ collapsed = false }: UpgradePromptProps) {
   useEffect(() => {
     async function fetchPlanData() {
       const data = await getUserPlan();
-      console.log('data sub', data)
-      setPlanData(data);
+        setPlanData(data);
     }
 
     fetchPlanData();

@@ -37,8 +37,7 @@ export function LanguageSwitcher() {
     // Create new path with new locale
     const newPath = `/${newLocale}${pathWithoutLocale === '/' ? '' : pathWithoutLocale}`;
     
-    console.log('Switching from', pathname, 'to', newPath);
-    router.push(newPath);
+      router.push(newPath);
   };
 
   return (
