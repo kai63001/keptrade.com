@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 
-import { 
+import {
   ArrowLeft,
   Calendar,
   Clock,
@@ -31,10 +31,9 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-import { Label } from '@/components/ui/label';
 
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -112,7 +111,6 @@ interface TradeDetail {
   realizedPnl: string | null;
   unrealizedPnl: string | null;
   totalFees: string | null;
-  notes: string | null;
   openTime: string;
   closeTime: string | null;
   entries: Array<{
@@ -151,6 +149,13 @@ interface TradeDetail {
     wasPlanned: boolean | null;
     followedRules: boolean | null;
     marketCondition: string | null;
+  };
+  journal?: {
+    journalEntry: string | null;
+    quickNotes: string | null;
+    lessonsLearned: string | null;
+    whatWentWell: string | null;
+    whatToImprove: string | null;
   };
   tradePlaybooks?: TradePlaybook[];
   files?: Array<{
@@ -696,7 +701,7 @@ export default function TradeDetailPage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="overview">
             <BarChart3 className="w-4 h-4 mr-2" />
             Overview
@@ -704,6 +709,10 @@ export default function TradeDetailPage() {
           <TabsTrigger value="entries">
             <Activity className="w-4 h-4 mr-2" />
             Entries
+          </TabsTrigger>
+          <TabsTrigger value="journal">
+            <FileText className="w-4 h-4 mr-2" />
+            Journal
           </TabsTrigger>
           <TabsTrigger value="playbooks">
             <BookOpen className="w-4 h-4 mr-2" />
@@ -804,26 +813,7 @@ export default function TradeDetailPage() {
           </CardContent>
         </Card>
 
-            {/* Notes */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  Trade Notes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div>
-                  <Label htmlFor="notes" className="text-sm font-medium text-muted-foreground mb-2">Notes</Label>
-                  {trade.notes ? (
-                    <p className="text-sm mt-1 whitespace-pre-wrap">{trade.notes}</p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground mt-1">No notes added</p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
+  
             {/* Attachments */}
             <Card>
               <CardHeader>
@@ -1015,6 +1005,124 @@ export default function TradeDetailPage() {
           )}
         </TabsContent>
 
+        <TabsContent value="journal" className="space-y-6">
+          {/* Trading Journal */}
+          {trade.journal ? (
+            <div className="space-y-6">
+              {/* Journal Entry */}
+              {trade.journal.journalEntry && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="w-4 h-4" />
+                      Journal Entry
+                    </CardTitle>
+                    <CardDescription className="text-sm text-muted-foreground">
+                      Detailed analysis of your trade execution and outcome
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="prose prose-sm max-w-none dark:prose-invert">
+                      <p className="whitespace-pre-wrap">{trade.journal.journalEntry}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Quick Notes */}
+              {trade.journal.quickNotes && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="w-4 h-4" />
+                      Quick Notes
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-muted/50 p-4 rounded-lg">
+                      <p className="text-sm whitespace-pre-wrap">{trade.journal.quickNotes}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Lessons Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* What Went Well */}
+                {trade.journal.whatWentWell && (
+                  <Card className="border-green-200 dark:border-green-800">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
+                        <CheckCircle className="w-4 h-4" />
+                        What Went Well
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+                        <p className="text-sm whitespace-pre-wrap">{trade.journal.whatWentWell}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* What to Improve */}
+                {trade.journal.whatToImprove && (
+                  <Card className="border-orange-200 dark:border-orange-800">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
+                        <Target className="w-4 h-4" />
+                        What to Improve
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
+                        <p className="text-sm whitespace-pre-wrap">{trade.journal.whatToImprove}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Lessons Learned */}
+              {trade.journal.lessonsLearned && (
+                <Card className="border-blue-200 dark:border-blue-800">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                      <BookOpen className="w-4 h-4" />
+                      Lessons Learned
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+                      <p className="text-sm whitespace-pre-wrap">{trade.journal.lessonsLearned}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          ) : (
+            <Card>
+              <CardContent className="text-center py-12">
+                <div className="space-y-4">
+                  <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                    <BookOpen className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-medium mb-1">No Journal Entry</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Add your thoughts, analysis, and lessons learned from this trade.
+                    </p>
+                  </div>
+                  <Button onClick={handleOpenEditModal}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Add Journal Entry
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
         <TabsContent value="playbooks" className="space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold flex items-center gap-2">
@@ -1122,58 +1230,130 @@ export default function TradeDetailPage() {
         <TabsContent value="psychology" className="space-y-6">
           {/* Psychology Data */}
           {trade.psychology ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Brain className="w-4 h-4" />
-                  Trading Psychology Analysis
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {trade.psychology.emotionBefore && (
-                    <div>
-                      <p className="text-sm font-medium text-muted-foreground">Emotion Before</p>
-                      <Badge variant="outline" className="mt-1">{trade.psychology.emotionBefore}</Badge>
-                    </div>
-                  )}
-                  {trade.psychology.emotionAfter && (
-                    <div>
-                      <p className="text-sm font-medium text-muted-foreground">Emotion After</p>
-                      <Badge variant="outline" className="mt-1">{trade.psychology.emotionAfter}</Badge>
-                    </div>
-                  )}
-                  {trade.psychology.confidenceLevel && (
-                    <div>
-                      <p className="text-sm font-medium text-muted-foreground">Confidence Level</p>
-                      <p className="font-medium">{trade.psychology.confidenceLevel}/10</p>
-                    </div>
-                  )}
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Was Planned</p>
-                    <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="mt-1">
+            <div className="space-y-6">
+              {/* Emotions Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Brain className="w-4 h-4" />
+                    Emotional State
+                  </CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">
+                    Your emotional state before and after the trade
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {trade.psychology.emotionBefore && (
+                      <div className="text-center p-4 bg-muted/30 rounded-lg">
+                        <p className="text-sm font-medium text-muted-foreground mb-2">Before Trade</p>
+                        <Badge variant="secondary" className="text-base px-4 py-2">
+                          {trade.psychology.emotionBefore}
+                        </Badge>
+                      </div>
+                    )}
+                    {trade.psychology.emotionAfter && (
+                      <div className="text-center p-4 bg-muted/30 rounded-lg">
+                        <p className="text-sm font-medium text-muted-foreground mb-2">After Trade</p>
+                        <Badge variant="secondary" className="text-base px-4 py-2">
+                          {trade.psychology.emotionAfter}
+                        </Badge>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Confidence and Planning */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {trade.psychology.confidenceLevel && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-sm">
+                        <Target className="w-4 h-4" />
+                        Confidence Level
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-center">
+                      <div className="text-3xl font-bold text-primary mb-2">
+                        {trade.psychology.confidenceLevel}/10
+                      </div>
+                      <div className="w-full bg-muted rounded-full h-2">
+                        <div
+                          className="bg-primary h-2 rounded-full transition-all"
+                          style={{ width: `${(trade.psychology.confidenceLevel / 10) * 100}%` }}
+                        ></div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                <Card className={trade.psychology.wasPlanned ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <CheckCircle className="w-4 h-4" />
+                      Was Planned
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-center">
+                    <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="text-lg px-4 py-2">
                       {trade.psychology.wasPlanned ? 'Yes' : 'No'}
                     </Badge>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-muted-foreground">Followed Rules</p>
-                    <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="mt-1">
+                  </CardContent>
+                </Card>
+
+                <Card className={trade.psychology.followedRules ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <Shield className="w-4 h-4" />
+                      Followed Rules
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-center">
+                    <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="text-lg px-4 py-2">
                       {trade.psychology.followedRules ? 'Yes' : 'No'}
                     </Badge>
-                  </div>
-                  {trade.psychology.marketCondition && (
-                    <div>
-                      <p className="text-sm font-medium text-muted-foreground">Market Condition</p>
-                      <Badge variant="outline" className="mt-1">{trade.psychology.marketCondition}</Badge>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Market Conditions */}
+              {trade.psychology.marketCondition && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4" />
+                      Market Conditions
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-center p-4 bg-muted/30 rounded-lg">
+                      <Badge variant="outline" className="text-base px-4 py-2">
+                        {trade.psychology.marketCondition}
+                      </Badge>
                     </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           ) : (
             <Card>
-              <CardContent className="text-center py-8 text-muted-foreground">
-                No psychology data recorded for this trade
+              <CardContent className="text-center py-12">
+                <div className="space-y-4">
+                  <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                    <Brain className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-medium mb-1">No Psychology Data</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Track your emotional state and trading discipline for better analysis.
+                    </p>
+                  </div>
+                  <Button onClick={handleOpenEditModal}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Add Psychology Data
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           )}
