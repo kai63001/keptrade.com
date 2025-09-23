@@ -51,7 +51,7 @@ export function UpgradePrompt({ collapsed = false }: UpgradePromptProps) {
   }
 
   return (
-    <div className="mb-4">
+    <div className="">
       <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-200/30 dark:border-blue-800/30 rounded-lg p-3">
         <div className="flex items-center space-x-2 mb-2">
           <Crown className="h-4 w-4 text-blue-500" />
