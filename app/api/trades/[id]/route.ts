@@ -225,10 +225,21 @@ export async function PUT(
       manualCloses = [],
       removeFileIds = [],
       psychology,
+      journal,
     } = (payload ?? {}) as TradeUpdatePayload;
 
-    if (!symbol || !type || !quantity || !entryPrice) {
-      return Response.json({ error: 'Missing required fields: symbol, type, quantity, entryPrice' }, { status: 400 });
+    // Only require basic fields if they're provided (allow partial updates)
+    if (symbol !== undefined && !symbol) {
+      return Response.json({ error: 'Symbol cannot be empty' }, { status: 400 });
+    }
+    if (type !== undefined && !type) {
+      return Response.json({ error: 'Type cannot be empty' }, { status: 400 });
+    }
+    if (quantity !== undefined && !quantity) {
+      return Response.json({ error: 'Quantity cannot be empty' }, { status: 400 });
+    }
+    if (entryPrice !== undefined && !entryPrice) {
+      return Response.json({ error: 'Entry price cannot be empty' }, { status: 400 });
     }
 
     const existingTrade = await db.query.trades.findFirst({
@@ -286,80 +297,95 @@ export async function PUT(
         }))
       : [];
 
-    let computation: TradeComputationResult;
-    try {
-      computation = prepareTradeComputation({
-        symbol,
-        type: type.toUpperCase() as 'BUY' | 'SELL',
-        quantity,
-        entryPrice,
-        executionTime: executionTime ?? existingTrade.openTime?.toISOString(),
-        stopLoss: normalizedStopLoss,
-        takeProfits: normalizedTakeProfits,
-        manualCloses: normalizedManualCloses,
-      });
-    } catch (error) {
-      if (error instanceof TradeValidationError) {
-        return Response.json({ error: error.message }, { status: 400 });
+    let computation: TradeComputationResult | null = null;
+
+    // Only run computation if basic trade fields are being updated
+    if (symbol || type || quantity || entryPrice || stopLoss !== undefined || takeProfits.length > 0 || manualCloses.length > 0) {
+      try {
+        computation = prepareTradeComputation({
+          symbol: symbol || existingTrade.symbol,
+          type: (type || existingTrade.type).toUpperCase() as 'BUY' | 'SELL',
+          quantity: quantity || existingTrade.initialQuantity,
+          entryPrice: entryPrice || existingTrade.averageEntryPrice || '',
+          executionTime: executionTime ?? existingTrade.openTime?.toISOString(),
+          stopLoss: normalizedStopLoss,
+          takeProfits: normalizedTakeProfits,
+          manualCloses: normalizedManualCloses,
+        });
+      } catch (error) {
+        if (error instanceof TradeValidationError) {
+          return Response.json({ error: error.message }, { status: 400 });
+        }
+        throw error;
       }
-      throw error;
     }
 
     await db.transaction(async (tx) => {
-      await tx
-        .update(trades)
-        .set({
-          symbol: computation.normalizedSymbol,
-          type: computation.tradeValues.type,
-          initialQuantity: computation.tradeValues.initialQuantity,
-          currentQuantity: computation.tradeValues.currentQuantity,
-          averageEntryPrice: computation.tradeValues.averageEntryPrice,
-          averageExitPrice: computation.tradeValues.averageExitPrice,
-          stopLoss: computation.tradeValues.stopLoss,
-          status: computation.tradeValues.status,
-          realizedPnl: computation.tradeValues.realizedPnl,
-          unrealizedPnl: computation.tradeValues.unrealizedPnl,
-          totalFees: existingTrade.totalFees ?? '0',
-          openTime: computation.tradeExecutionTime,
-          closeTime: computation.tradeValues.closeTime,
-          updatedAt: new Date(),
-        })
-        .where(eq(trades.id, id));
+      // Update basic trade fields only if they're provided
+      if (computation) {
+        await tx
+          .update(trades)
+          .set({
+            symbol: computation.normalizedSymbol,
+            type: computation.tradeValues.type,
+            initialQuantity: computation.tradeValues.initialQuantity,
+            currentQuantity: computation.tradeValues.currentQuantity,
+            averageEntryPrice: computation.tradeValues.averageEntryPrice,
+            averageExitPrice: computation.tradeValues.averageExitPrice,
+            stopLoss: computation.tradeValues.stopLoss,
+            status: computation.tradeValues.status,
+            realizedPnl: computation.tradeValues.realizedPnl,
+            unrealizedPnl: computation.tradeValues.unrealizedPnl,
+            totalFees: existingTrade.totalFees ?? '0',
+            openTime: computation.tradeExecutionTime,
+            closeTime: computation.tradeValues.closeTime,
+            updatedAt: new Date(),
+          })
+          .where(eq(trades.id, id));
 
-      await tx.delete(tradeEntries).where(eq(tradeEntries.tradeId, id));
-      await tx.delete(takeProfitLevels).where(eq(takeProfitLevels.tradeId, id));
-      await tx.delete(manualClosesTable).where(eq(manualClosesTable.tradeId, id));
+        await tx.delete(tradeEntries).where(eq(tradeEntries.tradeId, id));
+        await tx.delete(takeProfitLevels).where(eq(takeProfitLevels.tradeId, id));
+        await tx.delete(manualClosesTable).where(eq(manualClosesTable.tradeId, id));
 
-      await tx.insert(tradeEntries).values({
-        tradeId: id,
-        ...computation.initialEntry,
-      });
+        await tx.insert(tradeEntries).values({
+          tradeId: id,
+          ...computation.initialEntry,
+        });
 
-      if (computation.exitEntries.length > 0) {
-        await tx.insert(tradeEntries).values(
-          computation.exitEntries.map((entry) => ({
-            tradeId: id,
-            ...entry,
-          })),
-        );
-      }
+        if (computation.exitEntries.length > 0) {
+          await tx.insert(tradeEntries).values(
+            computation.exitEntries.map((entry) => ({
+              tradeId: id,
+              ...entry,
+            })),
+          );
+        }
 
-      if (computation.takeProfitLevels.length > 0) {
-        await tx.insert(takeProfitLevels).values(
-          computation.takeProfitLevels.map((level) => ({
-            tradeId: id,
-            ...level,
-          })),
-        );
-      }
+        if (computation.takeProfitLevels.length > 0) {
+          await tx.insert(takeProfitLevels).values(
+            computation.takeProfitLevels.map((level) => ({
+              tradeId: id,
+              ...level,
+            })),
+          );
+        }
 
-      if (computation.manualCloses.length > 0) {
-        await tx.insert(manualClosesTable).values(
-          computation.manualCloses.map((close) => ({
-            tradeId: id,
-            ...close,
-          })),
-        );
+        if (computation.manualCloses.length > 0) {
+          await tx.insert(manualClosesTable).values(
+            computation.manualCloses.map((close) => ({
+              tradeId: id,
+              ...close,
+            })),
+          );
+        }
+      } else {
+        // Just update the timestamp if only psychology/journal/files are being updated
+        await tx
+          .update(trades)
+          .set({
+            updatedAt: new Date(),
+          })
+          .where(eq(trades.id, id));
       }
     });
 
@@ -422,6 +448,39 @@ export async function PUT(
       }
     }
 
+    // Handle journal updates
+    if (journal) {
+      const existingJournal = await db.query.tradeJournal.findFirst({
+        where: eq(tradeJournal.tradeId, existingTrade.id)
+      });
+
+      if (existingJournal) {
+        // Update existing journal
+        await db.update(tradeJournal)
+          .set({
+            journalEntry: journal.journalEntry,
+            quickNotes: journal.quickNotes,
+            lessonsLearned: journal.lessonsLearned,
+            whatWentWell: journal.whatWentWell,
+            whatToImprove: journal.whatToImprove,
+            updatedAt: new Date()
+          })
+          .where(eq(tradeJournal.tradeId, existingTrade.id));
+      } else {
+        // Create new journal entry
+        await db.insert(tradeJournal).values({
+          tradeId: existingTrade.id,
+          journalEntry: journal.journalEntry,
+          quickNotes: journal.quickNotes,
+          lessonsLearned: journal.lessonsLearned,
+          whatWentWell: journal.whatWentWell,
+          whatToImprove: journal.whatToImprove,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+      }
+    }
+
     const filesToRemove = Array.isArray(removeFileIds)
       ? removeFileIds.filter((value: unknown): value is string => typeof value === 'string')
       : [];
@@ -475,10 +534,13 @@ export async function PUT(
       },
     });
 
-    const previousRealized = Number.parseFloat(existingTrade.realizedPnl || '0');
-    const balanceDelta = Number(computation.realizedPnlNumber.toFixed(2)) - Number(previousRealized.toFixed(2));
-    if (balanceDelta !== 0) {
-      await incrementPortfolioBalance(db, existingTrade.portfolioId, balanceDelta);
+    // Only update portfolio balance if trade computation was run (basic fields changed)
+    if (computation) {
+      const previousRealized = Number.parseFloat(existingTrade.realizedPnl || '0');
+      const balanceDelta = Number(computation.realizedPnlNumber.toFixed(2)) - Number(previousRealized.toFixed(2));
+      if (balanceDelta !== 0) {
+        await incrementPortfolioBalance(db, existingTrade.portfolioId, balanceDelta);
+      }
     }
 
     return Response.json({
@@ -564,7 +626,7 @@ export async function DELETE(
   }
 }
 
-// PATCH - Update journal data for a specific trade
+// PATCH - Update psychology and journal data for a specific trade
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -578,10 +640,10 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { journal } = body as { journal: JournalUpdatePayload };
+    const { psychology, journal } = body as { psychology?: PsychologyUpdatePayload, journal?: JournalUpdatePayload };
 
-    if (!journal) {
-      return Response.json({ error: 'Journal data is required' }, { status: 400 });
+    if (!psychology && !journal) {
+      return Response.json({ error: 'Psychology or journal data is required' }, { status: 400 });
     }
 
     // Verify trade ownership
@@ -600,45 +662,104 @@ export async function PATCH(
       return Response.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    // Check if journal entry exists
-    const existingJournal = await db.query.tradeJournal.findFirst({
-      where: eq(tradeJournal.tradeId, id)
-    });
+    // Handle psychology updates
+    if (psychology) {
+      const normalizeString = (value?: string | null) => {
+        if (typeof value !== 'string') return null;
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      };
 
-    if (existingJournal) {
-      // Update existing journal
-      await db.update(tradeJournal)
-        .set({
+      const parseBoolean = (value: boolean | string | null | undefined, fallback: boolean) => {
+        if (typeof value === 'boolean') return value;
+        if (typeof value === 'string') {
+          const normalized = value.trim().toLowerCase();
+          if (['true', '1', 'yes', 'y'].includes(normalized)) return true;
+          if (['false', '0', 'no', 'n'].includes(normalized)) return false;
+        }
+        return fallback;
+      };
+
+      const parseConfidence = (value: string | number | null | undefined) => {
+        if (typeof value === 'number') {
+          return Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), 10) : null;
+        }
+        if (typeof value === 'string') {
+          const parsed = Number.parseInt(value, 10);
+          if (Number.isFinite(parsed)) {
+            return Math.min(Math.max(parsed, 0), 10);
+          }
+        }
+        return null;
+      };
+
+      const currentPsychology = await db.query.tradePsychology.findFirst({
+        where: eq(tradePsychology.tradeId, id),
+      });
+
+      const normalizedPsychology = {
+        emotionBefore: normalizeString(psychology.emotionBefore ?? null),
+        emotionAfter: normalizeString(psychology.emotionAfter ?? null),
+        confidenceLevel: parseConfidence(psychology.confidenceLevel),
+        wasPlanned: parseBoolean(psychology.wasPlanned, currentPsychology?.wasPlanned ?? true),
+        followedRules: parseBoolean(psychology.followedRules, currentPsychology?.followedRules ?? true),
+        marketCondition: normalizeString(psychology.marketCondition ?? null),
+      };
+
+      if (currentPsychology) {
+        await db.update(tradePsychology)
+          .set(normalizedPsychology)
+          .where(eq(tradePsychology.tradeId, id));
+      } else {
+        await db.insert(tradePsychology).values({
+          tradeId: id,
+          ...normalizedPsychology,
+          createdAt: new Date(),
+        });
+      }
+    }
+
+    // Handle journal updates
+    if (journal) {
+      const existingJournal = await db.query.tradeJournal.findFirst({
+        where: eq(tradeJournal.tradeId, id)
+      });
+
+      if (existingJournal) {
+        // Update existing journal
+        await db.update(tradeJournal)
+          .set({
+            journalEntry: journal.journalEntry,
+            quickNotes: journal.quickNotes,
+            lessonsLearned: journal.lessonsLearned,
+            whatWentWell: journal.whatWentWell,
+            whatToImprove: journal.whatToImprove,
+            updatedAt: new Date()
+          })
+          .where(eq(tradeJournal.tradeId, id));
+      } else {
+        // Create new journal entry
+        await db.insert(tradeJournal).values({
+          tradeId: id,
           journalEntry: journal.journalEntry,
           quickNotes: journal.quickNotes,
           lessonsLearned: journal.lessonsLearned,
           whatWentWell: journal.whatWentWell,
           whatToImprove: journal.whatToImprove,
+          createdAt: new Date(),
           updatedAt: new Date()
-        })
-        .where(eq(tradeJournal.tradeId, id));
-    } else {
-      // Create new journal entry
-      await db.insert(tradeJournal).values({
-        tradeId: id,
-        journalEntry: journal.journalEntry,
-        quickNotes: journal.quickNotes,
-        lessonsLearned: journal.lessonsLearned,
-        whatWentWell: journal.whatWentWell,
-        whatToImprove: journal.whatToImprove,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
+        });
+      }
     }
 
     return Response.json({
       success: true,
-      message: 'Journal updated successfully'
+      message: 'Trade updated successfully'
     });
   } catch (error) {
-    console.error('Error updating journal:', error);
+    console.error('Error updating trade:', error);
     return Response.json(
-      { error: 'Failed to update journal' },
+      { error: 'Failed to update trade' },
       { status: 500 }
     );
   }

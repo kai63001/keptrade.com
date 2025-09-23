@@ -3,14 +3,13 @@
 import * as React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmotionTracker } from './emotion-tracker';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
+import { Upload, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface TradeData {
@@ -29,11 +28,17 @@ interface TradeData {
   };
   journal?: {
     journalEntry: string | null;
-    quickNotes: string | null;
     lessonsLearned: string | null;
     whatWentWell: string | null;
     whatToImprove: string | null;
   };
+  files?: Array<{
+    id: string;
+    fileUrl: string;
+    originalName: string;
+    fileSize: number;
+    mimeType: string;
+  }>;
 }
 
 interface EditTradeModalProps {
@@ -55,7 +60,7 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   const [wasPlanned, setWasPlanned] = React.useState('');
   const [followedRules, setFollowedRules] = React.useState('');
   const [marketCondition, setMarketCondition] = React.useState('');
-  
+
   // Journal state
   const [journalEntry, setJournalEntry] = React.useState('');
   const [quickNotes, setQuickNotes] = React.useState('');
@@ -63,21 +68,20 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   const [whatWentWell, setWhatWentWell] = React.useState('');
   const [whatToImprove, setWhatToImprove] = React.useState('');
 
-  // Load trade data
-  React.useEffect(() => {
-    if (open && tradeId) {
-      loadTradeData();
-    }
-  }, [open, tradeId]);
+  // Image state
+  const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
+  const [filesToRemove, setFilesToRemove] = React.useState<string[]>([]);
 
-  const loadTradeData = async () => {
+  
+  const loadTradeData = React.useCallback(async () => {
     try {
       setIsLoading(true);
       const response = await fetch(`/api/trades/${tradeId}`);
       if (!response.ok) {
         throw new Error('Failed to load trade data');
       }
-      const tradeData = await response.json();
+      const responseData = await response.json();
+      const tradeData = responseData.trade;
       setTrade(tradeData);
       
       // Populate form fields
@@ -100,12 +104,53 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
     } finally {
       setIsLoading(false);
     }
+  }, [tradeId]);
+
+  // Load trade data
+  React.useEffect(() => {
+    if (open && tradeId) {
+      loadTradeData();
+    }
+  }, [open, tradeId, loadTradeData]);
+
+  // Handle image upload
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    setUploadedImages([...uploadedImages, ...files]);
+  };
+
+  // Remove uploaded image
+  const removeImage = (index: number) => {
+    setUploadedImages(uploadedImages.filter((_, i) => i !== index));
+  };
+
+  // Remove existing image
+  const removeExistingImage = async (fileId: string) => {
+    console.log('Delete button clicked for file:', fileId);
+    console.log('Current filesToRemove:', filesToRemove);
+    try {
+      // Add to files to remove array
+      setFilesToRemove(prev => {
+        console.log('Updating filesToRemove from', prev, 'to', [...prev, fileId]);
+        return [...prev, fileId];
+      });
+    } catch (error) {
+      console.error('Error marking image for deletion:', error);
+    }
+  };
+
+  // Restore a file marked for deletion
+  const restoreImage = (fileId: string) => {
+    setFilesToRemove(filesToRemove.filter(id => id !== fileId));
   };
 
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      
+
+      const formData = new FormData();
+
+      // Add psychology and journal data
       const updateData = {
         psychology: {
           emotionBefore: emotionBefore || null,
@@ -121,27 +166,42 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
           lessonsLearned: lessonsLearned.trim() || null,
           whatWentWell: whatWentWell.trim() || null,
           whatToImprove: whatToImprove.trim() || null
-        }
+        },
+        removeFileIds: filesToRemove.length > 0 ? filesToRemove : []
       };
 
+      formData.append('payload', JSON.stringify(updateData));
+
+      // Add new images
+      if (uploadedImages.length > 0) {
+        uploadedImages.forEach((file) => {
+          formData.append('screenshots', file);
+        });
+      }
+
       const response = await fetch(`/api/trades/${tradeId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updateData),
+        method: 'PUT',
+        body: formData,
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update trade');
+        const errorData = await response.json();
+        console.error('API Error:', errorData);
+        throw new Error(errorData.error || 'Failed to update trade');
       }
 
-      toast.success('Trade updated successfully');
+      const result = await response.json();
+      console.log('Update success:', result);
+
+      toast.success(t('trades.edit.messages.updateSuccess'));
+      // Reset state after successful save
+      setFilesToRemove([]);
+      setUploadedImages([]);
       onSuccess?.();
       onOpenChange(false);
     } catch (error) {
       console.error('Error updating trade:', error);
-      toast.error('Failed to update trade');
+      toast.error(t('trades.edit.messages.updateError'));
     } finally {
       setIsSaving(false);
     }
@@ -152,12 +212,12 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle>Edit Trade</DialogTitle>
+            <DialogTitle>{t('trades.edit.title')}</DialogTitle>
           </DialogHeader>
           <div className="flex items-center justify-center py-8">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Loading trade data...</p>
+              <p className="text-muted-foreground">{t('trades.edit.loading')}</p>
             </div>
           </div>
         </DialogContent>
@@ -170,11 +230,11 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
-            <DialogTitle>Edit Trade</DialogTitle>
+            <DialogTitle>{t('trades.edit.title')}</DialogTitle>
           </DialogHeader>
           <Alert>
             <AlertDescription>
-              Failed to load trade data. Please try again.
+              {t('trades.edit.loadError')}
             </AlertDescription>
           </Alert>
         </DialogContent>
@@ -184,43 +244,49 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-6xl max-h-[95vh] w-full overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
-          <DialogTitle>Edit Trade - {trade.symbol}</DialogTitle>
+          <DialogTitle>{t('trades.edit.title')} - {trade.symbol}</DialogTitle>
         </DialogHeader>
 
-        {/* Trade Summary */}
-        <div className="bg-muted/50 p-4 rounded-lg">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-            <div>
-              <span className="text-muted-foreground">Symbol:</span>
-              <p className="font-medium">{trade.symbol}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Type:</span>
-              <p className="font-medium">{trade.type}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Quantity:</span>
-              <p className="font-medium">{trade.initialQuantity}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Entry Price:</span>
-              <p className="font-medium">${trade.averageEntryPrice}</p>
-            </div>
-          </div>
-        </div>
+        
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="basic">{t('trades.modal.sections.basicInfo')}</TabsTrigger>
-            <TabsTrigger value="psychology">{t('sections.psychology')}</TabsTrigger>
-            <TabsTrigger value="journal">{t('sections.journal')}</TabsTrigger>
+            <TabsTrigger value="psychology">{t('trades.modal.sections.psychology')}</TabsTrigger>
+            <TabsTrigger value="journal">{t('trades.modal.sections.journal')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic" className="space-y-4">
             <div className="text-sm text-muted-foreground">
                {t('trades.modal.sections.basicInfoDescription')}
+             </div>
+             
+             {/* Trade Summary */}
+             <div className="bg-muted/50 p-4 rounded-lg">
+               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                 <div>
+                   <span className="text-muted-foreground">Symbol:</span>
+                   <p className="font-medium">{trade.symbol}</p>
+                 </div>
+                 <div>
+                   <span className="text-muted-foreground">Type:</span>
+                   <p className="font-medium">{trade.type}</p>
+                 </div>
+                 <div>
+                   <span className="text-muted-foreground">Quantity:</span>
+                   <p className="font-medium">{trade.initialQuantity}</p>
+                 </div>
+                 <div>
+                   <span className="text-muted-foreground">Entry Price:</span>
+                   <p className="font-medium">${trade.averageEntryPrice}</p>
+                 </div>
+               </div>
+             </div>
+             
+             <div className="text-sm text-muted-foreground">
+               Note: Basic trade information (symbol, type, quantity, entry price) cannot be modified. Use the psychology and journal tabs to update trade analysis and notes.
              </div>
           </TabsContent>
 
@@ -244,78 +310,207 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
           <TabsContent value="journal" className="space-y-6">
             {/* Journal Entry */}
             <div className="space-y-3">
-              <Label htmlFor="journalEntry">Journal Entry</Label>
+              <Label htmlFor="journalEntry">{t('trades.modal.journal.journalEntry')}</Label>
               <Textarea
                 id="journalEntry"
-                placeholder="Write a detailed journal entry about this trade..."
+                placeholder={t('trades.modal.journal.journalEntryPlaceholder')}
                 value={journalEntry}
                 onChange={(e) => setJournalEntry(e.target.value)}
                 rows={4}
               />
               <p className="text-xs text-muted-foreground">
-                Detailed analysis and thoughts about this trade
+                {t('trades.modal.journal.journalEntryDescription')}
               </p>
             </div>
 
             {/* Quick Notes */}
             <div className="space-y-3">
-              <Label htmlFor="quickNotes">Quick Notes</Label>
+              <Label htmlFor="quickNotes">{t('trades.modal.journal.quickNotes')}</Label>
               <Textarea
                 id="quickNotes"
-                placeholder="Quick observations or reminders..."
+                placeholder={t('trades.modal.journal.quickNotesPlaceholder')}
                 value={quickNotes}
                 onChange={(e) => setQuickNotes(e.target.value)}
-                rows={2}
+                rows={3}
               />
               <p className="text-xs text-muted-foreground">
-                Brief notes and key observations
+                {t('trades.modal.journal.quickNotesDescription')}
               </p>
             </div>
 
             {/* Lessons Learned */}
             <div className="space-y-3">
-              <Label htmlFor="lessonsLearned">Lessons Learned</Label>
+              <Label htmlFor="lessonsLearned">{t('trades.modal.journal.lessonsLearned')}</Label>
               <Textarea
                 id="lessonsLearned"
-                placeholder="What did you learn from this trade?"
+                placeholder={t('trades.modal.journal.lessonsLearnedPlaceholder')}
                 value={lessonsLearned}
                 onChange={(e) => setLessonsLearned(e.target.value)}
                 rows={3}
               />
               <p className="text-xs text-muted-foreground">
-                Key takeaways and insights gained
+                {t('trades.modal.journal.lessonsLearnedDescription')}
               </p>
             </div>
 
             {/* What Went Well */}
             <div className="space-y-3">
-              <Label htmlFor="whatWentWell">What Went Well</Label>
+              <Label htmlFor="whatWentWell">{t('trades.modal.journal.whatWentWell')}</Label>
               <Textarea
                 id="whatWentWell"
-                placeholder="What aspects of this trade were successful?"
+                placeholder={t('trades.modal.journal.whatWentWellPlaceholder')}
                 value={whatWentWell}
                 onChange={(e) => setWhatWentWell(e.target.value)}
                 rows={3}
               />
               <p className="text-xs text-muted-foreground">
-                Positive aspects and successful elements
+                {t('trades.modal.journal.whatWentWellDescription')}
               </p>
             </div>
 
             {/* What To Improve */}
             <div className="space-y-3">
-              <Label htmlFor="whatToImprove">What To Improve</Label>
+              <Label htmlFor="whatToImprove">{t('trades.modal.journal.whatToImprove')}</Label>
               <Textarea
                 id="whatToImprove"
-                placeholder="What could be improved for future trades?"
+                placeholder={t('trades.modal.journal.whatToImprovePlaceholder')}
                 value={whatToImprove}
                 onChange={(e) => setWhatToImprove(e.target.value)}
                 rows={3}
               />
               <p className="text-xs text-muted-foreground">
-                Areas for improvement and future considerations
+                {t('trades.modal.journal.whatToImproveDescription')}
               </p>
             </div>
+
+            {/* Screenshots & Charts */}
+            <div className="space-y-4">
+              <Label className="text-sm font-medium">{t('trades.modal.journal.screenshotsCharts')}</Label>
+              <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+                <div className="text-center">
+                  <Upload className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
+                  <div>
+                    <label htmlFor="file-upload" className="cursor-pointer">
+                      <span className="text-sm font-medium text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300">
+                        {t('trades.modal.journal.clickToUpload')}
+                      </span>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {t('trades.modal.journal.uploadFormat')}
+                      </p>
+                      <input
+                        id="file-upload"
+                        name="file-upload"
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={handleImageUpload}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {/* Existing Images */}
+            {trade?.files && trade.files.length > 0 && (
+              <div className="space-y-4">
+                <Label className="text-sm font-medium">{t('trades.edit.images.title')}</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {trade.files
+                    .filter(file => !filesToRemove.includes(file.id))
+                    .map((file) => (
+                    <div key={file.id} className="relative group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={file.fileUrl}
+                        alt={file.originalName}
+                        className="w-full h-24 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
+                      />
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          console.log('Delete button clicked!');
+                          console.log('File ID:', file.id);
+                          removeExistingImage(file.id);
+                        }}
+                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-sm cursor-pointer z-10"
+                        title={t('trades.edit.images.delete')}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Images Marked for Deletion */}
+            {filesToRemove.length > 0 && (
+              <div className="space-y-4">
+                <Label className="text-sm font-medium text-red-600">Images to be Deleted</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {trade?.files?.filter(file => filesToRemove.includes(file.id))
+                    .map((file) => (
+                    <div key={file.id} className="relative group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={file.fileUrl}
+                        alt={file.originalName}
+                        className="w-full h-24 object-cover rounded-lg border-2 border-red-300 opacity-60"
+                      />
+                      <button
+                        onClick={() => restoreImage(file.id)}
+                        className="absolute -top-2 -right-2 bg-green-500 hover:bg-green-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                        title="Restore image"
+                      >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                      </button>
+                      <div className="absolute inset-0 bg-red-500/20 rounded-lg" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* New Images to Upload */}
+            {uploadedImages.length > 0 && (
+              <div className="space-y-4">
+                <Label className="text-sm font-medium">{t('trades.edit.images.addImages')}</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {uploadedImages.map((file, index) => (
+                    <div key={index} className="relative group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={`Upload ${index + 1}`}
+                        className="w-full h-24 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
+                      />
+                      <button
+                        onClick={() => removeImage(index)}
+                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+                        title={t('trades.edit.images.delete')}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* No Images State */}
+            {(!trade?.files || trade.files.length === 0) && uploadedImages.length === 0 && (
+              <div className="text-center py-4">
+                <div className="text-muted-foreground">
+                  {t('trades.edit.images.noImages')}
+                </div>
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
@@ -326,10 +521,10 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
           >
-            Cancel
+            {t('trades.edit.buttons.cancel')}
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isSaving ? t('trades.edit.buttons.saving') : t('trades.edit.buttons.save')}
           </Button>
         </div>
       </DialogContent>

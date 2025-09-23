@@ -462,6 +462,10 @@
       "cookies": "Cookie Policy"
     }
   },
+  "sections": {
+    "psychology": "Psychology",
+    "journal": "Journal"
+  },
   "trades": {
     "addTrade": "Add Trade",
     "modal": {
@@ -633,6 +637,37 @@
         "cancel": "Cancel",
         "save": "Save Trade",
         "saving": "Saving..."
+      }
+    },
+    "edit": {
+      "title": "Edit Trade",
+      "loading": "Loading trade data...",
+      "loadError": "Failed to load trade data. Please try again.",
+      "basicInfoDescription": "Basic trade information cannot be modified here.",
+      "basicInfoNote": "Note: Basic trade information (symbol, type, quantity, entry price) cannot be modified. Use the psychology and journal tabs to update trade analysis and notes.",
+      "images": {
+        "title": "Trade Images",
+        "description": "Manage screenshots and charts for this trade",
+        "upload": "Upload Images",
+        "uploadHint": "Click to upload or drag images here",
+        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each",
+        "delete": "Delete Image",
+        "deleteConfirm": "Are you sure you want to delete this image?",
+        "noImages": "No images uploaded yet",
+        "addImages": "Add Images"
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "save": "Save Changes",
+        "saving": "Saving..."
+      },
+      "messages": {
+        "updateSuccess": "Trade updated successfully",
+        "updateError": "Failed to update trade",
+        "imageUploadSuccess": "Image uploaded successfully",
+        "imageUploadError": "Failed to upload image",
+        "imageDeleteSuccess": "Image deleted successfully",
+        "imageDeleteError": "Failed to delete image"
       }
     }
   },
