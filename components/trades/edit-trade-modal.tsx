@@ -11,6 +11,7 @@ import { EmotionTracker } from './emotion-tracker';
 import { toast } from 'sonner';
 import { Upload, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useUserPlan } from '@/hooks/useUserPlan';
 
 interface TradeData {
   id: string;
@@ -50,6 +51,7 @@ interface EditTradeModalProps {
 
 export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditTradeModalProps) {
   const t = useTranslations();
+  const { data: userPlan } = useUserPlan();
   const [isLoading, setIsLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState('basic');
@@ -149,14 +151,14 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
       // Add psychology and journal data
       const updateData = {
-        psychology: {
+        psychology: userPlan?.limits?.canUsePsychologyTracking ? {
           emotionBefore: emotionBefore || null,
           emotionAfter: emotionAfter || null,
           confidenceLevel: parseInt(confidenceLevel),
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
           marketCondition: marketCondition || null
-        },
+        } : undefined,
         journal: {
           journalEntry: journalEntry.trim() || null,
           quickNotes: quickNotes.trim() || null,

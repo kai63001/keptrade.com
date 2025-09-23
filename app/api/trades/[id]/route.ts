@@ -6,6 +6,7 @@ import { eq, inArray, and } from 'drizzle-orm';
 import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-files';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
+import { canUsePsychologyTracking } from '@/lib/utils/trade-validation';
 
 interface StopLossRequest {
   price?: string | null;
@@ -644,6 +645,17 @@ export async function PATCH(
 
     if (!psychology && !journal) {
       return Response.json({ error: 'Psychology or journal data is required' }, { status: 400 });
+    }
+
+    // Check if user can use psychology tracking
+    if (psychology) {
+      const psychologyCheck = await canUsePsychologyTracking();
+      if (!psychologyCheck.canUse) {
+        return Response.json({
+          error: psychologyCheck.reason || 'Psychology tracking not available',
+          upgradeRequired: psychologyCheck.upgradeRequired,
+        }, { status: 403 });
+      }
     }
 
     // Verify trade ownership

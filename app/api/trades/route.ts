@@ -386,7 +386,8 @@ export async function POST(request: Request) {
       : [];
 
     // Check if user can use advanced features (multi-entry, manual close)
-    if (normalizedTakeProfits.length > 1 || normalizedManualCloses.length > 0) {
+    // Free users can have 1 target and 1 manual close, but need upgrade for more
+    if (normalizedTakeProfits.length > 1 || normalizedManualCloses.length > 1) {
       const advancedFeaturesCheck = await canUseAdvancedTradeFeatures();
       if (!advancedFeaturesCheck.canUse) {
         return Response.json({
@@ -396,11 +397,19 @@ export async function POST(request: Request) {
       }
     }
 
-    // Limit manual closes to 1 per trade
-    if (normalizedManualCloses.length > 1) {
+    // Limit manual closes to 2 per trade (1 for free users, 2 for paid users)
+    if (normalizedManualCloses.length > 2) {
       return Response.json({
-        error: 'Only 1 manual close is allowed per trade',
+        error: 'Maximum 2 manual closes are allowed per trade',
         upgradeRequired: 'Upgrade to PRO for unlimited manual closes',
+      }, { status: 400 });
+    }
+
+    // Limit take profits to 2 per trade (1 for free users, 2 for paid users)
+    if (normalizedTakeProfits.length > 2) {
+      return Response.json({
+        error: 'Maximum 2 take profit targets are allowed per trade',
+        upgradeRequired: 'Upgrade to PRO for unlimited take profits',
       }, { status: 400 });
     }
 

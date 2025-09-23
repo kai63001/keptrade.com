@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Brain, Heart, Target, TrendingUp, CheckCircle2, XCircle, Calendar, CloudyIcon } from 'lucide-react';
+import { Brain, Heart, Target, TrendingUp, CheckCircle2, XCircle, Calendar, CloudyIcon, Crown } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -14,6 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { useUserPlan } from '@/hooks/useUserPlan';
 
 interface EmotionTrackerProps {
   emotionBefore: string;
@@ -72,6 +79,16 @@ export function EmotionTracker({
 }: EmotionTrackerProps) {
   const t = useTranslations('trades.modal.psychology');
   const confidenceValue = parseInt(confidenceLevel) || 5;
+  const { data: userPlan, isLoading } = useUserPlan();
+  const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
+
+  const canUsePsychology = userPlan?.limits?.canUsePsychologyTracking || false;
+
+  const handlePsychologyInteraction = () => {
+    if (!canUsePsychology && !isLoading) {
+      setShowUpgradeModal(true);
+    }
+  };
 
   const getConfidenceColor = (value: number) => {
     if (value >= 8) return 'text-green-600';
@@ -88,15 +105,15 @@ export function EmotionTracker({
     return t('confidenceScale.notConfident');
   };
 
-  const EmotionSelector = ({ 
-    value, 
-    onChange, 
-    label, 
-    icon 
-  }: { 
-    value: string; 
-    onChange: (value: string) => void; 
-    label: string; 
+  const EmotionSelector = ({
+    value,
+    onChange,
+    label,
+    icon
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
     icon: React.ReactNode;
   }) => (
     <div className="space-y-3">
@@ -113,9 +130,17 @@ export function EmotionTracker({
             size="sm"
             className={cn(
               "justify-start h-auto p-3 transition-all",
-              value === emotion.value && emotion.color
+              value === emotion.value && emotion.color,
+              !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
             )}
-            onClick={() => onChange(emotion.value)}
+            onClick={() => {
+              if (!canUsePsychology && !isLoading) {
+                handlePsychologyInteraction();
+                return;
+              }
+              onChange(emotion.value);
+            }}
+            disabled={!canUsePsychology && !isLoading}
           >
             <span className="mr-2 text-base">{emotion.icon}</span>
             <span className="text-xs">{t(`emotions.${emotion.key}`)}</span>
@@ -131,6 +156,12 @@ export function EmotionTracker({
       <div className="flex items-center gap-2 pb-2 border-b">
         <Brain className="h-5 w-5 text-muted-foreground" />
         <h3 className="font-semibold text-base">{t('title')}</h3>
+        {!canUsePsychology && !isLoading && (
+          <div className="ml-auto flex items-center gap-1">
+            <Crown className="h-4 w-4 text-amber-600" />
+            <span className="text-xs text-amber-600 font-medium">STARTER+</span>
+          </div>
+        )}
       </div>
 
       {/* Emotion Before Trade */}
@@ -158,11 +189,21 @@ export function EmotionTracker({
         <div className="space-y-2">
           <Slider
             value={[confidenceValue]}
-            onValueChange={(value) => onConfidenceLevelChange(value[0].toString())}
+            onValueChange={(value) => {
+              if (!canUsePsychology && !isLoading) {
+                handlePsychologyInteraction();
+                return;
+              }
+              onConfidenceLevelChange(value[0].toString());
+            }}
             max={10}
             min={1}
             step={1}
-            className="w-full"
+            className={cn(
+              "w-full",
+              !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
+            )}
+            disabled={!canUsePsychology && !isLoading}
           />
           <div className="flex justify-between items-center">
             <span className="text-xs text-muted-foreground">{t('confidenceScale.notConfident')}</span>
@@ -188,9 +229,17 @@ export function EmotionTracker({
               size="sm"
               className={cn(
                 "flex-1 justify-center gap-2",
-                wasPlanned === 'true' && "bg-green-100 text-green-800 hover:bg-green-200"
+                wasPlanned === 'true' && "bg-green-100 text-green-800 hover:bg-green-200",
+                !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
               )}
-              onClick={() => onWasPlannedChange('true')}
+              onClick={() => {
+                if (!canUsePsychology && !isLoading) {
+                  handlePsychologyInteraction();
+                  return;
+                }
+                onWasPlannedChange('true');
+              }}
+              disabled={!canUsePsychology && !isLoading}
             >
               <CheckCircle2 className="h-4 w-4" />
               {t('plannedOptions.yes')}
@@ -201,9 +250,17 @@ export function EmotionTracker({
               size="sm"
               className={cn(
                 "flex-1 justify-center gap-2",
-                wasPlanned === 'false' && "bg-red-100 text-red-800 hover:bg-red-200"
+                wasPlanned === 'false' && "bg-red-100 text-red-800 hover:bg-red-200",
+                !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
               )}
-              onClick={() => onWasPlannedChange('false')}
+              onClick={() => {
+                if (!canUsePsychology && !isLoading) {
+                  handlePsychologyInteraction();
+                  return;
+                }
+                onWasPlannedChange('false');
+              }}
+              disabled={!canUsePsychology && !isLoading}
             >
               <XCircle className="h-4 w-4" />
               {t('plannedOptions.no')}
@@ -223,9 +280,17 @@ export function EmotionTracker({
               size="sm"
               className={cn(
                 "flex-1 justify-center gap-2",
-                followedRules === 'true' && "bg-green-100 text-green-800 hover:bg-green-200"
+                followedRules === 'true' && "bg-green-100 text-green-800 hover:bg-green-200",
+                !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
               )}
-              onClick={() => onFollowedRulesChange('true')}
+              onClick={() => {
+                if (!canUsePsychology && !isLoading) {
+                  handlePsychologyInteraction();
+                  return;
+                }
+                onFollowedRulesChange('true');
+              }}
+              disabled={!canUsePsychology && !isLoading}
             >
               <CheckCircle2 className="h-4 w-4" />
               {t('plannedOptions.yes')}
@@ -236,9 +301,17 @@ export function EmotionTracker({
               size="sm"
               className={cn(
                 "flex-1 justify-center gap-2",
-                followedRules === 'false' && "bg-red-100 text-red-800 hover:bg-red-200"
+                followedRules === 'false' && "bg-red-100 text-red-800 hover:bg-red-200",
+                !canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed"
               )}
-              onClick={() => onFollowedRulesChange('false')}
+              onClick={() => {
+                if (!canUsePsychology && !isLoading) {
+                  handlePsychologyInteraction();
+                  return;
+                }
+                onFollowedRulesChange('false');
+              }}
+              disabled={!canUsePsychology && !isLoading}
             >
               <XCircle className="h-4 w-4" />
               {t('plannedOptions.no')}
@@ -253,8 +326,18 @@ export function EmotionTracker({
           <TrendingUp className="h-4 w-4" />
           {t('market')}
         </Label>
-        <Select value={marketCondition} onValueChange={onMarketConditionChange}>
-          <SelectTrigger>
+        <Select
+          value={marketCondition}
+          onValueChange={(value) => {
+            if (!canUsePsychology && !isLoading) {
+              handlePsychologyInteraction();
+              return;
+            }
+            onMarketConditionChange(value);
+          }}
+          disabled={!canUsePsychology && !isLoading}
+        >
+          <SelectTrigger className={cn(!canUsePsychology && !isLoading && "opacity-60 cursor-not-allowed")}>
             <SelectValue placeholder={t('marketPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
@@ -272,6 +355,31 @@ export function EmotionTracker({
           </SelectContent>
         </Select>
       </div>
+
+      {/* Upgrade Modal */}
+      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-600" />
+              Upgrade Required
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
+              Psychology tracking requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
+            </p>
+            <div className="flex gap-3">
+              <Button variant="outline" onClick={() => setShowUpgradeModal(false)} className="flex-1">
+                Maybe Later
+              </Button>
+              <Button onClick={() => window.location.href = '/dashboard/upgrade'} className="flex-1">
+                Upgrade Now
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </div>
   );

@@ -144,6 +144,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
+  const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
 
   // Fetch playbooks when modal opens
   React.useEffect(() => {
@@ -301,7 +302,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         if (isNaN(targetAmount) || targetAmount <= 0) {
           errors.push(`Take Profit ${index + 1}: Amount must be a valid positive number`);
         }
-        
+
         // Only count executed (non-pending) TPs for validation
         // Pending TPs are just planned and don't count against the quantity
         if (!target.isPending) {
@@ -310,9 +311,12 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       }
     });
 
-    // Only check executed TP quantities (pending TPs don't count)
-    if (totalExecutedTPQuantity > totalQuantity) {
-      errors.push(`Total executed Take Profit quantity (${totalExecutedTPQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    // For free users, only check TP quantities if they have more than 1 target
+    // Free users can customize amounts for their 1 allowed target
+    if (userPlan?.limits.canUseAdvancedFeatures || targets.length > 1) {
+      if (totalExecutedTPQuantity > totalQuantity) {
+        errors.push(`Total executed Take Profit quantity (${totalExecutedTPQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+      }
     }
 
     // Validate manual closes (manual closes are always executed, never pending)
@@ -325,7 +329,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           errors.push(`Manual Close ${index + 1}: Date/time is required`);
         }
       }
-      
+
       if (close.price && !close.amount) {
         errors.push(`Manual Close ${index + 1}: Amount is required when price is set`);
       }
@@ -348,10 +352,12 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       }
     });
 
-    // Check if executed quantities exceed trade quantity
-    // Only executed TPs and all manual closes count (pending TPs don't count)
-    if (totalExecutedTPQuantity + totalManualCloseQuantity > totalQuantity) {
-      errors.push(`Total closed quantity (${totalExecutedTPQuantity + totalManualCloseQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+    // For free users, only check manual close quantities if they have more than 1 manual close
+    // Free users can customize amounts for their 1 allowed manual close
+    if (userPlan?.limits.canUseAdvancedFeatures || manualCloses.length > 1) {
+      if (totalExecutedTPQuantity + totalManualCloseQuantity > totalQuantity) {
+        errors.push(`Total closed quantity (${totalExecutedTPQuantity + totalManualCloseQuantity}) cannot exceed trade quantity (${totalQuantity})`);
+      }
     }
 
     return errors;
@@ -421,14 +427,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
         selectedPlaybookIds: selectedPlaybookIds,
         ruleCompletionData: convertRuleCompletionDataForAPI(selectedPlaybookIds, ruleCompletionData),
-        psychology: {
+        psychology: userPlan?.limits?.canUsePsychologyTracking ? {
           emotionBefore: emotionBefore || null,
           emotionAfter: emotionAfter || null,
           confidenceLevel: parseInt(confidenceLevel),
           wasPlanned: wasPlanned === 'true',
           followedRules: followedRules === 'true',
           marketCondition: marketCondition || null
-        },
+        } : undefined,
         journal: {
           journalEntry: journalEntry.trim() || null,
           quickNotes: quickNotes.trim() || null,
@@ -495,7 +501,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[95vh] w-full overflow-y-auto sm:max-w-6xl">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
@@ -780,26 +787,23 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">{t('targets.title')}</h3>
                   <Button
-                    onClick={addTarget}
+                    onClick={() => {
+                      if (targets.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
+                        setShowUpgradeModal(true);
+                      } else {
+                        addTarget();
+                      }
+                    }}
                     size="sm"
-                    disabled={planLoading || !userPlan?.limits.canUseAdvancedFeatures || targets.length >= 1}
-                    title={planLoading ? "Loading plan information..." : !userPlan?.limits.canUseAdvancedFeatures ? "Multi Take Profit requires STARTER or PRO plan" : targets.length >= 1 ? "Maximum 1 Take Profit target" : undefined}
+                    disabled={planLoading || targets.length >= 2}
+                    title={planLoading ? "Loading plan information..." : targets.length >= 2 ? "Maximum 2 Take Profit targets" : undefined}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {t('targets.addTarget')}
                   </Button>
                 </div>
 
-                {!userPlan?.limits.canUseAdvancedFeatures && (
-                  <Alert className="border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/20">
-                    <Crown className="h-4 w-4 text-amber-600" />
-                    <AlertDescription className="text-sm">
-                      Multiple Take Profit targets require a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
-                      <span className="text-amber-600 font-medium cursor-pointer hover:underline">Upgrade now</span>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
+  
                 {/* Quantity Allocation Summary */}
                 {/* {quantity && parseFloat(quantity) > 0 && (
                   <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
@@ -1003,10 +1007,16 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">{t('manualClose.title')}</h3>
                   <Button
-                    onClick={addManualClose}
+                    onClick={() => {
+                      if (manualCloses.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
+                        setShowUpgradeModal(true);
+                      } else {
+                        addManualClose();
+                      }
+                    }}
                     size="sm"
-                    disabled={planLoading || manualCloses.length >= 1}
-                    title={planLoading ? "Loading plan information..." : manualCloses.length >= 1 ? "Maximum 1 Manual Close per trade" : undefined}
+                    disabled={planLoading || manualCloses.length >= 2}
+                    title={planLoading ? "Loading plan information..." : manualCloses.length >= 2 ? "Maximum 2 Manual Closes per trade" : undefined}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Add Manual Close
@@ -1319,5 +1329,76 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
       </DialogContent>
     </Dialog>
+
+    {/* Upgrade Modal */}
+    <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-amber-600" />
+            Upgrade Required
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            This feature requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setShowUpgradeModal(false)}
+              className="flex-1"
+            >
+              Maybe Later
+            </Button>
+            <Button
+              onClick={() => {
+                // Navigate to upgrade page
+                window.location.href = '/dashboard/upgrade';
+              }}
+              className="flex-1"
+            >
+              Upgrade Now
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+
+    {/* Upgrade Modal */}
+    <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Crown className="h-5 w-5 text-amber-600" />
+            Upgrade Required
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            This feature requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
+          </p>
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              onClick={() => setShowUpgradeModal(false)}
+              className="flex-1"
+            >
+              Maybe Later
+            </Button>
+            <Button
+              onClick={() => {
+                // Navigate to upgrade page
+                window.location.href = '/dashboard/upgrade';
+              }}
+              className="flex-1"
+            >
+              Upgrade Now
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
