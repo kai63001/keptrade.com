@@ -15,9 +15,15 @@ import {
   ChevronRight,
   Target,
   Files,
+  Crown,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { UserButton } from '@clerk/nextjs';
+import { UpgradePrompt } from '@/components/server/upgrade-prompt';
+import { SubscriptionBadge } from '@/components/server/subscription-badge';
+import { SubscriptionManageButton } from '@/components/server/subscription-manage-button';
+
 
 const getMenuItems = () => [
   {
@@ -143,6 +149,9 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 p-4 space-y-2">
+        {/* Upgrade prompt for free and starter plan users */}
+        <UpgradePrompt collapsed={collapsed} />
+
         {menuItems.map((item) => {
           const Icon = item.icon;
           // Fixed active state logic: exact match for /dashboard, or starts with for sub-pages
@@ -169,7 +178,7 @@ export function Sidebar() {
       {/* User Profile */}
       <div className="p-4 border-t border-neutral-200 dark:border-neutral-800">
         <div className="flex items-center space-x-3">
-          <UserButton 
+          <UserButton
             appearance={{
               elements: {
                 avatarBox: "h-8 w-8"
@@ -178,12 +187,11 @@ export function Sidebar() {
           />
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-neutral-900 dark:text-white truncate">
-                User Profile
-              </p>
+              <SubscriptionBadge collapsed={collapsed} />
               <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
                 Manage account
               </p>
+              <SubscriptionManageButton collapsed={collapsed} />
             </div>
           )}
         </div>
