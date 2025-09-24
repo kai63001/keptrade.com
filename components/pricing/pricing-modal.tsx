@@ -12,11 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, X, ArrowRight, Zap, Loader2 } from "lucide-react";
+import { CheckCircle, X, ArrowRight, Zap } from "lucide-react";
 import { pricingPlans, type PricingPlan } from "@/lib/pricing-plans";
-import { useSubscriptionManager } from "@/hooks/useSubscriptionManager";
-import { ClerkBillingPortal } from "@/components/billing/clerk-billing-portal";
-import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 interface PricingModalProps {
   open: boolean;
@@ -26,31 +24,12 @@ interface PricingModalProps {
 
 export function PricingModal({ open, onOpenChange, currentPlan = 'free' }: PricingModalProps) {
   const [isYearly, setIsYearly] = useState(false);
-  const [showClerkBilling, setShowClerkBilling] = useState(false);
+  const router = useRouter();
 
-  const { handleUpgrade, isUpgrading, manageSubscription } = useSubscriptionManager({
-    currentPlan,
-    onUpgradeSuccess: () => {
-      toast.success("Upgrade successful! Your subscription has been updated successfully.");
-      onOpenChange(false);
-    },
-    onError: (errorMsg) => {
-      toast.error(`Upgrade failed: ${errorMsg}`);
-    }
-  });
-
-  const onPlanUpgrade = async (planId: PricingPlan['id']) => {
-    if (planId === 'free') {
-      await handleUpgrade(planId, isYearly ? 'yearly' : 'monthly');
-    } else {
-      // For paid plans, use the real Clerk billing portal
-      setShowClerkBilling(true);
-    }
-  };
-
-  const handleManageSubscription = async () => {
-    await manageSubscription();
-    setShowClerkBilling(true);
+  const onPlanUpgrade = (planId: PricingPlan['id']) => {
+    // Navigate to upgrade page for all plans
+    router.push('/dashboard/upgrade');
+    onOpenChange(false);
   };
 
   return (
@@ -211,30 +190,10 @@ export function PricingModal({ open, onOpenChange, currentPlan = 'free' }: Prici
                         : 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
                     }`}
                     onClick={() => onPlanUpgrade(plan.id)}
-                    disabled={plan.id === currentPlan || isUpgrading}
+                    disabled={plan.id === currentPlan}
                   >
-                    {isUpgrading && plan.id !== currentPlan ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Processing...
-                      </>
-                    ) : plan.id === currentPlan ? (
-                      <div className="flex items-center justify-center gap-2">
-                        Current Plan
-                        {plan.id !== 'free' && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleManageSubscription();
-                            }}
-                            className="ml-2 h-6 text-xs text-blue-400 hover:bg-blue-500/20 px-2"
-                          >
-                            Manage
-                          </Button>
-                        )}
-                      </div>
+                    {plan.id === currentPlan ? (
+                      'Current Plan'
                     ) : (
                       <>
                         {plan.cta}
@@ -274,13 +233,6 @@ export function PricingModal({ open, onOpenChange, currentPlan = 'free' }: Prici
         </div>
       </DialogContent>
     </Dialog>
-
-    {/* Clerk Billing Portal */}
-    <ClerkBillingPortal
-      isOpen={showClerkBilling}
-      onClose={() => setShowClerkBilling(false)}
-      currentPlan={currentPlan}
-    />
     </>
   );
 }

@@ -26,12 +26,10 @@ import {
   Sparkles,
   MapPin,
 } from "lucide-react";
-import { PricingModal } from "@/components/pricing/pricing-modal";
 import { pricingPlans } from "@/lib/pricing-plans";
 
 export function HomeContent() {
   const t = useTranslations();
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
   const [isYearly, setIsYearly] = useState(false);
 
   return (
@@ -48,13 +46,14 @@ export function HomeContent() {
           </div>
           <div className="flex items-center gap-4">
             <LanguageSwitcher />
-            <Button
-              variant="ghost"
-              className="text-gray-400 hover:text-white hover:bg-neutral-800/50"
-              onClick={() => setIsPricingModalOpen(true)}
-            >
-              Pricing
-            </Button>
+            <Link href="/dashboard/upgrade">
+              <Button
+                variant="ghost"
+                className="text-gray-400 hover:text-white hover:bg-neutral-800/50"
+              >
+                Pricing
+              </Button>
+            </Link>
             <Link href="/sign-in">
               <Button
                 variant="ghost"
@@ -696,19 +695,20 @@ export function HomeContent() {
                   )}
 
                   <div className="mt-auto"> {/* This pushes the button to the bottom */}
+                    <Link href="/dashboard/upgrade">
                     <Button
-                    className={`w-full py-3 font-medium rounded-lg transition-all duration-300 ${
-                      plan.popular
-                        ? 'bg-white text-black hover:bg-gray-200 font-semibold shadow-lg'
-                        : plan.id === 'free'
-                        ? 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
-                        : 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
-                    }`}
-                    onClick={() => setIsPricingModalOpen(true)}
-                  >
-                    {plan.cta}
-                    <ArrowRight className="ml-2 w-4 h-4" />
-                  </Button>
+                      className={`w-full py-3 font-medium rounded-lg transition-all duration-300 ${
+                        plan.popular
+                          ? 'bg-white text-black hover:bg-gray-200 font-semibold shadow-lg'
+                          : plan.id === 'free'
+                          ? 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
+                          : 'bg-neutral-800 hover:bg-neutral-700 text-white border-0'
+                      }`}
+                    >
+                      {plan.cta}
+                      <ArrowRight className="ml-2 w-4 h-4" />
+                    </Button>
+                  </Link>
                   </div>
                 </CardContent>
               </Card>
@@ -874,12 +874,6 @@ export function HomeContent() {
           </div>
         </div>
       </footer>
-
-      {/* Pricing Modal */}
-      <PricingModal
-        open={isPricingModalOpen}
-        onOpenChange={setIsPricingModalOpen}
-      />
     </div>
   );
 }
