@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmotionTracker } from './emotion-tracker';
 import { toast } from 'sonner';
-import { Upload, Trash2 } from 'lucide-react';
+import { Upload, Trash2, Crown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useUserPlan } from '@/hooks/useUserPlan';
 
@@ -53,6 +53,10 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   const t = useTranslations();
   const { data: userPlan } = useUserPlan();
   const [isLoading, setIsLoading] = React.useState(true);
+
+  // Check if user can upload images
+  const canUploadImages = userPlan?.limits?.canUploadImages || false;
+  const planLoading = !userPlan;
   const [isSaving, setIsSaving] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState('basic');
   const [trade, setTrade] = React.useState<TradeData | null>(null);
@@ -73,6 +77,7 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   // Image state
   const [uploadedImages, setUploadedImages] = React.useState<File[]>([]);
   const [filesToRemove, setFilesToRemove] = React.useState<string[]>([]);
+  const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
 
   
   const loadTradeData = React.useCallback(async () => {
@@ -117,6 +122,10 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
   // Handle image upload
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!canUploadImages) {
+      setShowUpgradeModal(true);
+      return;
+    }
     const files = Array.from(event.target.files || []);
     setUploadedImages([...uploadedImages, ...files]);
   };
@@ -171,11 +180,14 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
       formData.append('payload', JSON.stringify(updateData));
 
-      // Add new images
-      if (uploadedImages.length > 0) {
+      // Add new images only if user can upload them
+      if (canUploadImages && uploadedImages.length > 0) {
         uploadedImages.forEach((file) => {
           formData.append('screenshots', file);
         });
+      } else if (uploadedImages.length > 0) {
+        // Clear uploaded images if user can't upload them
+        setUploadedImages([]);
       }
 
       const response = await fetch(`/api/trades/${tradeId}`, {
@@ -189,7 +201,7 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
         throw new Error(errorData.error || 'Failed to update trade');
       }
 
-      const result = await response.json();
+      await response.json();
 
       toast.success(t('trades.edit.messages.updateSuccess'));
       // Reset state after successful save
@@ -383,18 +395,62 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
 
             {/* Screenshots & Charts */}
             <div className="space-y-4">
-              <Label className="text-sm font-medium">{t('trades.modal.journal.screenshotsCharts')}</Label>
-              <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">{t('trades.modal.journal.screenshotsCharts')}</Label>
+                {!canUploadImages && !planLoading && (
+                  <div className="flex items-center space-x-1 text-amber-600">
+                    <Crown className="w-4 h-4" />
+                    <span className="text-xs font-medium">{t('common.premium')}</span>
+                  </div>
+                )}
+              </div>
+              <div
+                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                  canUploadImages
+                    ? 'border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-600'
+                    : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50 cursor-not-allowed'
+                }`}
+                onClick={() => {
+                  if (!canUploadImages && !planLoading) {
+                    setShowUpgradeModal(true);
+                  }
+                }}
+              >
                 <div className="text-center">
-                  <Upload className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
+                  <Upload className={`mx-auto h-8 w-8 mb-3 ${
+                    canUploadImages ? 'text-neutral-400' : 'text-neutral-500'
+                  }`} />
                   <div>
-                    <label htmlFor="file-upload" className="cursor-pointer">
-                      <span className="text-sm font-medium text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300">
+                    <label
+                      htmlFor="file-upload"
+                      className={`cursor-pointer ${
+                        !canUploadImages ? 'pointer-events-none' : ''
+                      }`}
+                      onClick={(e) => {
+                        if (!canUploadImages) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }
+                      }}
+                    >
+                      <span className={`text-sm font-medium ${
+                        canUploadImages
+                          ? 'text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300'
+                          : 'text-neutral-500'
+                      }`}>
                         {t('trades.modal.journal.clickToUpload')}
                       </span>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className={`text-xs mt-1 ${
+                        canUploadImages ? 'text-muted-foreground' : 'text-neutral-500'
+                      }`}>
                         {t('trades.modal.journal.uploadFormat')}
                       </p>
+                      {!canUploadImages && !planLoading && (
+                        <div className="flex items-center justify-center space-x-1 text-amber-600 mt-2">
+                          <Crown className="w-4 h-4" />
+                          <span className="text-xs font-medium">{t('common.upgradeToUpload')}</span>
+                        </div>
+                      )}
                       <input
                         id="file-upload"
                         name="file-upload"
@@ -403,6 +459,7 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
                         accept="image/*"
                         className="sr-only"
                         onChange={handleImageUpload}
+                        disabled={!canUploadImages}
                       />
                     </label>
                   </div>
@@ -523,6 +580,40 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
             {isSaving ? t('trades.edit.buttons.saving') : t('trades.edit.buttons.save')}
           </Button>
         </div>
+
+        {/* Upgrade Modal */}
+        {showUpgradeModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+            <div className="bg-white dark:bg-neutral-900 rounded-lg p-6 max-w-md w-full mx-4">
+              <div className="flex items-center justify-center w-12 h-12 mx-auto bg-amber-100 dark:bg-amber-900/20 rounded-full mb-4">
+                <Crown className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-center mb-2">
+                {t('common.upgradeRequired')}
+              </h3>
+              <p className="text-muted-foreground text-center mb-6">
+                {t('trades.modal.upgrade.imageUploadFeature')}
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="flex-1"
+                >
+                  {t('common.maybeLater')}
+                </Button>
+                <Button
+                  onClick={() => {
+                    window.location.href = '/dashboard/upgrade';
+                  }}
+                  className="flex-1 bg-amber-600 hover:bg-amber-700"
+                >
+                  {t('common.upgradeNow')}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

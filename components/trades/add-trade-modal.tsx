@@ -84,6 +84,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // User plan for feature restrictions
   const { data: userPlan, isLoading: planLoading } = useUserPlan();
+
+  // Check if user can upload images
+  const canUploadImages = userPlan?.limits?.canUploadImages || false;
   
   // Loading state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -216,6 +219,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Handle image upload
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!canUploadImages && !planLoading) {
+      setShowUpgradeModal(true);
+      return;
+    }
     const files = Array.from(event.target.files || []);
     setUploadedImages([...uploadedImages, ...files]);
   };
@@ -447,10 +454,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       const formData = new FormData();
       formData.append('payload', JSON.stringify(tradeData));
 
-      if (uploadedImages.length > 0) {
+      // Only include images if user can upload them
+      if (canUploadImages && uploadedImages.length > 0) {
         uploadedImages.forEach((file) => {
           formData.append('screenshots', file);
         });
+      } else if (uploadedImages.length > 0) {
+        // Clear uploaded images if user can't upload them
+        setUploadedImages([]);
       }
 
       const response = await fetch('/api/trades', {
@@ -1259,16 +1270,55 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
               {/* Image Upload */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium">{t('journal.screenshotsCharts')}</Label>
-                <div className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium">{t('journal.screenshotsCharts')}</Label>
+                  {!canUploadImages && !planLoading && (
+                    <div className="flex items-center gap-1">
+                      <Crown className="h-4 w-4 text-amber-600" />
+                      <span className="text-xs text-amber-600 font-medium">STARTER+</span>
+                    </div>
+                  )}
+                </div>
+                <div
+                  className={cn(
+                    "border-2 border-dashed rounded-lg p-6 transition-colors",
+                    canUploadImages
+                      ? "border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-600 cursor-pointer"
+                      : "border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 cursor-not-allowed"
+                  )}
+                  onClick={() => {
+                    if (!canUploadImages && !planLoading) {
+                      setShowUpgradeModal(true);
+                    }
+                  }}
+                >
                   <div className="text-center">
-                    <Upload className="mx-auto h-8 w-8 text-neutral-400 mb-3" />
+                    <Upload className={cn(
+                      "mx-auto h-8 w-8 mb-3",
+                      canUploadImages ? "text-neutral-400" : "text-neutral-300 dark:text-neutral-600"
+                    )} />
                     <div>
-                      <label htmlFor="file-upload" className="cursor-pointer">
-                        <span className="text-sm font-medium text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300">
+                      <label
+                        htmlFor="file-upload"
+                        className={cn(
+                          "cursor-pointer",
+                          !canUploadImages && !planLoading && "cursor-not-allowed"
+                        )}
+                      >
+                        <span className={cn(
+                          "text-sm font-medium",
+                          canUploadImages
+                            ? "text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300"
+                            : "text-neutral-500 dark:text-neutral-400"
+                        )}>
                           {t('journal.clickToUpload')}
                         </span>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <p className={cn(
+                          "text-xs mt-1",
+                          canUploadImages
+                            ? "text-muted-foreground"
+                            : "text-neutral-400 dark:text-neutral-500"
+                        )}>
                           {t('journal.uploadFormat')}
                         </p>
                         <input
@@ -1279,6 +1329,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                           accept="image/*"
                           className="sr-only"
                           onChange={handleImageUpload}
+                          disabled={!canUploadImages && !planLoading}
                         />
                       </label>
                     </div>
