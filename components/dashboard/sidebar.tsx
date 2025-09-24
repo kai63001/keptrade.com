@@ -15,14 +15,11 @@ import {
   ChevronRight,
   Target,
   Files,
-  Crown,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserButton } from "@clerk/nextjs";
 import { UpgradePrompt } from "@/components/server/upgrade-prompt";
 import { SubscriptionBadge } from "@/components/server/subscription-badge";
-import { SubscriptionManageButton } from "@/components/server/subscription-manage-button";
 
 const getMenuItems = () => [
   {

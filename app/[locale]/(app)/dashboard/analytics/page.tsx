@@ -578,7 +578,7 @@ const AnalyticsPage = () => {
         totalTradesExecuted
       }
     };
-  }, [analyticsData, calculateSharpeRatio, t]);
+  }, [analyticsData, calculateSharpeRatio, t, preferences]);
 
   const performanceBadge = useMemo(() => {
     if (!analyticsMetrics) return null;

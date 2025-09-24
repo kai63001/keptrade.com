@@ -27,7 +27,6 @@ export async function GET() {
 
     return Response.json({
       plan: planType,
-      planType,
       limits: {
         canUseAdvancedFeatures: planType !== 'FREE',
         canUsePsychologyTracking: planType === 'STARTER' || planType === 'PRO',

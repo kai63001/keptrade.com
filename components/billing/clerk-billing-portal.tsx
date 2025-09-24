@@ -70,7 +70,7 @@ function PaymentForm() {
 function UpgradePlan({ planId, billingPeriod = 'monthly', onSuccess }: {
   planId: 'cplan_336IDwoNMRxqs7OtoF4LFsHLGsP' | 'cplan_31kClG7UIjCmlSVG3PcYThsy9YO';
   billingPeriod?: 'monthly' | 'yearly';
-  onSuccess: () => void;
+  onSuccess?: () => void;
 }) {
   // Map Clerk plan IDs to our internal plan IDs
   const internalPlanId = planId === 'cplan_336IDwoNMRxqs7OtoF4LFsHLGsP' ? 'starter' : 'pro';

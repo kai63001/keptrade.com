@@ -1,4 +1,4 @@
-const { formatInTimeZone } = require('date-fns-tz');
+import { formatInTimeZone } from 'date-fns-tz';
 
 // Test the format conversion function
 function convertDateFormatToPattern(userFormat) {
