@@ -1136,6 +1136,10 @@
       }
     }
   },
+  "common": {
+    "premium": "Premium",
+    "upgradeToUpload": "Upgrade to upload images"
+  },
   "dashboardSettings": {
     "title": "Settings",
     "subtitle": "Manage your account preferences and trading settings",

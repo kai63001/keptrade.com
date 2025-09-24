@@ -2,7 +2,8 @@ import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { portfolios, portfolioTransactions } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
-import { canUserPerformAction } from '@/lib/utils/plan-validation';
+import { getUserPlanType } from '@/lib/utils/plan-validation';
+import { planLimits } from '@/lib/db';
 
 // GET - List all user portfolios
 export async function GET() {
@@ -57,11 +58,29 @@ export async function POST(request: Request) {
     }
 
     // Check if user can create more portfolios based on their plan
-    const portfolioValidation = await canUserPerformAction('create_portfolio');
-    if (!portfolioValidation.canPerform) {
+    const planType = await getUserPlanType();
+    const planConfig = planLimits[planType];
+
+    // Get current portfolio count
+    const userPortfolios = await db.query.portfolios.findMany({
+      where: eq(portfolios.userId, clerkUser.id),
+      columns: { id: true }
+    });
+
+    const currentCount = userPortfolios.length;
+    const maxAllowed = planConfig.maxPortfolios;
+    const canCreate = maxAllowed === -1 || currentCount < maxAllowed;
+
+    if (!canCreate) {
+      const upgradeRequired = planType === 'FREE' ? 'STARTER' : 'PRO';
+      const upgradeMessage = planType === 'FREE' 
+        ? 'Upgrade to STARTER for 3 portfolios or PRO for unlimited portfolios'
+        : 'Upgrade to PRO for unlimited portfolios';
+
       return Response.json({
-        error: portfolioValidation.reason || 'Portfolio limit exceeded',
-        upgradeRequired: portfolioValidation.upgradeRequired,
+        error: `You've reached the maximum of ${maxAllowed} portfolios for your plan`,
+        upgradeRequired,
+        upgradeMessage,
       }, { status: 403 });
     }
 

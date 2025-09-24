@@ -37,9 +37,9 @@ export function usePortfolioLimits() {
 
   // Calculate client-side as fallback
   const clientSideCheck: PortfolioLimitCheck = {
-    canCreate: true,
+    canCreate: false, // Default to false - will be updated if user has permissions
     currentCount: portfolios.length,
-    maxAllowed: 1,
+    maxAllowed: 1, // Default to FREE plan limit
     isUnlimited: false,
   };
 

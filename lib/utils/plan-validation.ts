@@ -1,7 +1,5 @@
 import { auth } from '@clerk/nextjs/server';
-import { db } from '@/lib/db';
-import { portfolios } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { planLimits } from '@/lib/db';
 import type { PlanType } from './plan-helpers';
 
 /**
@@ -56,29 +54,8 @@ export async function canUserPerformAction(action: string): Promise<{
 
   switch (action) {
     case 'create_portfolio':
-      // Check current portfolio count
-      const { userId } = await auth();
-      if (userId) {
-        const userPortfolios = await db.query.portfolios.findMany({
-          where: eq(portfolios.userId, userId),
-        });
-        const currentCount = userPortfolios.length;
-
-        // This would use planHelpers.canCreatePortfolio, but we need to import it
-        // For now, implement the logic directly
-        const { planLimits } = await import('@/lib/db');
-        const limit = planLimits[planType].maxPortfolios;
-
-        if (limit === -1 || currentCount < limit) {
-          return { canPerform: true };
-        } else {
-          return {
-            canPerform: false,
-            reason: `You've reached the maximum of ${limit} portfolios for your plan`,
-            upgradeRequired: 'Upgrade to STARTER for 3 portfolios or PRO for unlimited portfolios',
-          };
-        }
-      }
+      // Portfolio creation is now handled by the dedicated limits endpoint
+      // This case is kept for backward compatibility but should not be used
       return { canPerform: true };
 
     case 'create_playbook':
@@ -87,7 +64,6 @@ export async function canUserPerformAction(action: string): Promise<{
       return { canPerform: true };
 
     case 'upload_image':
-      const { planLimits } = await import('@/lib/db');
       return {
         canPerform: planLimits[planType].storageLimit > 0,
         reason: planLimits[planType].storageLimit === 0
