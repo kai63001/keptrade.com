@@ -193,6 +193,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Remove target
   const removeTarget = (id: string) => {
+    // Prevent free users from removing their only TP target
+    if (!userPlan?.limits.canUseAdvancedFeatures && targets.length <= 1) {
+      return;
+    }
     setTargets(targets.filter(target => target.id !== id));
   };
 
@@ -642,25 +646,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 </div>
               )}
 
-              {/* Fee Field */}
-              <div className="space-y-2">
-                <Label>{t('basic.fee')}</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0.00"
-                    value={fee}
-                    onChange={(e) => setFee(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Optional trading fees or commissions for this trade
-                </p>
-              </div>
+              
             </div>
           )}
 
@@ -743,6 +729,26 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       </div>
                     </PopoverContent>
                   </Popover>
+                </div>
+
+                {/* Fee Field */}
+                <div className="space-y-2">
+                  <Label>{t('basic.fee')}</Label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      value={fee}
+                      onChange={(e) => setFee(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    Optional trading fees or commissions for this trade
+                  </p>
                 </div>
               </div>
 
@@ -954,13 +960,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div key={target.id} className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">TP {index + 1}</h4>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeTarget(target.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {(userPlan?.limits.canUseAdvancedFeatures || targets.length > 1) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeTarget(target.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

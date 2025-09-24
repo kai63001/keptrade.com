@@ -367,6 +367,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                     <TableHead>Type</TableHead>
                     <TableHead>Quantity</TableHead>
                     <TableHead>Entry Price</TableHead>
+                    <TableHead>Fees</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>P&L</TableHead>
                     <TableHead>Open Time</TableHead>
@@ -391,6 +392,9 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                       </TableCell>
                       <TableCell>
                         {trade.averageEntryPrice && !isNaN(parseFloat(trade.averageEntryPrice)) ? formatCurrency(trade.averageEntryPrice) : 'N/A'}
+                      </TableCell>
+                      <TableCell>
+                        {trade.totalFees && parseFloat(trade.totalFees) > 0 ? formatCurrency(trade.totalFees) : '-'}
                       </TableCell>
                       <TableCell>{getStatusBadge(trade)}</TableCell>
                       <TableCell>{getPnLDisplay(trade)}</TableCell>

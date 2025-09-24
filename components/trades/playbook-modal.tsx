@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { type Playbook } from '@/lib/db/schema';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 interface PlaybookModalProps {
   open: boolean;
@@ -37,6 +38,7 @@ export function PlaybookModal({
   // Form state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [validationErrors, setValidationErrors] = React.useState<string[]>([]);
+  const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
   
   const [formData, setFormData] = React.useState({
     name: '',
@@ -123,6 +125,11 @@ export function PlaybookModal({
       const result = await response.json();
 
       if (!response.ok) {
+        // Check if this is a playbook limit error
+        if (result.upgradeRequired) {
+          setShowUpgradeModal(true);
+          return;
+        }
         throw new Error(result.error || `Failed to ${isEditing ? 'update' : 'create'} playbook`);
       }
 
@@ -139,6 +146,7 @@ export function PlaybookModal({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden">
         <DialogHeader>
@@ -302,5 +310,14 @@ export function PlaybookModal({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {/* Upgrade Modal */}
+    <UpgradeModal
+      open={showUpgradeModal}
+      onOpenChange={setShowUpgradeModal}
+      feature="playbook-rules"
+      customMessage="You've reached the maximum of 1 playbooks for your plan. Upgrade to create more trading playbooks."
+    />
+    </>
   );
 }

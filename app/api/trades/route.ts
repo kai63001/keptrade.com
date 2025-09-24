@@ -6,7 +6,7 @@ import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breake
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { uploadTradeScreenshots } from '@/lib/storage/trade-files';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
-import { canCreateTrade, canUseAdvancedTradeFeatures, canUsePsychologyTracking } from '@/lib/utils/trade-validation';
+import { canCreateTrade, canUseAdvancedTradeFeatures, canUsePsychologyTracking, canUseTakeProfits } from '@/lib/utils/trade-validation';
 import { validateImageFiles } from '@/lib/utils/image-validation';
 
 // Interfaces for request data
@@ -412,13 +412,24 @@ export async function POST(request: Request) {
         }))
       : [];
 
-    // Check if user can use advanced features (multi-entry, manual close)
-    if (normalizedTakeProfits.length > 0 || normalizedManualCloses.length > 0) {
+    // Check if user can use manual closes (advanced feature)
+    if (normalizedManualCloses.length > 0) {
       const advancedFeaturesCheck = await canUseAdvancedTradeFeatures();
       if (!advancedFeaturesCheck.canUse) {
         return Response.json({
-          error: advancedFeaturesCheck.reason || 'Advanced trading features not available',
+          error: advancedFeaturesCheck.reason || 'Manual close features not available',
           upgradeRequired: advancedFeaturesCheck.upgradeRequired,
+        }, { status: 403 });
+      }
+    }
+
+    // Check if user can use take profits based on their plan
+    if (normalizedTakeProfits.length > 0) {
+      const takeProfitCheck = await canUseTakeProfits(normalizedTakeProfits.length);
+      if (!takeProfitCheck.canUse) {
+        return Response.json({
+          error: takeProfitCheck.reason || 'Take profit targets not available',
+          upgradeRequired: takeProfitCheck.upgradeRequired,
         }, { status: 403 });
       }
     }
@@ -467,7 +478,7 @@ export async function POST(request: Request) {
         status: computation.tradeValues.status,
         realizedPnl: computation.tradeValues.realizedPnl,
         unrealizedPnl: computation.tradeValues.unrealizedPnl,
-        totalFees: '0',
+        totalFees: normalizedFee,
         fee: normalizedFee,
         openTime: computation.tradeExecutionTime,
         closeTime: computation.tradeValues.closeTime,
@@ -556,7 +567,7 @@ export async function POST(request: Request) {
         await tx.insert(tradeJournal).values(journalData);
       }
 
-      const delta = Number(computation.realizedPnlNumber.toFixed(2));
+      const delta = Number((computation.realizedPnlNumber - parseFloat(normalizedFee)).toFixed(2));
 
       return { newTrade: tradeRecord, balanceDelta: delta };
     });

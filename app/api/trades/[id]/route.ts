@@ -6,7 +6,7 @@ import { eq, inArray, and } from 'drizzle-orm';
 import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-files';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
-import { canUsePsychologyTracking } from '@/lib/utils/trade-validation';
+import { canUsePsychologyTracking, canUseAdvancedTradeFeatures, canUseTakeProfits } from '@/lib/utils/trade-validation';
 import { validateImageFiles } from '@/lib/utils/image-validation';
 
 interface StopLossRequest {
@@ -271,6 +271,28 @@ export async function PUT(
         }, { status: 400 });
       }
       normalizedFee = feeNumber.toFixed(2);
+    }
+
+    // Check if user can use manual closes (advanced feature)
+    if (manualCloses.length > 0) {
+      const advancedFeaturesCheck = await canUseAdvancedTradeFeatures();
+      if (!advancedFeaturesCheck.canUse) {
+        return Response.json({
+          error: advancedFeaturesCheck.reason || 'Manual close features not available',
+          upgradeRequired: advancedFeaturesCheck.upgradeRequired,
+        }, { status: 403 });
+      }
+    }
+
+    // Check if user can use take profits based on their plan
+    if (takeProfits.length > 0) {
+      const takeProfitCheck = await canUseTakeProfits(takeProfits.length);
+      if (!takeProfitCheck.canUse) {
+        return Response.json({
+          error: takeProfitCheck.reason || 'Take profit targets not available',
+          upgradeRequired: takeProfitCheck.upgradeRequired,
+        }, { status: 403 });
+      }
     }
 
     const existingTrade = await db.query.trades.findFirst({

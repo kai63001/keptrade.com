@@ -31,6 +31,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 interface TradingRule {
   id: string;
@@ -63,6 +64,7 @@ export default function CreatePlaybookPage() {
   // Form state
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [validationErrors, setValidationErrors] = React.useState<string[]>([]);
+  const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
   
   const [name, setName] = React.useState('');
   const [description, setDescription] = React.useState('');
@@ -202,6 +204,11 @@ export default function CreatePlaybookPage() {
       const result = await response.json();
 
       if (!response.ok) {
+        // Check if this is a playbook limit error
+        if (result.upgradeRequired) {
+          setShowUpgradeModal(true);
+          return;
+        }
         throw new Error(result.error || tMessages('createError'));
       }
 
@@ -469,6 +476,14 @@ export default function CreatePlaybookPage() {
           {isSubmitting ? t('actions.creating') : t('actions.save')}
         </Button>
       </div>
+      
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        feature="playbook-rules"
+        customMessage="You've reached the maximum of 1 playbooks for your plan. Upgrade to create more trading playbooks."
+      />
     </div>
   );
 }

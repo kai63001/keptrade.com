@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { useUserPlan } from '@/hooks/useUserPlan';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 interface TakeProfitLevel {
   id: string;
@@ -56,6 +58,9 @@ export function TpCloseModal({
   const [tpLevels, setTpLevels] = useState<TpLevel[]>([]);
   const [executionTime, setExecutionTime] = useState(new Date());
   const [errors, setErrors] = useState<string[]>([]);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  
+  const { data: userPlan, isLoading: planLoading } = useUserPlan();
 
   // Initialize TP levels from current trade data
   useEffect(() => {
@@ -78,6 +83,11 @@ export function TpCloseModal({
   }, [currentTpLevels]);
 
   const addTpLevel = () => {
+    if (!userPlan?.limits.canUseAdvancedFeatures && tpLevels.length >= 1) {
+      setShowUpgradeModal(true);
+      return;
+    }
+    
     const newLevel: TpLevel = {
       id: Date.now().toString(),
       price: '',
@@ -88,6 +98,10 @@ export function TpCloseModal({
   };
 
   const removeTpLevel = (id: string) => {
+    // Prevent free users from removing their only TP level
+    if (!userPlan?.limits.canUseAdvancedFeatures && tpLevels.length <= 1) {
+      return;
+    }
     setTpLevels(tpLevels.filter(tp => tp.id !== id));
   };
 
@@ -204,6 +218,7 @@ export function TpCloseModal({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -235,7 +250,13 @@ export function TpCloseModal({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">Take Profit Levels</h3>
-              <Button onClick={addTpLevel} size="sm" variant="outline">
+              <Button 
+                onClick={addTpLevel} 
+                size="sm" 
+                variant="outline"
+                disabled={planLoading}
+                title={planLoading ? "Loading plan information..." : undefined}
+              >
                 <Plus className="h-4 w-4 mr-2" />
                 Add TP Level
               </Button>
@@ -365,5 +386,14 @@ export function TpCloseModal({
         </div>
       </DialogContent>
     </Dialog>
+
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        feature="multiple-targets"
+        customMessage="Free plan users can only add 1 take profit level. Upgrade to add multiple take profit targets."
+      />
+    </>
   );
 }

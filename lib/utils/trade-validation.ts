@@ -128,6 +128,40 @@ export async function canUseAdvancedTradeFeatures(): Promise<{
 }
 
 /**
+ * Check if user can use take profits based on their plan
+ */
+export async function canUseTakeProfits(takeProfitCount: number): Promise<{
+  canUse: boolean;
+  reason?: string;
+  upgradeRequired?: string;
+}> {
+  const { userId } = await auth();
+
+  if (!userId) {
+    return {
+      canUse: false,
+      reason: 'User not authenticated',
+    };
+  }
+
+  // Get user's plan
+  const planType = await getUserPlanType();
+
+  // FREE users can use 1 take profit, STARTER/PRO can use unlimited
+  const maxTakeProfits = planType === 'FREE' ? 1 : -1;
+
+  if (maxTakeProfits === -1 || takeProfitCount <= maxTakeProfits) {
+    return { canUse: true };
+  } else {
+    return {
+      canUse: false,
+      reason: `FREE plan allows only 1 take profit target. You have ${takeProfitCount} targets.`,
+      upgradeRequired: 'Upgrade to STARTER or PRO for unlimited take profit targets',
+    };
+  }
+}
+
+/**
  * Check if user can use psychology tracking
  */
 export async function canUsePsychologyTracking(): Promise<{
