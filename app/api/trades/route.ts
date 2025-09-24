@@ -7,6 +7,7 @@ import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { uploadTradeScreenshots } from '@/lib/storage/trade-files';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
 import { canCreateTrade, canUseAdvancedTradeFeatures, canUsePsychologyTracking } from '@/lib/utils/trade-validation';
+import { validateImageFiles } from '@/lib/utils/image-validation';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -306,6 +307,18 @@ export async function POST(request: Request) {
       screenshotFiles = formData
         .getAll('screenshots')
         .filter((value): value is File => value instanceof File && value.size > 0);
+
+      // Validate screenshot files if any
+      if (screenshotFiles.length > 0) {
+        const imageValidation = await validateImageFiles(screenshotFiles);
+        if (!imageValidation.isValid) {
+          return Response.json({
+            error: 'Invalid image files',
+            validationErrors: imageValidation.errors,
+          }, { status: 400 });
+        }
+        screenshotFiles = imageValidation.validFiles;
+      }
     } else {
       payload = await request.json();
     }

@@ -5,6 +5,7 @@ import { files as filesTable, storageUsage, users } from '@/lib/db/schema';
 import type { File as DbStoredFile } from '@/lib/db/schema';
 import { deleteObjectFromR2, isR2Configured, uploadBufferToR2 } from './r2-client';
 import { optimizeScreenshotImage } from './image-processor';
+import { validateImageFiles } from '@/lib/utils/image-validation';
 
 interface UploadScreenshotsOptions {
   userId: string;
@@ -45,12 +46,17 @@ export async function uploadTradeScreenshots({
     throw new Error('Your current plan does not support file uploads. Upgrade to STARTER (500MB) or PRO (2GB) to upload trade screenshots and documents.');
   }
 
-  const uploadedRecords: DbStoredFile[] = [];
+  // Validate all files as a failsafe measure
+  const validation = await validateImageFiles(files);
+  if (!validation.isValid) {
+    throw new Error(`Invalid image files: ${validation.errors.join(', ')}`);
+  }
 
+  const uploadedRecords: DbStoredFile[] = [];
   const insertedFileIds: string[] = [];
 
   try {
-    for (const [index, file] of files.entries()) {
+    for (const [index, file] of validation.validFiles.entries()) {
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
       const optimized = await optimizeScreenshotImage(buffer);

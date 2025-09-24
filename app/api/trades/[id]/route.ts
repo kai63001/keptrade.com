@@ -7,6 +7,7 @@ import { uploadTradeScreenshots, deleteTradeFiles } from '@/lib/storage/trade-fi
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
 import { canUsePsychologyTracking } from '@/lib/utils/trade-validation';
+import { validateImageFiles } from '@/lib/utils/image-validation';
 
 interface StopLossRequest {
   price?: string | null;
@@ -211,6 +212,18 @@ export async function PUT(
       screenshotFiles = formData
         .getAll('screenshots')
         .filter((value): value is File => value instanceof File && value.size > 0);
+
+      // Validate screenshot files if any
+      if (screenshotFiles.length > 0) {
+        const imageValidation = await validateImageFiles(screenshotFiles);
+        if (!imageValidation.isValid) {
+          return Response.json({
+            error: 'Invalid image files',
+            validationErrors: imageValidation.errors,
+          }, { status: 400 });
+        }
+        screenshotFiles = imageValidation.validFiles;
+      }
     } else {
       payload = await request.json();
     }
