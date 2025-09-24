@@ -28,17 +28,19 @@ export async function getUserPlanType(): Promise<PlanType> {
  */
 export async function getUserPlanInfo() {
   const planType = await getUserPlanType();
+  const { planLimits } = await import('@/lib/db');
+  const planConfig = planLimits[planType];
 
   return {
     planType,
     limits: {
-      storageLimit: 0, // Will be populated from planLimits
-      maxPortfolios: 0,
-      maxTradesPerMonth: 0,
-      maxPlaybooks: 0,
+      storageLimit: planConfig.storageLimit,
+      maxPortfolios: planConfig.maxPortfolios,
+      maxTradesPerMonth: planConfig.maxTradesPerMonth,
+      maxPlaybooks: planConfig.maxPlaybooks,
     },
-    features: [] as string[],
-    restrictions: [] as string[],
+    features: planConfig.features,
+    restrictions: 'restrictions' in planConfig ? planConfig.restrictions : [],
   };
 }
 

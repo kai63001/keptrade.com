@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Upload, Crown } from 'lucide-react';
 import { useUserPlan } from '@/hooks/useUserPlan';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 interface ImageUploadComponentProps {
   onImagesChange: (files: File[]) => void;
@@ -198,38 +199,12 @@ export function ImageUploadComponent({
       )}
 
       {/* Upgrade Modal */}
-      {showUpgradeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white dark:bg-neutral-900 rounded-lg p-6 max-w-md w-full mx-4">
-            <div className="flex items-center justify-center w-12 h-12 mx-auto bg-amber-100 dark:bg-amber-900/20 rounded-full mb-4">
-              <Crown className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-center mb-2">
-              Upgrade Required
-            </h3>
-            <p className="text-muted-foreground text-center mb-6">
-              Image upload is a premium feature. Upgrade your plan to upload images to your trades.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                variant="outline"
-                onClick={() => setShowUpgradeModal(false)}
-                className="flex-1"
-              >
-                Maybe Later
-              </Button>
-              <Button
-                onClick={() => {
-                  window.location.href = '/dashboard/upgrade';
-                }}
-                className="flex-1 bg-amber-600 hover:bg-amber-700"
-              >
-                Upgrade Now
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        feature="image-upload"
+        currentPlan={userPlan?.plan}
+      />
     </div>
   );
 }

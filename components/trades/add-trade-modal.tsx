@@ -24,6 +24,7 @@ import { formatCurrency } from '@/lib/currency-format';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
+import { UpgradeModal, type FeatureType } from '@/components/ui/upgrade-modal';
 import { useActivePortfolio } from '@/store/portfolio-store';
 import { toast } from 'sonner';
 import { useTriggerDashboardUpdate } from '@/hooks/use-dashboard-data';
@@ -151,6 +152,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   // UI states
   const [activeSection, setActiveSection] = React.useState('basic');
   const [showUpgradeModal, setShowUpgradeModal] = React.useState(false);
+  const [upgradeFeature, setUpgradeFeature] = React.useState<FeatureType>('advanced-features');
 
   // Fetch playbooks when modal opens
   React.useEffect(() => {
@@ -169,6 +171,11 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     } catch (error) {
       console.error('Error fetching playbooks:', error);
     }
+  };
+
+  const showUpgradeForFeature = (feature: FeatureType) => {
+    setUpgradeFeature(feature);
+    setShowUpgradeModal(true);
   };
 
 
@@ -223,7 +230,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   // Handle image upload
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!canUploadImages && !planLoading) {
-      setShowUpgradeModal(true);
+      showUpgradeForFeature('image-upload');
       return;
     }
     const files = Array.from(event.target.files || []);
@@ -837,15 +844,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
-                      if (targets.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
-                        setShowUpgradeModal(true);
+                      if (!userPlan?.limits.canUseAdvancedFeatures) {
+                        showUpgradeForFeature('multiple-targets');
                       } else {
                         addTarget();
                       }
                     }}
                     size="sm"
-                    disabled={planLoading || targets.length >= 2}
-                    title={planLoading ? "Loading plan information..." : targets.length >= 2 ? "Maximum 2 Take Profit targets" : undefined}
+                    disabled={planLoading}
+                    title={planLoading ? "Loading plan information..." : undefined}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {t('targets.addTarget')}
@@ -1058,15 +1065,15 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
-                      if (manualCloses.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
-                        setShowUpgradeModal(true);
+                      if (!userPlan?.limits.canUseAdvancedFeatures) {
+                        showUpgradeForFeature('manual-closes');
                       } else {
                         addManualClose();
                       }
                     }}
                     size="sm"
-                    disabled={planLoading || manualCloses.length >= 2}
-                    title={planLoading ? "Loading plan information..." : manualCloses.length >= 2 ? "Maximum 2 Manual Closes per trade" : undefined}
+                    disabled={planLoading}
+                    title={planLoading ? "Loading plan information..." : undefined}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     Add Manual Close
@@ -1327,7 +1334,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   )}
                   onClick={() => {
                     if (!canUploadImages && !planLoading) {
-                      setShowUpgradeModal(true);
+                      showUpgradeForFeature('image-upload');
                     }
                   }}
                 >
@@ -1421,74 +1428,12 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     </Dialog>
 
     {/* Upgrade Modal */}
-    <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-600" />
-            Upgrade Required
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            This feature requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
-          </p>
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              onClick={() => setShowUpgradeModal(false)}
-              className="flex-1"
-            >
-              Maybe Later
-            </Button>
-            <Button
-              onClick={() => {
-                // Navigate to upgrade page
-                window.location.href = '/dashboard/upgrade';
-              }}
-              className="flex-1"
-            >
-              Upgrade Now
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-
-    {/* Upgrade Modal */}
-    <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-amber-600" />
-            Upgrade Required
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">
-            This feature requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
-          </p>
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              onClick={() => setShowUpgradeModal(false)}
-              className="flex-1"
-            >
-              Maybe Later
-            </Button>
-            <Button
-              onClick={() => {
-                // Navigate to upgrade page
-                window.location.href = '/dashboard/upgrade';
-              }}
-              className="flex-1"
-            >
-              Upgrade Now
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <UpgradeModal
+      open={showUpgradeModal}
+      onOpenChange={setShowUpgradeModal}
+      feature={upgradeFeature}
+      currentPlan={userPlan?.plan}
+    />
     </>
   );
 }

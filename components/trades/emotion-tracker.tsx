@@ -14,12 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 import { useUserPlan } from '@/hooks/useUserPlan';
 
 interface EmotionTrackerProps {
@@ -357,29 +352,12 @@ export function EmotionTracker({
       </div>
 
       {/* Upgrade Modal */}
-      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Crown className="h-5 w-5 text-amber-600" />
-              Upgrade Required
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">
-              Psychology tracking requires a <span className="font-semibold">STARTER</span> or <span className="font-semibold">PRO</span> plan.
-            </p>
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => setShowUpgradeModal(false)} className="flex-1">
-                Maybe Later
-              </Button>
-              <Button onClick={() => window.location.href = '/dashboard/upgrade'} className="flex-1">
-                Upgrade Now
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <UpgradeModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        feature="psychology-tracking"
+        currentPlan={userPlan?.plan}
+      />
 
     </div>
   );
