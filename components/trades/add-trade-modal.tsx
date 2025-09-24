@@ -1433,6 +1433,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       onOpenChange={setShowUpgradeModal}
       feature={upgradeFeature}
       currentPlan={userPlan?.plan}
+      onUpgrade={() => onOpenChange(false)}
     />
     </>
   );

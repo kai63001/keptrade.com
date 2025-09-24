@@ -155,6 +155,14 @@ export const usePortfolioStore = create<PortfolioState>()(
         // Create new portfolio
         createPortfolio: async (portfolioData) => {
           try {
+            // Check portfolio limits before creating
+            const limitsResponse = await fetch('/api/portfolio/limits');
+            if (limitsResponse.ok) {
+              const limits = await limitsResponse.json();
+              if (!limits.canCreate) {
+                throw new Error(limits.upgradeMessage || 'Portfolio limit reached. Please upgrade your plan.');
+              }
+            }
             type NormalizedTransaction = {
               type: 'DEPOSIT' | 'WITHDRAW';
               amount: number;

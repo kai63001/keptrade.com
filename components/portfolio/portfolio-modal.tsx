@@ -16,6 +16,8 @@ import {
 import { Loader2, TrendingUp, Wallet, DollarSign } from 'lucide-react';
 import { Portfolio } from '@/lib/db/schema';
 import { useCreatePortfolio, useUpdatePortfolio } from '@/store/portfolio-store';
+import { usePortfolioLimits } from '@/hooks/usePortfolioLimits';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 interface PortfolioModalProps {
   isOpen: boolean;
@@ -35,6 +37,8 @@ export function PortfolioModal({
   const createPortfolio = useCreatePortfolio();
   const updatePortfolio = useUpdatePortfolio();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { data: portfolioLimits } = usePortfolioLimits();
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -71,6 +75,12 @@ export function PortfolioModal({
     setIsSubmitting(true);
 
     try {
+      // Enforce portfolio limits for create mode
+      if (mode === 'create' && portfolioLimits && !portfolioLimits.canCreate) {
+        setUpgradeModalOpen(true);
+        return;
+      }
+
       if (mode === 'create') {
         await createPortfolio(formData);
       } else if (mode === 'edit' && portfolio) {
@@ -107,6 +117,7 @@ export function PortfolioModal({
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
@@ -294,5 +305,13 @@ export function PortfolioModal({
         )}
       </DialogContent>
     </Dialog>
+    <UpgradeModal
+      open={upgradeModalOpen}
+      onOpenChange={setUpgradeModalOpen}
+      feature="unlimited-portfolios"
+      customMessage={portfolioLimits?.upgradeMessage}
+      currentPlan={portfolioLimits?.planType}
+    />
+    </>
   );
 }

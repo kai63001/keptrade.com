@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
 export type FeatureType =
   | 'image-upload'
@@ -128,6 +129,7 @@ interface UpgradeModalProps {
   customMessage?: string;
   currentPlan?: string;
   className?: string;
+  onUpgrade?: () => void;
 }
 
 export function UpgradeModal({
@@ -136,13 +138,18 @@ export function UpgradeModal({
   feature,
   customMessage,
   currentPlan,
-  className
+  className,
+  onUpgrade
 }: UpgradeModalProps) {
   const featureInfo = featureConfig[feature];
+  const router = useRouter();
 
   const handleUpgrade = () => {
-    window.location.href = '/dashboard/upgrade';
+    router.push('/dashboard/upgrade');
+    onOpenChange(false);
+    onUpgrade?.();
   };
+  
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

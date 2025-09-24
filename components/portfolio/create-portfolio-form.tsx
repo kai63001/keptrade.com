@@ -39,6 +39,8 @@ import { useCreatePortfolio } from '@/store/portfolio-store';
 import { portfolioColorOptions } from '@/lib/portfolio-colors';
 import type { PortfolioTransaction } from '@/lib/db/schema';
 import { sortTransactionsByDate, toDatetimeLocalInput } from '@/lib/portfolio-transaction-helpers';
+import { usePortfolioLimits } from '@/hooks/usePortfolioLimits';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 type AccountType = 'DEMO' | 'LIVE' | 'FUNDED_ACCOUNT' | 'PERSONAL';
 type TransactionType = PortfolioTransaction['type'];
@@ -88,6 +90,7 @@ export function CreatePortfolioForm() {
   const router = useRouter();
   const locale = useLocale();
   const createPortfolio = useCreatePortfolio();
+  const { data: portfolioLimits } = usePortfolioLimits();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -99,6 +102,7 @@ export function CreatePortfolioForm() {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogState, setDialogState] = useState<TransactionDialogState>(dialogDefaults);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   const sortedTransactions = useMemo(() => sortTransactionsByDate(transactions), [transactions]);
 
@@ -201,6 +205,12 @@ export function CreatePortfolioForm() {
     event.preventDefault();
     if (!name.trim()) {
       toast.error(t('messages.nameRequired'));
+      return;
+    }
+
+    // Check portfolio limits before creating
+    if (portfolioLimits && !portfolioLimits.canCreate) {
+      setUpgradeModalOpen(true);
       return;
     }
 
@@ -479,6 +489,38 @@ export function CreatePortfolioForm() {
           </CardContent>
         </Card>
 
+        {/* Portfolio Limits Info */}
+        {portfolioLimits && (
+          <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="font-medium text-blue-900 dark:text-blue-100">
+                    Portfolio Limit
+                  </h4>
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    {portfolioLimits.isUnlimited
+                      ? 'You can create unlimited portfolios'
+                      : `${portfolioLimits.currentCount} of ${portfolioLimits.maxAllowed} portfolios used`
+                    }
+                  </p>
+                </div>
+                {!portfolioLimits.canCreate && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setUpgradeModalOpen(true)}
+                    className="border-blue-300 text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900"
+                  >
+                    Upgrade Plan
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="flex items-center justify-end gap-3">
           <Button type="button" variant="outline" onClick={handleCancel} disabled={isSaving}>
             {t('actions.cancel')}
@@ -591,6 +633,15 @@ export function CreatePortfolioForm() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Upgrade Modal */}
+      <UpgradeModal
+        open={upgradeModalOpen}
+        onOpenChange={setUpgradeModalOpen}
+        feature="unlimited-portfolios"
+        customMessage={portfolioLimits?.upgradeMessage}
+        currentPlan={portfolioLimits?.planType}
+      />
     </div>
   );
 }
