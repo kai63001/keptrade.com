@@ -67,6 +67,7 @@ export const trades = pgTable('trades', {
   realizedPnl: decimal('realized_pnl', { precision: 15, scale: 2 }).default('0'), // From closed portions
   unrealizedPnl: decimal('unrealized_pnl', { precision: 15, scale: 2 }).default('0'), // From open portions
   totalFees: decimal('total_fees', { precision: 15, scale: 2 }).default('0'), // Sum of all entry/exit fees
+  fee: decimal('fee', { precision: 10, scale: 2 }).default('0'), // Trading fee for this trade
   openTime: timestamp('open_time').notNull(), // When first entry was made
   closeTime: timestamp('close_time'), // When last portion was closed
   createdAt: timestamp('created_at').defaultNow().notNull(),

@@ -53,6 +53,7 @@ interface TradeUpdatePayload {
   type?: 'BUY' | 'SELL' | string;
   quantity?: string;
   entryPrice?: string;
+  fee?: string;
   executionTime?: string;
   stopLoss?: StopLossRequest | string | null;
   takeProfits?: TakeProfitRequest[];
@@ -233,6 +234,7 @@ export async function PUT(
       type,
       quantity,
       entryPrice,
+      fee,
       executionTime,
       stopLoss,
       takeProfits = [],
@@ -254,6 +256,21 @@ export async function PUT(
     }
     if (entryPrice !== undefined && !entryPrice) {
       return Response.json({ error: 'Entry price cannot be empty' }, { status: 400 });
+    }
+
+    // Validate fee if provided
+    let normalizedFee = '0';
+    if (fee !== undefined) {
+      if (fee === '') {
+        return Response.json({ error: 'Fee cannot be empty' }, { status: 400 });
+      }
+      const feeNumber = parseFloat(fee);
+      if (isNaN(feeNumber) || feeNumber < 0) {
+        return Response.json({
+          error: 'Fee must be a valid positive number or zero',
+        }, { status: 400 });
+      }
+      normalizedFee = feeNumber.toFixed(2);
     }
 
     const existingTrade = await db.query.trades.findFirst({
@@ -314,7 +331,7 @@ export async function PUT(
     let computation: TradeComputationResult | null = null;
 
     // Only run computation if basic trade fields are being updated
-    if (symbol || type || quantity || entryPrice || stopLoss !== undefined || takeProfits.length > 0 || manualCloses.length > 0) {
+    if (symbol || type || quantity || entryPrice || fee !== undefined || stopLoss !== undefined || takeProfits.length > 0 || manualCloses.length > 0) {
       try {
         computation = prepareTradeComputation({
           symbol: symbol || existingTrade.symbol,
@@ -350,7 +367,7 @@ export async function PUT(
             status: computation.tradeValues.status,
             realizedPnl: computation.tradeValues.realizedPnl,
             unrealizedPnl: computation.tradeValues.unrealizedPnl,
-            totalFees: existingTrade.totalFees ?? '0',
+            totalFees: fee !== undefined ? normalizedFee : (existingTrade.totalFees ?? '0'),
             openTime: computation.tradeExecutionTime,
             closeTime: computation.tradeValues.closeTime,
             updatedAt: new Date(),
@@ -392,6 +409,15 @@ export async function PUT(
             })),
           );
         }
+      } else if (fee !== undefined) {
+        // Only fee is being updated, update just the fee and timestamp
+        await tx
+          .update(trades)
+          .set({
+            totalFees: normalizedFee,
+            updatedAt: new Date(),
+          })
+          .where(eq(trades.id, id));
       } else {
         // Just update the timestamp if only psychology/journal/files are being updated
         await tx

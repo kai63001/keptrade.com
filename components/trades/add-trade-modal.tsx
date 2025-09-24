@@ -96,6 +96,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [symbol, setSymbol] = React.useState('');
   const [symbolData, setSymbolData] = React.useState<SymbolData | null>(null);
   const [tradeType, setTradeType] = React.useState<'BUY' | 'SELL'>('BUY');
+  const [fee, setFee] = React.useState('');
+
+  // Order info (moved from basic info)
   const [entryPrice, setEntryPrice] = React.useState('');
   const [quantity, setQuantity] = React.useState('');
 
@@ -104,7 +107,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     if (validationErrors.length > 0) {
       setValidationErrors([]);
     }
-  }, [symbol, tradeType, entryPrice, quantity, validationErrors.length]);
+  }, [symbol, tradeType, fee, entryPrice, quantity, validationErrors.length]);
   const executionTimeInput = useDateTimeInput(new Date());
 
   // Stop loss
@@ -288,6 +291,11 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       errors.push('Quantity must be a valid positive number');
     }
 
+    // Validate fee if provided
+    if (fee && (isNaN(parseFloat(fee)) || parseFloat(fee) < 0)) {
+      errors.push('Fee must be a valid positive number or zero');
+    }
+
     // Validate take profit targets
     const totalQuantity = parseFloat(quantity) || 0;
     let totalExecutedTPQuantity = 0;
@@ -427,6 +435,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         type: tradeType,
         quantity: totalQuantity.toString(),
         entryPrice: entryPrice,
+        fee: fee || '0',
         stopLoss: stopLossData,
         takeProfits: takeProfits,
         manualCloses: manualClosesData,
@@ -483,6 +492,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       // Reset form
       setSymbol('');
       setTradeType('BUY');
+      setFee('');
       setEntryPrice('');
       setQuantity('');
       executionTimeInput.setFromUtc(new Date());
@@ -567,7 +577,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           <div className="flex space-x-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
             {[
               { id: 'basic', label: t('sections.basicInfo') },
-              { id: 'targets', label: t('sections.targetsAndSL') },
+              { id: 'order', label: 'Order' },
               { id: 'playbook', label: t('sections.playbookRules') },
               { id: 'psychology', label: t('sections.psychology') },
               { id: 'journal', label: t('sections.journal') },
@@ -625,90 +635,117 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
-                {/* Entry Price */}
-                <div className="space-y-2">
-                  <Label>{t('basic.entryPrice')}</Label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
-                    <Input
-                      type="number"
-                      step="0.00001"
-                      placeholder={t('basic.entryPricePlaceholder')}
-                      value={entryPrice}
-                      onChange={(e) => setEntryPrice(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
-
-                {/* Quantity */}
-                <div className="space-y-2">
-                  <Label>{t('basic.quantity')}</Label>
+              {/* Fee Field */}
+              <div className="space-y-2">
+                <Label>{t('basic.fee')}</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
                   <Input
                     type="number"
                     step="0.01"
-                    placeholder={t('basic.quantityPlaceholder')}
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
+                    min="0"
+                    placeholder="0.00"
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
+                    className="pl-10"
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t('basic.executionTime')}</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !executionTimeInput.displayDate && "text-muted-foreground"
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick a date and time</span>}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <CalendarComponent
-                      mode="single"
-                      selected={executionTimeInput.displayDate}
-                      onSelect={(date) => {
-                        if (date) {
-                          executionTimeInput.setDate(date);
-                        }
-                      }}
-                      initialFocus
-                    />
-                    <div className="border-t pt-3 mt-3">
-                      <div className="px-3 pb-3">
-                        <Label className="text-sm font-medium">Time</Label>
-                        <Input
-                          type="time"
-                          value={executionTimeInput.timeValue}
-                          onChange={(e) => {
-                            const [hours, minutes] = e.target.value.split(':').map(Number);
-                            executionTimeInput.setTime(hours, minutes);
-                          }}
-                          className="mt-1"
-                        />
-                      </div>
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Optional trading fees or commissions for this trade
+                </p>
               </div>
             </div>
           )}
 
 
-          {/* Targets & Stop Loss Section */}
-          {activeSection === 'targets' && (
+          {/* Order Section */}
+          {activeSection === 'order' && (
             <div className="space-y-6">
+              {/* Entry Price and Quantity */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Entry Price */}
+                  <div className="space-y-2">
+                    <Label>{t('basic.entryPrice')}</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
+                      <Input
+                        type="number"
+                        step="0.00001"
+                        placeholder={t('basic.entryPricePlaceholder')}
+                        value={entryPrice}
+                        onChange={(e) => setEntryPrice(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quantity */}
+                  <div className="space-y-2">
+                    <Label>{t('basic.quantity')}</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder={t('basic.quantityPlaceholder')}
+                      value={quantity}
+                      onChange={(e) => setQuantity(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Execution Time */}
+                <div className="space-y-2">
+                  <Label>{t('basic.executionTime')}</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !executionTimeInput.displayDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick a date and time</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <CalendarComponent
+                        mode="single"
+                        selected={executionTimeInput.displayDate}
+                        onSelect={(date) => {
+                          if (date) {
+                            executionTimeInput.setDate(date);
+                          }
+                        }}
+                        initialFocus
+                      />
+                      <div className="border-t pt-3 mt-3">
+                        <div className="px-3 pb-3">
+                          <Label className="text-sm font-medium">Time</Label>
+                          <Input
+                            type="time"
+                            value={executionTimeInput.timeValue}
+                            onChange={(e) => {
+                              const [hours, minutes] = e.target.value.split(':').map(Number);
+                              executionTimeInput.setTime(hours, minutes);
+                            }}
+                            className="mt-1"
+                          />
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
               {/* Stop Loss */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold">{t('basic.stopLoss')}</h3>
-                <div className="p-4 border border-red-200 dark:border-red-800 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-semibold">{t('basic.stopLoss')}</h3>
+                  <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
+                </div>
+                <div className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-2">
                       <Label>{t('entries.price')}</Label>
@@ -795,8 +832,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
               {/* Take Profit Targets */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h3 className="text-lg font-semibold">{t('targets.title')}</h3>
+                  <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
                       if (targets.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
@@ -906,7 +944,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                 )} */}
 
                 {targets.length > 0 && targets.map((target, index) => (
-                  <div key={target.id} className="p-4 border border-green-200 dark:border-green-800 rounded-lg space-y-3">
+                  <div key={target.id} className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">TP {index + 1}</h4>
                       <Button
@@ -1015,8 +1053,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
               {/* Manual Close */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h3 className="text-lg font-semibold">{t('manualClose.title')}</h3>
+                  <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
                       if (manualCloses.length >= 1 && !userPlan?.limits.canUseAdvancedFeatures) {
@@ -1036,7 +1075,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   
                 {manualCloses.length > 0 && manualCloses.map((manualClose, index) => (
-                  <div key={manualClose.id} className="p-4 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-3">
+                  <div key={manualClose.id} className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">Manual Close {index + 1}</h4>
                       <Button

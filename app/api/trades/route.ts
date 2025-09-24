@@ -61,6 +61,7 @@ interface TradeCreationPayload {
   type: 'BUY' | 'SELL';
   quantity: string;
   entryPrice: string;
+  fee?: string;
   stopLoss?: string | StopLossRequest | null;
   takeProfits?: TakeProfitRequest[];
   manualCloses?: ManualCloseRequest[];
@@ -329,6 +330,7 @@ export async function POST(request: Request) {
       type,
       quantity,
       entryPrice,
+      fee,
       stopLoss,
       takeProfits = [],
       manualCloses = [],
@@ -343,6 +345,18 @@ export async function POST(request: Request) {
       return Response.json({
         error: 'Missing required fields: portfolioId, symbol, type, quantity, entryPrice',
       }, { status: 400 });
+    }
+
+    // Validate fee if provided
+    let normalizedFee = '0';
+    if (fee) {
+      const feeNumber = parseFloat(fee);
+      if (isNaN(feeNumber) || feeNumber < 0) {
+        return Response.json({
+          error: 'Fee must be a valid positive number or zero',
+        }, { status: 400 });
+      }
+      normalizedFee = feeNumber.toFixed(2);
     }
 
     // Check if user can create more trades this month
@@ -471,6 +485,7 @@ export async function POST(request: Request) {
         realizedPnl: computation.tradeValues.realizedPnl,
         unrealizedPnl: computation.tradeValues.unrealizedPnl,
         totalFees: '0',
+        fee: normalizedFee,
         openTime: computation.tradeExecutionTime,
         closeTime: computation.tradeValues.closeTime,
         createdAt: new Date(),
