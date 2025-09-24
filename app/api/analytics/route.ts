@@ -247,6 +247,7 @@ export async function GET(request: NextRequest) {
         totalVolume: sum(sql`CAST(${trades.initialQuantity} AS DECIMAL)`),
         totalRealizedPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
         totalUnrealizedPnl: sum(sql`CAST(${trades.unrealizedPnl} AS DECIMAL)`),
+        totalFees: sum(sql`CAST(${trades.totalFees} AS DECIMAL)`),
         avgTradeSize: avg(sql`CAST(${trades.initialQuantity} AS DECIMAL)`),
       })
       .from(trades)
@@ -258,7 +259,8 @@ export async function GET(request: NextRequest) {
       .select({
         status: trades.status,
         count: count(),
-        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`)
+        totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalFees: sum(sql`CAST(${trades.totalFees} AS DECIMAL)`)
       })
       .from(trades)
       .where(dateCondition)
@@ -270,6 +272,7 @@ export async function GET(request: NextRequest) {
         symbol: trades.symbol,
         totalTrades: count(),
         totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalFees: sum(sql`CAST(${trades.totalFees} AS DECIMAL)`),
         avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
         winRate: sql<number>`
           ROUND(
@@ -322,7 +325,8 @@ export async function GET(request: NextRequest) {
     const pnlTotals = await db
       .select({
         grossProfit: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`,
-        grossLoss: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`
+        grossLoss: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`,
+        totalFees: sql<number>`COALESCE(SUM(CAST(${trades.totalFees} AS DECIMAL)), 0)`
       })
       .from(trades)
       .where(dateCondition)
@@ -369,6 +373,7 @@ export async function GET(request: NextRequest) {
         type: trades.type,
         totalTrades: count(),
         totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalFees: sum(sql`CAST(${trades.totalFees} AS DECIMAL)`),
         avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
         winRate: sql<number>`
           ROUND(
@@ -430,6 +435,7 @@ export async function GET(request: NextRequest) {
         playbookName: playbooks.name,
         totalTrades: count(),
         totalPnl: sum(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
+        totalFees: sum(sql`CAST(${trades.totalFees} AS DECIMAL)`),
         avgPnl: avg(sql`CAST(${trades.realizedPnl} AS DECIMAL)`),
         winRate: sql<number>`
           ROUND(
@@ -502,7 +508,10 @@ export async function GET(request: NextRequest) {
 
     const grossProfit = Number(pnlTotals?.grossProfit) || 0;
     const grossLoss = Number(pnlTotals?.grossLoss) || 0;
-    const profitFactor = grossLoss < 0 ? grossProfit / Math.abs(grossLoss) : 0;
+    const totalFees = Number(pnlTotals?.totalFees) || 0;
+    const netProfit = grossProfit - totalFees;
+    const netLoss = grossLoss - totalFees;
+    const profitFactor = netLoss < 0 ? netProfit / Math.abs(netLoss) : 0;
     const avgWinValue = Number(riskMetrics.avgWin) || 0;
     const avgLossValue = Number(riskMetrics.avgLoss) || 0;
     const winLossRatio = avgLossValue !== 0 ? Math.abs(avgWinValue / avgLossValue) : 0;
@@ -662,8 +671,10 @@ export async function GET(request: NextRequest) {
       overview: {
         totalTrades: Number(overviewStats.totalTrades) || 0,
         totalVolume: Number(overviewStats.totalVolume) || 0,
-        totalPnl: Number(overviewStats.totalRealizedPnl) || 0,
+        realizedPnl: Number(overviewStats.totalRealizedPnl) || 0,
         unrealizedPnl: Number(overviewStats.totalUnrealizedPnl) || 0,
+        totalFees: Number(overviewStats.totalFees) || 0,
+        netPnl: (Number(overviewStats.totalRealizedPnl) || 0) - (Number(overviewStats.totalFees) || 0),
         avgTradeSize: Number(overviewStats.avgTradeSize) || 0,
         winRate
       },
@@ -671,34 +682,40 @@ export async function GET(request: NextRequest) {
         daily: dailyPerformance.map(d => ({
           date: d.date,
           totalTrades: Number(d.totalTrades),
-          totalPnl: Number(d.totalPnl) || 0,
+          realizedPnl: Number(d.totalPnl) || 0,
           wins: Number(d.wins),
           losses: Number(d.losses)
         })),
         monthly: monthlySummary.map(m => ({
           month: m.month,
           totalTrades: Number(m.totalTrades),
-          totalPnl: Number(m.totalPnl) || 0,
+          realizedPnl: Number(m.totalPnl) || 0,
           winRate: Number(m.winRate) || 0
         }))
       },
       statusDistribution: statusDistribution.map(s => ({
         status: s.status,
         count: Number(s.count),
-        totalPnl: Number(s.totalPnl) || 0
+        totalPnl: Number(s.totalPnl) || 0,
+        totalFees: Number(s.totalFees) || 0,
+        netPnl: (Number(s.totalPnl) || 0) - (Number(s.totalFees) || 0)
       })),
       symbolPerformance: symbolPerformance.map(s => ({
         symbol: s.symbol,
         totalTrades: Number(s.totalTrades),
         totalPnl: Number(s.totalPnl) || 0,
+        totalFees: Number(s.totalFees) || 0,
         avgPnl: Number(s.avgPnl) || 0,
+        netPnl: (Number(s.totalPnl) || 0) - (Number(s.totalFees) || 0),
         winRate: Number(s.winRate) || 0
       })),
       tradeTypePerformance: tradeTypePerformance.map(t => ({
         type: t.type,
         totalTrades: Number(t.totalTrades),
         totalPnl: Number(t.totalPnl) || 0,
+        totalFees: Number(t.totalFees) || 0,
         avgPnl: Number(t.avgPnl) || 0,
+        netPnl: (Number(t.totalPnl) || 0) - (Number(t.totalFees) || 0),
         winRate: Number(t.winRate) || 0
       })),
       riskMetrics: {
@@ -727,6 +744,8 @@ export async function GET(request: NextRequest) {
           playbookName: p.playbookName || 'Unknown Playbook',
           totalTrades: Number(p.totalTrades),
           totalPnl: Number(p.totalPnl) || 0,
+          totalFees: Number(p.totalFees) || 0,
+          netPnl: (Number(p.totalPnl) || 0) - (Number(p.totalFees) || 0),
           avgPnl: Number(p.avgPnl) || 0,
           winRate: adjustedWinRate,
           complianceRate: Number(p.complianceRate) || 0,

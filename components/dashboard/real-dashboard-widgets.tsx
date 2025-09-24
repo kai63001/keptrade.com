@@ -246,7 +246,7 @@ export function RealDashboardWidgets() {
               <div className="space-y-3">
                 {data.recentTrades.map((trade) => {
                   const pnl = parseFloat(trade.realizedPnl || trade.unrealizedPnl || '0');
-                  const fees = parseFloat(trade.fees || '0');
+                  const fees = parseFloat(trade.totalFees || '0');
                   const netPnL = pnl - fees;
 
                   return (

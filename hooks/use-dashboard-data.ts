@@ -39,7 +39,7 @@ export interface RecentTrade {
   openTime: string; // ISO string from API
   closeTime: string | null; // ISO string from API
   portfolioName: string;
-  fees: string | null;
+  totalFees: string | null;
 }
 
 export interface TradingActivity {

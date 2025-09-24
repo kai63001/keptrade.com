@@ -61,7 +61,7 @@ interface TradeCreationPayload {
   type: 'BUY' | 'SELL';
   quantity: string;
   entryPrice: string;
-  fee?: string;
+  totalFees?: string;
   stopLoss?: string | StopLossRequest | null;
   takeProfits?: TakeProfitRequest[];
   manualCloses?: ManualCloseRequest[];
@@ -330,7 +330,7 @@ export async function POST(request: Request) {
       type,
       quantity,
       entryPrice,
-      fee,
+      totalFees,
       stopLoss,
       takeProfits = [],
       manualCloses = [],
@@ -347,13 +347,13 @@ export async function POST(request: Request) {
       }, { status: 400 });
     }
 
-    // Validate fee if provided
+    // Validate totalFees if provided
     let normalizedFee = '0';
-    if (fee) {
-      const feeNumber = parseFloat(fee);
+    if (totalFees) {
+      const feeNumber = parseFloat(totalFees);
       if (isNaN(feeNumber) || feeNumber < 0) {
         return Response.json({
-          error: 'Fee must be a valid positive number or zero',
+          error: 'Total fees must be a valid positive number or zero',
         }, { status: 400 });
       }
       normalizedFee = feeNumber.toFixed(2);
@@ -457,6 +457,7 @@ export async function POST(request: Request) {
         stopLoss: normalizedStopLoss,
         takeProfits: normalizedTakeProfits,
         manualCloses: normalizedManualCloses,
+        totalFees: normalizedFee,
       });
     } catch (error) {
       if (error instanceof TradeValidationError) {
@@ -479,7 +480,6 @@ export async function POST(request: Request) {
         realizedPnl: computation.tradeValues.realizedPnl,
         unrealizedPnl: computation.tradeValues.unrealizedPnl,
         totalFees: normalizedFee,
-        fee: normalizedFee,
         openTime: computation.tradeExecutionTime,
         closeTime: computation.tradeValues.closeTime,
         createdAt: new Date(),

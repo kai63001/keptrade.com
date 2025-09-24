@@ -97,7 +97,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   const [symbol, setSymbol] = React.useState('');
   const [symbolData, setSymbolData] = React.useState<SymbolData | null>(null);
   const [tradeType, setTradeType] = React.useState<'BUY' | 'SELL'>('BUY');
-  const [fee, setFee] = React.useState('');
+  const [totalFees, setTotalFees] = React.useState('');
 
   // Order info (moved from basic info)
   const [entryPrice, setEntryPrice] = React.useState('');
@@ -108,7 +108,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     if (validationErrors.length > 0) {
       setValidationErrors([]);
     }
-  }, [symbol, tradeType, fee, entryPrice, quantity, validationErrors.length]);
+  }, [symbol, tradeType, totalFees, entryPrice, quantity, validationErrors.length]);
   const executionTimeInput = useDateTimeInput(new Date());
 
   // Stop loss
@@ -303,7 +303,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     }
 
     // Validate fee if provided
-    if (fee && (isNaN(parseFloat(fee)) || parseFloat(fee) < 0)) {
+    if (totalFees && (isNaN(parseFloat(totalFees)) || parseFloat(totalFees) < 0)) {
       errors.push('Fee must be a valid positive number or zero');
     }
 
@@ -446,7 +446,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
         type: tradeType,
         quantity: totalQuantity.toString(),
         entryPrice: entryPrice,
-        fee: fee || '0',
+        totalFees: totalFees || '0',
         stopLoss: stopLossData,
         takeProfits: takeProfits,
         manualCloses: manualClosesData,
@@ -503,7 +503,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
       // Reset form
       setSymbol('');
       setTradeType('BUY');
-      setFee('');
+      setTotalFees('');
       setEntryPrice('');
       setQuantity('');
       executionTimeInput.setFromUtc(new Date());
@@ -741,8 +741,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       step="0.01"
                       min="0"
                       placeholder="0.00"
-                      value={fee}
-                      onChange={(e) => setFee(e.target.value)}
+                      value={totalFees}
+                      onChange={(e) => setTotalFees(e.target.value)}
                       className="pl-10"
                     />
                   </div>

@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
       openTime: trade.openTime.toISOString(), // Convert to ISO string for JSON serialization
       closeTime: trade.closeTime ? trade.closeTime.toISOString() : null,
       portfolioName: portfolio.name,
-      fees: trade.totalFees,
+      totalFees: trade.totalFees,
     }));
 
     // Get this month's performance

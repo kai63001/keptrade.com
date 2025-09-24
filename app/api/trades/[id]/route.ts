@@ -364,6 +364,7 @@ export async function PUT(
           stopLoss: normalizedStopLoss,
           takeProfits: normalizedTakeProfits,
           manualCloses: normalizedManualCloses,
+          totalFees: fee !== undefined ? normalizedFee : (existingTrade.totalFees ?? '0'),
         });
       } catch (error) {
         if (error instanceof TradeValidationError) {

@@ -39,6 +39,7 @@ export interface TradeComputationInput {
   stopLoss?: StopLossInput | null;
   takeProfits?: TakeProfitInput[];
   manualCloses?: ManualCloseInput[];
+  totalFees?: string | null;
 }
 
 export interface NormalizedTakeProfit {
@@ -107,6 +108,12 @@ function parseDate(value: string | Date | null | undefined, errorMessage: string
 
 export function prepareTradeComputation(input: TradeComputationInput): TradeComputationResult {
   const normalizedSymbol = input.symbol.trim().toUpperCase();
+  
+  // Parse total fees
+  const totalFees = input.totalFees ? Number.parseFloat(input.totalFees) : 0;
+  if (!Number.isFinite(totalFees) || totalFees < 0) {
+    throw new TradeValidationError('Invalid total fees');
+  }
 
   if (!normalizedSymbol) {
     throw new TradeValidationError('Symbol is required');
@@ -264,7 +271,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
           lotSize: totalClosedQuantity,
           entryPrice: parsedEntryPrice,
           exitPrice: avgManualExitPrice,
-          fees: 0,
+          fees: 0, // Manual closes and take profits have their own fees handled separately
         });
         manualClosePnl = pnlResult.pnl;
       } catch (error) {
@@ -283,7 +290,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
           lotSize: remainingQuantity,  // Use remaining quantity, not full quantity
           entryPrice: parsedEntryPrice,
           exitPrice: parsedStopLoss,
-          fees: 0,
+          fees: 0, // Stop loss doesn't have additional fees
         });
         stopLossPnl = pnlResult.pnl;
       } catch (error) {
@@ -307,7 +314,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
         lotSize: totalClosedQuantity,
         entryPrice: parsedEntryPrice,
         exitPrice: averageExitPrice,
-        fees: 0,
+        fees: 0, // Manual closes and take profits have their own fees handled separately
       });
       realizedPnl = pnlResult.pnl;
     } catch (error) {
@@ -336,7 +343,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
           lotSize: tp.quantityValue,
           entryPrice: parsedEntryPrice,
           exitPrice,
-          fees: 0,
+          fees: 0, // Take profits don't have additional fees
         });
         exitPnl = pnlResult.pnl;
       } catch (error) {
@@ -401,7 +408,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
           lotSize: remainingForSL,  // Use remaining quantity, not full quantity
           entryPrice: parsedEntryPrice,
           exitPrice: parsedStopLoss,
-          fees: 0,
+          fees: 0, // Stop loss doesn't have additional fees
         });
         stopLossPnl = pnlResult.pnl;
       } catch (error) {

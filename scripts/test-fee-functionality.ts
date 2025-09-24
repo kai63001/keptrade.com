@@ -29,7 +29,7 @@ async function testFeeFunctionality() {
     let totalFeesAmount = 0;
 
     recentTrades.forEach((trade, index) => {
-      const fee = parseFloat(trade.fee || '0');
+      const fee = parseFloat(trade.totalFees || '0');
       const totalFees = parseFloat(trade.totalFees || '0');
       
       console.log(`\nTrade ${index + 1}:`);
@@ -55,7 +55,7 @@ async function testFeeFunctionality() {
     if (recentTrades.length > 0) {
       const sampleTrade = recentTrades[0];
       const portfolioBeforeTrade = parseFloat(sampleTrade.portfolio.balance);
-      const tradeFee = parseFloat(sampleTrade.fee || '0');
+      const tradeFee = parseFloat(sampleTrade.totalFees || '0');
       const tradeRealizedPnl = parseFloat(sampleTrade.realizedPnl || '0');
       
       console.log(`Sample Trade Analysis:`);
@@ -81,7 +81,7 @@ async function testFeeFunctionality() {
       type: 'BUY' as const,
       quantity: '1000',
       entryPrice: '1.2000',
-      fee: '10.50', // Test with fee
+      totalFees: '10.50', // Test with fee
       executionTime: new Date().toISOString(),
     };
 
