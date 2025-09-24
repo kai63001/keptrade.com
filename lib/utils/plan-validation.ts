@@ -1,43 +1,24 @@
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { users, portfolios } from '@/lib/db/schema';
+import { portfolios } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import type { PlanType } from './plan-helpers';
 
 /**
- * Get user's current plan type from database
+ * Get user's current plan type from Clerk
  */
 export async function getUserPlanType(): Promise<PlanType> {
-  const { userId } = await auth();
+  const { has } = await auth();
 
-  if (!userId) {
-    return 'FREE';
-  }
+  // Use Clerk's has() method to check for specific plans
+  const hasStarterPlan = has({ plan: 'starter' });
+  const hasProPlan = has({ plan: 'pro' });
 
-  try {
-    const user = await db.query.users.findFirst({
-      where: eq(users.id, userId),
-      columns: {
-        plan: true,
-      },
-    });
-
-    if (!user) {
-      return 'FREE';
-    }
-
-    // Map database plan to our PlanType
-    switch (user.plan.toUpperCase()) {
-      case 'STARTER':
-        return 'STARTER';
-      case 'PRO':
-        return 'PRO';
-      case 'FREE':
-      default:
-        return 'FREE';
-    }
-  } catch (error) {
-    console.error('Error getting user plan:', error);
+  if (hasProPlan) {
+    return 'PRO';
+  } else if (hasStarterPlan) {
+    return 'STARTER';
+  } else {
     return 'FREE';
   }
 }

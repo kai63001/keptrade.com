@@ -40,7 +40,6 @@ export async function ensureUserExists() {
         firstName: clerkUser.firstName,
         lastName: clerkUser.lastName,
         imageUrl: clerkUser.imageUrl,
-        plan: 'FREE',
         storageUsed: 0,
         storageLimit: 0,
         timezone: '-5',

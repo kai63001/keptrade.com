@@ -20,7 +20,6 @@ export async function GET() {
         timezone: true,
         dateFormat: true,
         timeFormat: true,
-        plan: true,
         storageUsed: true,
         storageLimit: true,
         createdAt: true,
@@ -59,7 +58,7 @@ export async function GET() {
       breakevenTo: user.preferences?.breakevenTo !== undefined && user.preferences?.breakevenTo !== null
         ? Number(user.preferences.breakevenTo)
         : DEFAULT_BREAKEVEN_SETTINGS.to,
-      plan: user.plan,
+      plan: undefined, // Plan is now managed via Clerk
       storageUsed: user.storageUsed,
       storageLimit: user.storageLimit,
       createdAt: user.createdAt,

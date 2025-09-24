@@ -1,9 +1,28 @@
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, users, portfolios } from '@/lib/db/schema';
+import { trades, portfolios } from '@/lib/db/schema';
 import { eq, and, gte, count } from 'drizzle-orm';
 import { planLimits } from '@/lib/db';
 import type { PlanType } from './plan-helpers';
+
+/**
+ * Get user's plan type from Clerk
+ */
+async function getUserPlanType(): Promise<PlanType> {
+  const { has } = await auth();
+
+  // Use Clerk's has() method to check for specific plans
+  const hasStarterPlan = has({ plan: 'starter' });
+  const hasProPlan = has({ plan: 'pro' });
+
+  if (hasProPlan) {
+    return 'PRO';
+  } else if (hasStarterPlan) {
+    return 'STARTER';
+  } else {
+    return 'FREE';
+  }
+}
 
 /**
  * Get the number of trades created by user in the current month
@@ -46,34 +65,7 @@ export async function canCreateTrade(): Promise<{
   }
 
   // Get user's plan
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: {
-      plan: true,
-    },
-  });
-
-  if (!user) {
-    return {
-      canCreate: false,
-      reason: 'User not found',
-    };
-  }
-
-  // Map database plan to our PlanType
-  let planType: PlanType = 'FREE';
-  switch (user.plan.toUpperCase()) {
-    case 'STARTER':
-      planType = 'STARTER';
-      break;
-    case 'PRO':
-      planType = 'PRO';
-      break;
-    case 'FREE':
-    default:
-      planType = 'FREE';
-      break;
-  }
+  const planType = await getUserPlanType();
 
   const limit = planLimits[planType].maxTradesPerMonth;
 
@@ -120,34 +112,7 @@ export async function canUseAdvancedTradeFeatures(): Promise<{
   }
 
   // Get user's plan
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: {
-      plan: true,
-    },
-  });
-
-  if (!user) {
-    return {
-      canUse: false,
-      reason: 'User not found',
-    };
-  }
-
-  // Map database plan to our PlanType
-  let planType: PlanType = 'FREE';
-  switch (user.plan.toUpperCase()) {
-    case 'STARTER':
-      planType = 'STARTER';
-      break;
-    case 'PRO':
-      planType = 'PRO';
-      break;
-    case 'FREE':
-    default:
-      planType = 'FREE';
-      break;
-  }
+  const planType = await getUserPlanType();
 
   const canUse = planType !== 'FREE';
 
@@ -180,34 +145,7 @@ export async function canUsePsychologyTracking(): Promise<{
   }
 
   // Get user's plan
-  const user = await db.query.users.findFirst({
-    where: eq(users.id, userId),
-    columns: {
-      plan: true,
-    },
-  });
-
-  if (!user) {
-    return {
-      canUse: false,
-      reason: 'User not found',
-    };
-  }
-
-  // Map database plan to our PlanType
-  let planType: PlanType = 'FREE';
-  switch (user.plan.toUpperCase()) {
-    case 'STARTER':
-      planType = 'STARTER';
-      break;
-    case 'PRO':
-      planType = 'PRO';
-      break;
-    case 'FREE':
-    default:
-      planType = 'FREE';
-      break;
-  }
+  const planType = await getUserPlanType();
 
   const canUse = planType === 'STARTER' || planType === 'PRO';
 

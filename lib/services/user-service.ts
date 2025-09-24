@@ -37,7 +37,6 @@ export class UserService {
       firstName: userData.firstName?.trim() || null,
       lastName: userData.lastName?.trim() || null,
       imageUrl: userData.imageUrl?.trim() || null,
-      plan: 'FREE',
       storageUsed: 0,
       storageLimit: 0, // No storage for free users
       timezone: '-5',
@@ -173,9 +172,6 @@ export class UserService {
     try {
       const user = await db.query.users.findFirst({
         where: eq(users.id, userId),
-        with: {
-          subscription: true,
-        },
       });
 
       return user || null;

@@ -2,7 +2,6 @@ import { pgTable, text, timestamp, uuid, integer, decimal, boolean, bigint, pgEn
 import { relations } from 'drizzle-orm';
 
 // Enums
-export const userPlanEnum = pgEnum('user_plan', ['FREE', 'STARTER', 'PRO']);
 export const accountTypeEnum = pgEnum('account_type', ['FUNDED_ACCOUNT', 'PERSONAL', 'DEMO', 'LIVE']);
 export const currencyEnum = pgEnum('currency', ['USD', 'EUR', 'GBP', 'THB']);
 export const tradeStatusEnum = pgEnum('trade_status', ['PENDING', 'PARTIAL', 'COMPLETED', 'CANCELLED']);
@@ -17,28 +16,11 @@ export const users = pgTable('users', {
   firstName: text('first_name'),
   lastName: text('last_name'),
   imageUrl: text('image_url'),
-  plan: userPlanEnum('plan').notNull().default('FREE'),
   storageUsed: bigint('storage_used', { mode: 'number' }).notNull().default(0), // bytes
   storageLimit: bigint('storage_limit', { mode: 'number' }).notNull().default(0), // 0 bytes for FREE plan (no uploads)
   timezone: text('timezone').notNull().default('UTC'),
   dateFormat: text('date_format').notNull().default('MM/DD/YYYY'), // User preferred date format
   timeFormat: text('time_format').notNull().default('12h'), // '12h' or '24h'
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-// User subscriptions
-export const subscriptions = pgTable('subscriptions', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  plan: userPlanEnum('plan').notNull(),
-  status: text('status').notNull(), // active, cancelled, past_due, etc.
-  currentPeriodStart: timestamp('current_period_start').notNull(),
-  currentPeriodEnd: timestamp('current_period_end').notNull(),
-  cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
-  stripeCustomerId: text('stripe_customer_id'),
-  stripeSubscriptionId: text('stripe_subscription_id'),
-  stripePriceId: text('stripe_price_id'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -279,18 +261,10 @@ export const userPreferences = pgTable('user_preferences', {
 export const usersRelations = relations(users, ({ many, one }) => ({
   portfolios: many(portfolios),
   files: many(files),
-  subscription: one(subscriptions),
   storageUsage: many(storageUsage),
   preferences: one(userPreferences),
   playbooks: many(playbooks),
   orders: many(orders),
-}));
-
-export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
-  user: one(users, {
-    fields: [subscriptions.userId],
-    references: [users.id],
-  }),
 }));
 
 export const portfoliosRelations = relations(portfolios, ({ one, many }) => ({
@@ -436,8 +410,6 @@ export const userPreferencesRelations = relations(userPreferences, ({ one }) => 
 // Types
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
-export type Subscription = typeof subscriptions.$inferSelect;
-export type NewSubscription = typeof subscriptions.$inferInsert;
 export type Portfolio = typeof portfolios.$inferSelect;
 export type NewPortfolio = typeof portfolios.$inferInsert;
 export type PortfolioTransaction = typeof portfolioTransactions.$inferSelect;

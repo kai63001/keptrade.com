@@ -62,18 +62,16 @@ export const storageHelpers = {
       columns: {
         storageUsed: true,
         storageLimit: true,
-        plan: true,
       },
     });
-    
+
     if (!user) return null;
-    
+
     return {
       used: user.storageUsed,
       limit: user.storageLimit,
       available: user.storageLimit - user.storageUsed,
-      percentage: (user.storageUsed / user.storageLimit) * 100,
-      plan: user.plan,
+      percentage: user.storageLimit > 0 ? (user.storageUsed / user.storageLimit) * 100 : 0,
     };
   },
 

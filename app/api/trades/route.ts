@@ -555,7 +555,6 @@ export async function POST(request: Request) {
       const user = await db.query.users.findFirst({
         where: eq(users.id, clerkUser.id),
         columns: {
-          plan: true,
           storageUsed: true,
           storageLimit: true,
         },

@@ -31,7 +31,6 @@ export async function uploadTradeScreenshots({
       id: true,
       storageUsed: true,
       storageLimit: true,
-      plan: true,
     },
   });
 
@@ -58,7 +57,7 @@ export async function uploadTradeScreenshots({
 
       if (planLimit > 0 && currentUsage + optimized.optimizedSize > planLimit) {
         const availableSpace = planLimit - currentUsage;
-        const upgradeSuggestion = user.plan === 'STARTER'
+        const upgradeSuggestion = planLimit >= 524288000 // 500MB
           ? 'Upgrade to PRO for 2GB storage (4x more than STARTER)'
           : 'Upgrade to STARTER (500MB) or PRO (2GB) for more storage';
         throw new Error(`You need ${optimized.optimizedSize} bytes but only have ${availableSpace} bytes available. ${upgradeSuggestion}`);

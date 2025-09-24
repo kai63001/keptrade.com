@@ -87,7 +87,6 @@ export async function POST() {
       firstName: clerkUser.firstName?.trim() || null,
       lastName: clerkUser.lastName?.trim() || null,
       imageUrl: clerkUser.imageUrl?.trim() || null,
-      plan: 'FREE',
       storageUsed: 0,
       storageLimit: 0, // No storage for free users
       timezone: '-5',
@@ -141,7 +140,7 @@ export async function GET() {
 
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, clerkUser.id),
-      columns: { id: true, email: true, plan: true },
+      columns: { id: true, email: true },
     });
 
     return Response.json({ 
