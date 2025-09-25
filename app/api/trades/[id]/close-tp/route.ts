@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, takeProfitLevels } from '@/lib/db/schema';
+import { trades, takeProfitLevels, tradeEntries } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance, BalanceExecutor } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
@@ -54,6 +54,7 @@ export async function POST(
       with: {
         portfolio: true,
         takeProfitLevels: true,
+        manualCloses: true,
       }
     });
 
@@ -88,30 +89,86 @@ export async function POST(
 
     const averageExitPrice = totalValue / totalQuantityClosed;
 
-    // Calculate P&L using same logic as add trade modal
+    // Recalculate total P&L from ALL closing events (same as add trade modal logic)
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     
-    let pnl: number;
+    // Calculate total closed quantity and value from all existing closing events
+    let totalClosedQuantity = 0;
+    let totalClosedValue = 0;
+    let totalFeesFromEvents = 0;
+    
+    // Add existing manual closes
+    if (trade.manualCloses && trade.manualCloses.length > 0) {
+      for (const mc of trade.manualCloses) {
+        const mcQuantity = parseFloat(mc.quantity);
+        const mcPrice = parseFloat(mc.price);
+        const mcFees = parseFloat(mc.fees || '0');
+        totalClosedQuantity += mcQuantity;
+        totalClosedValue += mcQuantity * mcPrice;
+        totalFeesFromEvents += mcFees;
+      }
+    }
+    
+    // Add existing hit take profits
+    if (trade.takeProfitLevels && trade.takeProfitLevels.length > 0) {
+      for (const tp of trade.takeProfitLevels) {
+        if (tp.isHit) {
+          const tpQuantity = parseFloat(tp.quantity);
+          const tpPrice = parseFloat(tp.actualPrice || tp.price);
+          totalClosedQuantity += tpQuantity;
+          totalClosedValue += tpQuantity * tpPrice;
+          // Take profits don't have additional fees
+        }
+      }
+    }
+    
+    // Add these new take profit levels
+    for (const tpLevel of tpLevelsData) {
+      const tpQuantity = parseFloat(tpLevel.quantity);
+      const tpPrice = parseFloat(tpLevel.price);
+      totalClosedQuantity += tpQuantity;
+      totalClosedValue += tpQuantity * tpPrice;
+    }
+    
+    // Calculate total realized P&L from all closing events
+    let totalRealizedPnl: number;
     try {
-      // Use PnL calculator for accurate forex calculations (same as add trade modal)
+      // Use PnL calculator for accurate forex calculations
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
       const pnlResult = PnLCalculator.calculatePnL({
         symbol: trade.symbol,
         tradeType: trade.type,
-        lotSize: totalQuantityClosed, // Use quantity directly (same as add trade modal)
+        lotSize: totalClosedQuantity,
+        entryPrice: entryPrice,
+        exitPrice: avgExitPrice,
+        fees: totalFeesFromEvents
+      });
+      totalRealizedPnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found in PnL calculator
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      totalRealizedPnl = (avgExitPrice - entryPrice) * totalClosedQuantity * pnlMultiplier - totalFeesFromEvents;
+    }
+    
+    // Calculate P&L for just these take profit levels (for trade entries)
+    let tpPnl: number;
+    try {
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: totalQuantityClosed,
         entryPrice: entryPrice,
         exitPrice: averageExitPrice,
-        fees: 0 // Take profits typically don't have additional fees
+        fees: 0 // Take profits don't have additional fees
       });
-      pnl = pnlResult.pnl;
+      tpPnl = pnlResult.pnl;
     } catch (error) {
-      // Fallback to simple calculation if symbol not found in PnL calculator (same as add trade modal)
-      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      console.warn(`PnL calculation failed for ${trade.symbol} TP, using simple calculation:`, error);
       const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
-      pnl = (averageExitPrice - entryPrice) * totalQuantityClosed * pnlMultiplier;
+      tpPnl = (averageExitPrice - entryPrice) * totalQuantityClosed * pnlMultiplier;
     }
-
-    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
-    const newRealizedPnl = currentRealizedPnl + pnl;
 
     // Check if this closes the entire trade or partial
     const remainingQuantity = currentQuantity - totalQuantityClosed;
@@ -119,6 +176,44 @@ export async function POST(
 
     // Start transaction
     await db.transaction(async (tx) => {
+      // Create trade entries for each take profit level (same as add trade modal)
+      for (let i = 0; i < tpLevelsData.length; i++) {
+        const tpLevel = tpLevelsData[i];
+        const tpQuantity = parseFloat(tpLevel.quantity);
+        const tpPrice = parseFloat(tpLevel.price);
+        
+        // Calculate P&L for this specific TP level (same as add trade modal)
+        let tpPnl: number;
+        try {
+          const tpPnlResult = PnLCalculator.calculatePnL({
+            symbol: trade.symbol,
+            tradeType: trade.type,
+            lotSize: tpQuantity,
+            entryPrice: entryPrice,
+            exitPrice: tpPrice,
+            fees: 0 // Take profits don't have additional fees
+          });
+          tpPnl = tpPnlResult.pnl;
+        } catch (error) {
+          console.warn(`PnL calculation failed for ${trade.symbol} TP level, using simple calculation:`, error);
+          const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+          tpPnl = (tpPrice - entryPrice) * tpQuantity * pnlMultiplier;
+        }
+        
+        // Create trade entry for this TP level (same as add trade modal)
+        await tx.insert(tradeEntries).values({
+          tradeId,
+          type: 'EXIT',
+          quantity: tpQuantity.toString(),
+          price: tpPrice.toString(),
+          fees: '0',
+          pnl: tpPnl.toFixed(2),
+          executionTime: new Date(executionTime),
+          notes: 'Take profit hit',
+          createdAt: new Date(),
+        });
+      }
+
       // Update or create take profit levels
       for (let i = 0; i < tpLevelsData.length; i++) {
         const tpLevel = tpLevelsData[i];
@@ -155,7 +250,7 @@ export async function POST(
       const updateData = {
         status: isFullClose ? ('COMPLETED' as const) : ('PENDING' as const),
         currentQuantity: isFullClose ? '0' : remainingQuantity.toFixed(8),
-        realizedPnl: newRealizedPnl.toFixed(2),
+        realizedPnl: totalRealizedPnl.toFixed(2),
         averageExitPrice: isFullClose ? averageExitPrice.toString() : trade.averageExitPrice,
         closeTime: isFullClose ? new Date(executionTime) : trade.closeTime,
         updatedAt: new Date(),
@@ -165,7 +260,8 @@ export async function POST(
         .set(updateData)
         .where(eq(trades.id, tradeId));
 
-      const balanceDelta = Number((newRealizedPnl - currentRealizedPnl).toFixed(2));
+      const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
+      const balanceDelta = Number((totalRealizedPnl - currentRealizedPnl).toFixed(2));
       if (balanceDelta !== 0) {
         await incrementPortfolioBalance(tx as BalanceExecutor, trade.portfolio.id, balanceDelta);
       }
@@ -174,7 +270,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       message: isFullClose ? 'Trade fully closed at Take Profit' : 'Partial take profit executed',
-      pnl: pnl.toFixed(2),
+      pnl: tpPnl.toFixed(2),
       exitPrice: averageExitPrice,
       quantityClosed: totalQuantityClosed,
       remainingQuantity: isFullClose ? 0 : remainingQuantity,

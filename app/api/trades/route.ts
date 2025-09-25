@@ -203,6 +203,7 @@ export async function GET(request: Request) {
         ...trade,
         derivedStatus,
         netPnl,
+        hasMultipleEvents,
       };
     });
 

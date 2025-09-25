@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, manualCloses as manualClosesTable } from '@/lib/db/schema';
+import { trades, manualCloses as manualClosesTable, tradeEntries } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
@@ -44,6 +44,8 @@ export async function POST(
       where: eq(trades.id, tradeId),
       with: {
         portfolio: true,
+        manualCloses: true,
+        takeProfitLevels: true,
       }
     });
 
@@ -84,41 +86,109 @@ export async function POST(
       notes: notes || null,
     }).returning();
 
-    // Calculate P&L for this close using same logic as add trade modal
+    // Recalculate total P&L from all closing events (same as add trade modal logic)
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     const closePrice = parseFloat(price);
     const closeFees = fees ? parseFloat(fees) : 0;
     
-    let pnl: number;
+    // Calculate total closed quantity and value from all existing closing events
+    let totalClosedQuantity = 0;
+    let totalClosedValue = 0;
+    let totalFeesFromEvents = 0;
+    
+    // Add existing manual closes
+    if (trade.manualCloses && trade.manualCloses.length > 0) {
+      for (const mc of trade.manualCloses) {
+        const mcQuantity = parseFloat(mc.quantity);
+        const mcPrice = parseFloat(mc.price);
+        const mcFees = parseFloat(mc.fees || '0');
+        totalClosedQuantity += mcQuantity;
+        totalClosedValue += mcQuantity * mcPrice;
+        totalFeesFromEvents += mcFees;
+      }
+    }
+    
+    // Add existing hit take profits
+    if (trade.takeProfitLevels && trade.takeProfitLevels.length > 0) {
+      for (const tp of trade.takeProfitLevels) {
+        if (tp.isHit) {
+          const tpQuantity = parseFloat(tp.quantity);
+          const tpPrice = parseFloat(tp.actualPrice || tp.price);
+          totalClosedQuantity += tpQuantity;
+          totalClosedValue += tpQuantity * tpPrice;
+          // Take profits don't have additional fees
+        }
+      }
+    }
+    
+    // Add this new manual close
+    totalClosedQuantity += closeQuantity;
+    totalClosedValue += closeQuantity * closePrice;
+    totalFeesFromEvents += closeFees;
+    
+    // Calculate total realized P&L from all closing events
+    let totalRealizedPnl: number;
     try {
-      // Use PnL calculator for accurate forex calculations (same as add trade modal)
+      // Use PnL calculator for accurate forex calculations
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
       const pnlResult = PnLCalculator.calculatePnL({
         symbol: trade.symbol,
         tradeType: trade.type,
-        lotSize: closeQuantity, // Use quantity directly (same as add trade modal)
+        lotSize: totalClosedQuantity,
+        entryPrice: entryPrice,
+        exitPrice: avgExitPrice,
+        fees: totalFeesFromEvents
+      });
+      totalRealizedPnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found in PnL calculator
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      totalRealizedPnl = (avgExitPrice - entryPrice) * totalClosedQuantity * pnlMultiplier - totalFeesFromEvents;
+    }
+    
+    // Calculate P&L for just this manual close (for trade entry)
+    let manualClosePnl: number;
+    try {
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: closeQuantity,
         entryPrice: entryPrice,
         exitPrice: closePrice,
         fees: closeFees
       });
-      pnl = pnlResult.pnl;
+      manualClosePnl = pnlResult.pnl;
     } catch (error) {
-      // Fallback to simple calculation if symbol not found in PnL calculator (same as add trade modal)
-      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      console.warn(`PnL calculation failed for ${trade.symbol} manual close, using simple calculation:`, error);
       const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
-      pnl = (closePrice - entryPrice) * closeQuantity * pnlMultiplier - closeFees;
+      manualClosePnl = (closePrice - entryPrice) * closeQuantity * pnlMultiplier - closeFees;
     }
+
+    // Create trade entry for manual close (same as add trade modal)
+    await db.insert(tradeEntries).values({
+      tradeId,
+      type: 'EXIT',
+      quantity: closeQuantity.toString(),
+      price: closePrice.toString(),
+      fees: closeFees.toString(),
+      pnl: manualClosePnl.toFixed(2),
+      executionTime: new Date(executionTime),
+      notes: reason || 'Manual close',
+      createdAt: new Date(),
+    });
 
     // Update manual close with calculated P&L
     await db.update(manualClosesTable)
       .set({ 
-        pnl: pnl.toFixed(2)
+        pnl: manualClosePnl.toFixed(2)
       })
       .where(eq(manualClosesTable.id, manualClose.id));
 
     // Update trade quantities and status
     const newCurrentQuantity = currentQuantity - closeQuantity;
-    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
-    const newRealizedPnl = currentRealizedPnl + pnl;
+    const newRealizedPnl = totalRealizedPnl;
     
     // Calculate average exit price for partial closes (same logic as add trade modal)
     let newAvgExitPrice = closePrice;
@@ -161,6 +231,8 @@ export async function POST(
       .set(updateData)
       .where(eq(trades.id, tradeId));
 
+    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
+    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
     const balanceDelta = Number((newRealizedPnl - currentRealizedPnl).toFixed(2));
     if (balanceDelta !== 0) {
       await incrementPortfolioBalance(db, trade.portfolio.id, balanceDelta);

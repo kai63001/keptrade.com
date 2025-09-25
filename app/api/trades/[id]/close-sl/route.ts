@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades } from '@/lib/db/schema';
+import { trades, manualCloses, takeProfitLevels, tradeEntries } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
@@ -45,6 +45,8 @@ export async function POST(
       where: eq(trades.id, tradeId),
       with: {
         portfolio: true,
+        manualCloses: true,
+        takeProfitLevels: true,
       }
     });
 
@@ -64,38 +66,104 @@ export async function POST(
       }, { status: 400 });
     }
 
-    // Calculate P&L using same logic as add trade modal
+    // Recalculate total P&L from ALL closing events (same as add trade modal logic)
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     const slPrice = parseFloat(stopLossPrice);
     const currentQuantity = parseFloat(trade.currentQuantity.toString());
     
-    let pnl: number;
+    // Calculate total closed quantity and value from all existing closing events
+    let totalClosedQuantity = 0;
+    let totalClosedValue = 0;
+    let totalFeesFromEvents = 0;
+    
+    // Add existing manual closes
+    if (trade.manualCloses && trade.manualCloses.length > 0) {
+      for (const mc of trade.manualCloses) {
+        const mcQuantity = parseFloat(mc.quantity);
+        const mcPrice = parseFloat(mc.price);
+        const mcFees = parseFloat(mc.fees || '0');
+        totalClosedQuantity += mcQuantity;
+        totalClosedValue += mcQuantity * mcPrice;
+        totalFeesFromEvents += mcFees;
+      }
+    }
+    
+    // Add existing hit take profits
+    if (trade.takeProfitLevels && trade.takeProfitLevels.length > 0) {
+      for (const tp of trade.takeProfitLevels) {
+        if (tp.isHit) {
+          const tpQuantity = parseFloat(tp.quantity);
+          const tpPrice = parseFloat(tp.actualPrice || tp.price);
+          totalClosedQuantity += tpQuantity;
+          totalClosedValue += tpQuantity * tpPrice;
+          // Take profits don't have additional fees
+        }
+      }
+    }
+    
+    // Add this stop loss (closes remaining quantity)
+    totalClosedQuantity += currentQuantity;
+    totalClosedValue += currentQuantity * slPrice;
+    // Stop loss doesn't have additional fees
+    
+    // Calculate total realized P&L from all closing events
+    let totalRealizedPnl: number;
     try {
-      // Use PnL calculator for accurate forex calculations (same as add trade modal)
+      // Use PnL calculator for accurate forex calculations
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
       const pnlResult = PnLCalculator.calculatePnL({
         symbol: trade.symbol,
         tradeType: trade.type,
-        lotSize: currentQuantity, // Use quantity directly (same as add trade modal)
+        lotSize: totalClosedQuantity,
+        entryPrice: entryPrice,
+        exitPrice: avgExitPrice,
+        fees: totalFeesFromEvents
+      });
+      totalRealizedPnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found in PnL calculator
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      const avgExitPrice = totalClosedValue / totalClosedQuantity;
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      totalRealizedPnl = (avgExitPrice - entryPrice) * totalClosedQuantity * pnlMultiplier - totalFeesFromEvents;
+    }
+    
+    // Calculate P&L for just this stop loss (for trade entry)
+    let slPnl: number;
+    try {
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: currentQuantity,
         entryPrice: entryPrice,
         exitPrice: slPrice,
         fees: 0 // Stop loss doesn't have additional fees
       });
-      pnl = pnlResult.pnl;
+      slPnl = pnlResult.pnl;
     } catch (error) {
-      // Fallback to simple calculation if symbol not found in PnL calculator (same as add trade modal)
-      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      console.warn(`PnL calculation failed for ${trade.symbol} SL, using simple calculation:`, error);
       const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
-      pnl = (slPrice - entryPrice) * currentQuantity * pnlMultiplier;
+      slPnl = (slPrice - entryPrice) * currentQuantity * pnlMultiplier;
     }
 
-    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
-    const newRealizedPnl = currentRealizedPnl + pnl;
+    // Create trade entry for stop loss (same as add trade modal)
+    await db.insert(tradeEntries).values({
+      tradeId,
+      type: 'EXIT',
+      quantity: currentQuantity.toString(),
+      price: slPrice.toString(),
+      fees: '0',
+      pnl: slPnl.toFixed(2),
+      executionTime: new Date(executionTime),
+      notes: 'Stop loss hit',
+      createdAt: new Date(),
+    });
 
     // Update trade - mark as CANCELLED (SL hit), set close price and time
     const updateData = {
       status: 'CANCELLED' as const,
       currentQuantity: '0',
-      realizedPnl: newRealizedPnl.toFixed(2),
+      realizedPnl: totalRealizedPnl.toFixed(2),
       averageExitPrice: slPrice.toString(),
       closeTime: new Date(executionTime),
       updatedAt: new Date(),
@@ -105,7 +173,8 @@ export async function POST(
       .set(updateData)
       .where(eq(trades.id, tradeId));
 
-    const balanceDelta = Number((newRealizedPnl - currentRealizedPnl).toFixed(2));
+    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
+    const balanceDelta = Number((totalRealizedPnl - currentRealizedPnl).toFixed(2));
     if (balanceDelta !== 0) {
       await incrementPortfolioBalance(db, trade.portfolio.id, balanceDelta);
     }
@@ -113,7 +182,7 @@ export async function POST(
     return NextResponse.json({
       success: true,
       message: 'Trade closed at Stop Loss',
-      pnl: pnl.toFixed(2),
+      pnl: slPnl.toFixed(2),
       exitPrice: slPrice,
       executionTime: new Date(executionTime).toISOString(),
     });

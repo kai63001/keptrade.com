@@ -29,7 +29,7 @@ async function testLevelFix() {
     // Simulate the backend level generation logic
     console.log('🔄 Backend level generation logic:');
     
-    const generatedLevels: any[] = [];
+    const generatedLevels: Array<{level: number, price: string, quantity: string, isHit: boolean, hitTime: string, actualPrice: string}> = [];
     for (let i = 0; i < frontendPayload.takeProfitLevels.length; i++) {
       const tpLevel = frontendPayload.takeProfitLevels[i];
       const level = i + 1; // Auto-generate level: 1, 2, 3...
