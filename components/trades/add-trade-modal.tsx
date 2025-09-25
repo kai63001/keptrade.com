@@ -762,7 +762,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                 </div>
                 <div className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="space-y-2">
                       <Label>{t('entries.price')}</Label>
                       <Input
@@ -775,7 +775,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                     </div>
                     <div className="space-y-2">
                       <Label>{t('basic.stopLossDateTime')}</Label>
-                      <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="flex flex-col sm:flex-row gap-0">
                         {!stopLoss.isPending && (
                           <Popover>
                             <PopoverTrigger asChild>
@@ -783,7 +783,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                 variant="outline"
                                 size="sm"
                                 className={cn(
-                                  "flex-1 justify-start text-left font-normal",
+                                  "flex-1 justify-start text-left font-normal rounded-r-none",
                                   !stopLoss.datetime && "text-muted-foreground"
                                 )}
                               >
@@ -832,7 +832,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                           variant={stopLoss.isPending ? "default" : "outline"}
                           size="sm"
                           onClick={() => setStopLoss({ ...stopLoss, isPending: !stopLoss.isPending })}
-                          className="flex-shrink-0 whitespace-nowrap"
+                          className={cn(
+                            "flex-shrink-0 whitespace-nowrap",
+                            !stopLoss.isPending && "rounded-l-none border-l-0"
+                          )}
                         >
                           <Clock className="h-4 w-4 mr-2" />
                           {stopLoss.isPending ? t('entries.pending') : t('dateTime.setPending')}
@@ -841,14 +844,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       {stopLoss.isPending && (
                         <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
                       )}
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Status</Label>
-                      <div className="flex items-center h-10 px-3 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
-                        <span className={`text-sm font-medium ${stopLoss.isPending ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}>
-                          {stopLoss.isPending ? 'Pending' : 'Active'}
-                        </span>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -982,8 +977,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="space-y-2">
+                    <div className="flex gap-3">
+                      <div className="space-y-2 w-full">
                         <Label>{t('entries.price')}</Label>
                         <Input
                           type="number"
@@ -1004,9 +999,9 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                           className="w-24"
                         />
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2 w-full">
                         <Label>{t('targets.dateTime')}</Label>
-                        <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="flex flex-col sm:flex-row gap-0">
                           {!target.isPending && (
                             <Popover>
                               <PopoverTrigger asChild>
@@ -1014,7 +1009,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                                   variant="outline"
                                   size="sm"
                                   className={cn(
-                                    "flex-1 justify-start text-left font-normal",
+                                    "flex-1 justify-start text-left font-normal rounded-r-none",
                                     !target.datetime && "text-muted-foreground"
                                   )}
                                 >
@@ -1063,7 +1058,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                             variant={target.isPending ? "default" : "outline"}
                             size="sm"
                             onClick={() => updateTarget(target.id, 'isPending', !target.isPending)}
-                            className="flex-shrink-0 whitespace-nowrap"
+                            className={cn(
+                              "flex-shrink-0 whitespace-nowrap",
+                              !target.isPending && "rounded-l-none border-l-0"
+                            )}
                           >
                             <Clock className="h-4 w-4 mr-2" />
                             {target.isPending ? t('entries.pending') : t('dateTime.setPending')}
@@ -1114,8 +1112,8 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       </Button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="space-y-2">
+                    <div className="flex gap-3">
+                      <div className="space-y-2 w-full">
                         <Label>{t('entries.price')}</Label>
                         <Input
                           type="number"
@@ -1137,56 +1135,66 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       </div>
                       <div className="space-y-2">
                         <Label>{t('manualClose.dateTime')} <span className="text-red-500">*</span></Label>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className={cn(
-                                "w-full justify-start text-left font-normal",
-                                !manualClose.datetime && "text-muted-foreground"
-                              )}
-                            >
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {manualClose.datetime ? formatters.formatDetailDate(manualClose.datetime) : <span>{t('dateTime.selectDateTime')}</span>}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0">
-                            <div className="p-3">
-                              <CalendarComponent
-                                mode="single"
-                                selected={manualClose.datetime || undefined}
-                                onSelect={(date) => {
-                                  if (date) {
-                                    const currentDateTime = manualClose.datetime || new Date();
-                                    const newDateTime = new Date(date);
-                                    newDateTime.setHours(currentDateTime.getHours());
-                                    newDateTime.setMinutes(currentDateTime.getMinutes());
-                                    updateManualClose(manualClose.id, 'datetime', newDateTime);
-                                  }
-                                }}
-                                initialFocus
-                              />
-                              <div className="border-t pt-3 mt-3">
-                                <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
-                                <div className="flex gap-2 mt-2">
-                                  <Input
-                                    type="time"
-                                    value={manualClose.datetime ? manualClose.datetime.toTimeString().substring(0, 5) : "09:00"}
-                                    onChange={(e) => {
-                                      const [hours, minutes] = e.target.value.split(':').map(Number);
-                                      const newDateTime = new Date(manualClose.datetime || new Date());
-                                      newDateTime.setHours(hours);
-                                      newDateTime.setMinutes(minutes);
+                        <div className="flex flex-col sm:flex-row gap-0">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className={cn(
+                                  "flex-1 justify-start text-left font-normal rounded-r-none",
+                                  !manualClose.datetime && "text-muted-foreground"
+                                )}
+                              >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {manualClose.datetime ? formatters.formatDetailDate(manualClose.datetime) : <span>{t('dateTime.selectDateTime')}</span>}
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                              <div className="p-3">
+                                <CalendarComponent
+                                  mode="single"
+                                  selected={manualClose.datetime || undefined}
+                                  onSelect={(date) => {
+                                    if (date) {
+                                      const currentDateTime = manualClose.datetime || new Date();
+                                      const newDateTime = new Date(date);
+                                      newDateTime.setHours(currentDateTime.getHours());
+                                      newDateTime.setMinutes(currentDateTime.getMinutes());
                                       updateManualClose(manualClose.id, 'datetime', newDateTime);
-                                    }}
-                                    className="flex-1"
-                                  />
+                                    }
+                                  }}
+                                  initialFocus
+                                />
+                                <div className="border-t pt-3 mt-3">
+                                  <Label className="text-sm font-medium">{t('dateTime.time')}</Label>
+                                  <div className="flex gap-2 mt-2">
+                                    <Input
+                                      type="time"
+                                      value={manualClose.datetime ? manualClose.datetime.toTimeString().substring(0, 5) : "09:00"}
+                                      onChange={(e) => {
+                                        const [hours, minutes] = e.target.value.split(':').map(Number);
+                                        const newDateTime = new Date(manualClose.datetime || new Date());
+                                        newDateTime.setHours(hours);
+                                        newDateTime.setMinutes(minutes);
+                                        updateManualClose(manualClose.id, 'datetime', newDateTime);
+                                      }}
+                                      className="flex-1"
+                                    />
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
+                            </PopoverContent>
+                          </Popover>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex-shrink-0 whitespace-nowrap rounded-l-none border-l-0"
+                          >
+                            <Clock className="h-4 w-4 mr-2" />
+                            Set
+                          </Button>
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           {t('manualClose.dateTimeDescription')}
                         </p>
