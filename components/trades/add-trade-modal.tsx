@@ -193,10 +193,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
 
   // Remove target
   const removeTarget = (id: string) => {
-    // Prevent free users from removing their only TP target
-    if (!userPlan?.limits.canUseAdvancedFeatures && targets.length <= 1) {
-      return;
-    }
     setTargets(targets.filter(target => target.id !== id));
   };
 
@@ -665,7 +661,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       <Input
                         type="number"
                         step="0.00001"
-                        placeholder={t('basic.entryPricePlaceholder')}
+                        placeholder="1.2200"
                         value={entryPrice}
                         onChange={(e) => setEntryPrice(e.target.value)}
                         className="pl-10"
@@ -856,7 +852,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
-                      if (!userPlan?.limits.canUseAdvancedFeatures) {
+                      if (!userPlan?.limits.canUseAdvancedFeatures && targets.length >= 1) {
                         showUpgradeForFeature('multiple-targets');
                       } else {
                         addTarget();
@@ -966,7 +962,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div key={target.id} className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="font-medium">TP {index + 1}</h4>
-                      {(userPlan?.limits.canUseAdvancedFeatures || targets.length > 1) && (
+                      {true && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1083,7 +1079,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                   <Button
                     onClick={() => {
-                      if (!userPlan?.limits.canUseAdvancedFeatures) {
+                      if (!userPlan?.limits.canUseAdvancedFeatures && manualCloses.length >= 1) {
                         showUpgradeForFeature('manual-closes');
                       } else {
                         addManualClose();
@@ -1128,12 +1124,13 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                         <Input
                           type="number"
                           step="0.01"
-                          placeholder="1000"
+                          placeholder="1"
                           value={manualClose.amount}
                           onChange={(e) => updateManualClose(manualClose.id, 'amount', e.target.value)}
+                          className="w-24"
                         />
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2 w-full">
                         <Label>{t('manualClose.dateTime')} <span className="text-red-500">*</span></Label>
                         <div className="flex flex-col sm:flex-row gap-0">
                           <Popover>
@@ -1186,14 +1183,6 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                               </div>
                             </PopoverContent>
                           </Popover>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-shrink-0 whitespace-nowrap rounded-l-none border-l-0"
-                          >
-                            <Clock className="h-4 w-4 mr-2" />
-                            Set
-                          </Button>
                         </div>
                         <p className="text-xs text-muted-foreground">
                           {t('manualClose.dateTimeDescription')}
