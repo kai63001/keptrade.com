@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Popover,
@@ -174,18 +174,18 @@ export function TpCloseModal({
 
       // Then close the trade at TP levels
       const hitLevels = tpLevels.filter(tp => tp.isHit);
+      
       const closeResponse = await fetch(`/api/trades/${tradeId}/close-tp`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          hitTakeProfitLevels: hitLevels.map(tp => ({
+          takeProfitLevels: hitLevels.map(tp => ({
             price: parseFloat(tp.price),
-            quantity: parseFloat(tp.quantity)
+            quantity: tp.quantity
           })),
-          executionTime: executionTime.toISOString(),
-          notes: null
+          executionTime: executionTime.toISOString()
         }),
       });
 

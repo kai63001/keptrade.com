@@ -414,7 +414,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                             <Eye className="w-4 h-4" />
                           </Button>
                           
-                          {trade.status === 'PENDING' && (
+                          {/* {trade.status === 'PENDING' && (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -425,7 +425,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                             >
                               <X className="w-4 h-4" />
                             </Button>
-                          )}
+                          )} */}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { trades, manualCloses as manualClosesTable } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
+import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
 export async function POST(
   request: NextRequest,
@@ -83,12 +84,29 @@ export async function POST(
       notes: notes || null,
     }).returning();
 
-    // Calculate P&L for this close
+    // Calculate P&L for this close using same logic as add trade modal
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     const closePrice = parseFloat(price);
-    const pnl = trade.type === 'BUY' 
-      ? (closePrice - entryPrice) * closeQuantity
-      : (entryPrice - closePrice) * closeQuantity;
+    const closeFees = fees ? parseFloat(fees) : 0;
+    
+    let pnl: number;
+    try {
+      // Use PnL calculator for accurate forex calculations (same as add trade modal)
+      const pnlResult = PnLCalculator.calculatePnL({
+        symbol: trade.symbol,
+        tradeType: trade.type,
+        lotSize: closeQuantity, // Use quantity directly (same as add trade modal)
+        entryPrice: entryPrice,
+        exitPrice: closePrice,
+        fees: closeFees
+      });
+      pnl = pnlResult.pnl;
+    } catch (error) {
+      // Fallback to simple calculation if symbol not found in PnL calculator (same as add trade modal)
+      console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      pnl = (closePrice - entryPrice) * closeQuantity * pnlMultiplier - closeFees;
+    }
 
     // Update manual close with calculated P&L
     await db.update(manualClosesTable)
@@ -102,6 +120,16 @@ export async function POST(
     const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
     const newRealizedPnl = currentRealizedPnl + pnl;
     
+    // Calculate average exit price for partial closes (same logic as add trade modal)
+    let newAvgExitPrice = closePrice;
+    if (trade.averageExitPrice) {
+      const exitedQuantity = parseFloat(trade.initialQuantity) - newCurrentQuantity;
+      const previousExitQuantity = exitedQuantity - closeQuantity;
+      const previousExitValue = previousExitQuantity * parseFloat(trade.averageExitPrice);
+      const totalExitValue = previousExitValue + (closeQuantity * closePrice);
+      newAvgExitPrice = totalExitValue / exitedQuantity;
+    }
+    
     const updateData: {
       currentQuantity: string;
       realizedPnl: string;
@@ -113,7 +141,7 @@ export async function POST(
     } = {
       currentQuantity: newCurrentQuantity.toString(),
       realizedPnl: newRealizedPnl.toFixed(2),
-      totalFees: (parseFloat(trade.totalFees?.toString() || '0') + parseFloat(fees || '0')).toFixed(2),
+      totalFees: (parseFloat(trade.totalFees?.toString() || '0') + closeFees).toFixed(2),
       updatedAt: new Date(),
     };
 
@@ -121,10 +149,11 @@ export async function POST(
     if (newCurrentQuantity <= 0) {
       updateData.status = 'COMPLETED';
       updateData.closeTime = new Date(executionTime);
-      updateData.averageExitPrice = closePrice.toString();
+      updateData.averageExitPrice = newAvgExitPrice.toString();
     } else {
       // Partially closed via manual close
       updateData.status = 'PARTIAL';
+      updateData.averageExitPrice = newAvgExitPrice.toString();
     }
 
     // Update the trade

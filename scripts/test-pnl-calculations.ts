@@ -50,7 +50,7 @@ try {
   }
   
   // Test that fees are still tracked
-  const totalFeesFromResult = result.manualCloses.reduce((sum: number, close: any) => sum + parseFloat(close.fees), 0);
+  const totalFeesFromResult = result.manualCloses.reduce((sum: number, close: { fees: string }) => sum + parseFloat(close.fees), 0);
   console.log('Total fees tracked:', totalFeesFromResult);
   console.log('Net P&L (for display):', result.realizedPnlNumber - totalFeesFromResult);
   

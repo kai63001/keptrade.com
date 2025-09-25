@@ -29,7 +29,7 @@ const premiumUserPlan = {
 };
 
 // Test the take profit add button logic
-function testTakeProfitAddLogic(userPlan: any, targetsCount: number) {
+function testTakeProfitAddLogic(userPlan: { limits: { canUseAdvancedFeatures: boolean } }, targetsCount: number) {
   console.log(`\nTesting take profit add button logic:`);
   console.log(`User plan: ${userPlan.limits.canUseAdvancedFeatures ? 'Premium' : 'Free'}`);
   console.log(`Current targets: ${targetsCount}`);
@@ -45,7 +45,7 @@ function testTakeProfitAddLogic(userPlan: any, targetsCount: number) {
 }
 
 // Test the take profit removal logic
-function testTakeProfitRemovalLogic(userPlan: any, targetsCount: number) {
+function testTakeProfitRemovalLogic(userPlan: { limits: { canUseAdvancedFeatures: boolean } }, targetsCount: number) {
   console.log(`\nTesting take profit removal logic:`);
   console.log(`User plan: ${userPlan.limits.canUseAdvancedFeatures ? 'Premium' : 'Free'}`);
   console.log(`Current targets: ${targetsCount}`);

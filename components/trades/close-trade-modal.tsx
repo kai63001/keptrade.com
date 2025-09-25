@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Popover,
@@ -33,8 +32,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
   const [closeData, setCloseData] = useState({
     price: '',
     quantity: '',
-    fees: '',
-    reason: ''
   });
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -49,10 +46,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
       newErrors.push('Quantity is required and must be greater than 0');
     }
     
-    if (closeData.fees && parseFloat(closeData.fees) < 0) {
-      newErrors.push('Fees cannot be negative');
-    }
-
     return newErrors;
   };
 
@@ -75,9 +68,7 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
         body: JSON.stringify({
           price: parseFloat(closeData.price),
           quantity: parseFloat(closeData.quantity),
-          fees: closeData.fees ? parseFloat(closeData.fees) : 0,
           executionTime: executionTimeInput.utcDate.toISOString(),
-          reason: closeData.reason || 'Manual close',
           notes: null
         }),
       });
@@ -94,8 +85,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
       setCloseData({
         price: '',
         quantity: '',
-        fees: '',
-        reason: ''
       });
       executionTimeInput.setFromUtc(new Date());
       setErrors([]);
@@ -113,8 +102,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
     setCloseData({
       price: '',
       quantity: '',
-      fees: '',
-      reason: ''
     });
     executionTimeInput.setFromUtc(new Date());
     setErrors([]);
@@ -176,18 +163,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="close-fees">Fees (Optional)</Label>
-              <Input
-                id="close-fees"
-                type="number"
-                step="0.01"
-                placeholder="Enter fees"
-                value={closeData.fees}
-                onChange={(e) => setCloseData(prev => ({ ...prev, fees: e.target.value }))}
-              />
-            </div>
-
-            <div className="space-y-2">
               <Label>Execution Date & Time</Label>
               <Popover>
                 <PopoverTrigger asChild>
@@ -229,17 +204,6 @@ export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseT
               </Popover>
             </div>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="close-reason">Reason for Closing</Label>
-            <Input
-              id="close-reason"
-              placeholder="e.g., Take Profit, Stop Loss, Manual Close"
-              value={closeData.reason}
-              onChange={(e) => setCloseData(prev => ({ ...prev, reason: e.target.value }))}
-            />
-          </div>
-
         </div>
 
         {/* Action Buttons */}

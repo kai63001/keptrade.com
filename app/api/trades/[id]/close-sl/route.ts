@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
+
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -63,29 +64,28 @@ export async function POST(
       }, { status: 400 });
     }
 
-    // Calculate P&L for stop loss using proper PnL calculator
+    // Calculate P&L using same logic as add trade modal
     const entryPrice = parseFloat(trade.averageEntryPrice?.toString() || '0');
     const slPrice = parseFloat(stopLossPrice);
     const currentQuantity = parseFloat(trade.currentQuantity.toString());
     
     let pnl: number;
     try {
-      // Use PnL calculator for accurate forex calculations
+      // Use PnL calculator for accurate forex calculations (same as add trade modal)
       const pnlResult = PnLCalculator.calculatePnL({
         symbol: trade.symbol,
         tradeType: trade.type,
-        lotSize: currentQuantity,  // Use current quantity (remaining after partial close)
+        lotSize: currentQuantity, // Use quantity directly (same as add trade modal)
         entryPrice: entryPrice,
         exitPrice: slPrice,
-        fees: 0
+        fees: 0 // Stop loss doesn't have additional fees
       });
       pnl = pnlResult.pnl;
     } catch (error) {
-      // Fallback to simple calculation if symbol not found in PnL calculator
+      // Fallback to simple calculation if symbol not found in PnL calculator (same as add trade modal)
       console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
-      pnl = trade.type === 'BUY' 
-        ? (slPrice - entryPrice) * currentQuantity  // For BUY: negative when SL hits
-        : (entryPrice - slPrice) * currentQuantity; // For SELL: negative when SL hits
+      const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
+      pnl = (slPrice - entryPrice) * currentQuantity * pnlMultiplier;
     }
 
     const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
