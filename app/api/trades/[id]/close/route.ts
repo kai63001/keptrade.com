@@ -232,7 +232,6 @@ export async function POST(
       .where(eq(trades.id, tradeId));
 
     const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
-    const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
     const balanceDelta = Number((newRealizedPnl - currentRealizedPnl).toFixed(2));
     if (balanceDelta !== 0) {
       await incrementPortfolioBalance(db, trade.portfolio.id, balanceDelta);
@@ -243,7 +242,7 @@ export async function POST(
       message: newCurrentQuantity <= 0 ? 'Trade closed completely' : 'Trade partially closed',
       manualClose: {
         ...manualClose,
-        pnl: pnl.toFixed(2)
+        pnl: manualClosePnl.toFixed(2)
       },
       remainingQuantity: newCurrentQuantity,
     });

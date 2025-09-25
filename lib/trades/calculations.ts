@@ -299,7 +299,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
       }
     }
     
-    realizedPnl = manualClosePnl + stopLossPnl;
+    realizedPnl = manualClosePnl + stopLossPnl - totalFees;
     averageExitPrice = totalClosedQuantity > 0 
       ? ((totalClosedValue + (remainingQuantity * parsedStopLoss)) / parsedQuantity)
       : parsedStopLoss;
@@ -316,7 +316,7 @@ export function prepareTradeComputation(input: TradeComputationInput): TradeComp
         exitPrice: averageExitPrice,
         fees: 0, // Manual closes and take profits have their own fees handled separately
       });
-      realizedPnl = pnlResult.pnl;
+      realizedPnl = pnlResult.pnl - totalFees;
     } catch (error) {
       console.warn(`PnL calculation failed for ${normalizedSymbol}, using simple calculation:`, error);
       realizedPnl = (averageExitPrice - parsedEntryPrice) * totalClosedQuantity * (tradeType === 'BUY' ? 1 : -1);

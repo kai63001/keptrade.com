@@ -70,7 +70,7 @@ interface AnalyticsData {
   overview: {
     totalTrades: number;
     totalVolume: number;
-    totalPnl: number;
+    totalPnl: number; // Net P&L (realizedPnl - fees)
     unrealizedPnl: number;
     avgTradeSize: number;
     winRate: number;
@@ -201,17 +201,9 @@ const safeNumber = (value: unknown): number => {
   return isNaN(num) || !isFinite(num) ? 0 : num;
 };
 
-const safePercent = (numerator: unknown, denominator: unknown): number => {
-  const num = safeNumber(numerator);
-  const den = safeNumber(denominator);
-  return den === 0 ? 0 : (num / den) * 100;
-};
 
-const calculateWinRate = (wins: number, losses: number): number => {
-  // Win rate should be wins / (wins + losses), excluding breakeven trades
-  const totalTradesWithOutcome = wins + losses;
-  return totalTradesWithOutcome === 0 ? 0 : (wins / totalTradesWithOutcome) * 100;
-};
+
+
 
 const formatCurrencyValue = (value: unknown, locale: string = 'en-US'): string => {
   return new Intl.NumberFormat(locale, {
@@ -357,8 +349,8 @@ const AnalyticsPage = () => {
     const losses = safeNumber(winLossBreakdown.losses);
     const breakeven = safeNumber(winLossBreakdown.breakeven);
 
-    // Use calculated win rate instead of raw data to ensure correctness
-    const winRate = calculateWinRate(wins, losses);
+    // Use win rate from API to ensure consistency with backend calculations
+    const winRate = safeNumber(overview.winRate);
 
     // Process daily performance data with cumulative calculation
     const dailyChart = (performance.daily || []).map((d, index) => {
@@ -370,7 +362,7 @@ const AnalyticsPage = () => {
         wins: safeNumber(d.wins),
         losses: safeNumber(d.losses),
         cumulative: 0, // Will be calculated below
-        winRate: safePercent(d.wins, d.totalTrades)
+        winRate: d.totalTrades > 0 ? Math.round((d.wins * 100) / d.totalTrades) : 0
       };
     });
 

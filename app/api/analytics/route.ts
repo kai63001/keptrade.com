@@ -303,7 +303,9 @@ export async function GET(request: NextRequest) {
     
     recentTrades.forEach(trade => {
       const date = trade.openTime.toISOString().split('T')[0];
-      const pnl = Number(trade.realizedPnl) || 0;
+      const realizedPnl = Number(trade.realizedPnl) || 0;
+      const fees = Number(trade.totalFees) || 0;
+      const pnl = realizedPnl - fees; // Use net P&L for consistency
       
       if (!dailyMap.has(date)) {
         dailyMap.set(date, { totalTrades: 0, totalPnl: 0, wins: 0, losses: 0 });
@@ -321,21 +323,22 @@ export async function GET(request: NextRequest) {
       ...data
     })).sort((a, b) => a.date.localeCompare(b.date));
 
-    // Aggregate profit/loss for risk metrics that require totals
+    // Aggregate profit/loss for risk metrics that require totals (using net P&L)
     const pnlTotals = await db
       .select({
-        grossProfit: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`,
-        grossLoss: sql<number>`COALESCE(SUM(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END), 0)`,
+        grossProfit: sql<number>`COALESCE(SUM(CASE WHEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) > 0 THEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) END), 0)`,
+        grossLoss: sql<number>`COALESCE(SUM(CASE WHEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) < 0 THEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) END), 0)`,
         totalFees: sql<number>`COALESCE(SUM(CAST(${trades.totalFees} AS DECIMAL)), 0)`
       })
       .from(trades)
       .where(dateCondition)
       .then(rows => rows[0]);
 
-    // Build equity curve for drawdown (cumulative realized PnL over time)
+    // Build equity curve for drawdown (cumulative net PnL over time)
     const tradesForDrawdown = await db
       .select({
         realizedPnl: trades.realizedPnl,
+        totalFees: trades.totalFees,
         openTime: trades.openTime
       })
       .from(trades)
@@ -346,7 +349,9 @@ export async function GET(request: NextRequest) {
     let peakEquity = 0;
     let maxDrawdown = 0;
     tradesForDrawdown.forEach(trade => {
-      const pnl = Number(trade.realizedPnl) || 0;
+      const realizedPnl = Number(trade.realizedPnl) || 0;
+      const fees = Number(trade.totalFees) || 0;
+      const pnl = realizedPnl - fees; // Use net P&L for drawdown calculation
       runningEquity += pnl;
       peakEquity = Math.max(peakEquity, runningEquity);
       const drawdown = runningEquity - peakEquity;
@@ -355,13 +360,13 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    // 5. Risk Metrics
+    // 5. Risk Metrics (using net P&L)
     const riskMetrics = await db
       .select({
-        largestLossTrade: sql<number>`MIN(CAST(${trades.realizedPnl} AS DECIMAL))`,
-        maxProfit: sql<number>`MAX(CAST(${trades.realizedPnl} AS DECIMAL))`,
-        avgWin: sql<number>`AVG(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) > 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`,
-        avgLoss: sql<number>`AVG(CASE WHEN CAST(${trades.realizedPnl} AS DECIMAL) < 0 THEN CAST(${trades.realizedPnl} AS DECIMAL) END)`
+        largestLossTrade: sql<number>`MIN(CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL))`,
+        maxProfit: sql<number>`MAX(CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL))`,
+        avgWin: sql<number>`AVG(CASE WHEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) > 0 THEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) END)`,
+        avgLoss: sql<number>`AVG(CASE WHEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) < 0 THEN (CAST(${trades.realizedPnl} AS DECIMAL) - CAST(${trades.totalFees} AS DECIMAL)) END)`
       })
       .from(trades)
       .where(dateCondition)
@@ -402,7 +407,9 @@ export async function GET(request: NextRequest) {
     
     yearlyTrades.forEach(trade => {
       const month = trade.openTime.toISOString().substring(0, 7); // YYYY-MM format
-      const pnl = Number(trade.realizedPnl) || 0;
+      const realizedPnl = Number(trade.realizedPnl) || 0;
+      const fees = Number(trade.totalFees) || 0;
+      const pnl = realizedPnl - fees; // Use net P&L for consistency
       
       if (!monthlyMap.has(month)) {
         monthlyMap.set(month, { totalTrades: 0, totalPnl: 0, wins: 0, losses: 0 });
@@ -428,7 +435,7 @@ export async function GET(request: NextRequest) {
       ? (classifiedWins * 100) / totalOutcomeTrades
       : 0;
 
-    // 8. Playbook Performance Analysis (Fixed)
+    // 8. Playbook Performance Analysis (Fixed - Optimized)
     const playbookPerformance = await db
       .select({
         playbookId: tradePlaybooks.playbookId,
@@ -674,7 +681,7 @@ export async function GET(request: NextRequest) {
         realizedPnl: Number(overviewStats.totalRealizedPnl) || 0,
         unrealizedPnl: Number(overviewStats.totalUnrealizedPnl) || 0,
         totalFees: Number(overviewStats.totalFees) || 0,
-        netPnl: (Number(overviewStats.totalRealizedPnl) || 0) - (Number(overviewStats.totalFees) || 0),
+        totalPnl: (Number(overviewStats.totalRealizedPnl) || 0) - (Number(overviewStats.totalFees) || 0), // Net P&L for consistency
         avgTradeSize: Number(overviewStats.avgTradeSize) || 0,
         winRate
       },

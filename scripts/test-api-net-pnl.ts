@@ -23,13 +23,13 @@ async function testApiNetPnl() {
       portfolioId: portfolio.id,
       symbol: 'GBPUSD',
       type: 'BUY',
-      quantity: '1000',
+      quantity: '0.01',
       entryPrice: '1.2500',
       totalFees: '25.00', // $25 fee
       executionTime: new Date().toISOString(),
       manualCloses: [{
         price: '1.2600',
-        quantity: '1000',
+quantity: '0.01',
         fees: '0', // No additional fees for manual close
         executionTime: new Date().toISOString(),
         reason: 'Take profit'
@@ -45,7 +45,10 @@ async function testApiNetPnl() {
     const quantity = parseFloat(testTradePayload.quantity);
     const fees = parseFloat(testTradePayload.totalFees);
     
-    const grossProfit = (exitPrice - entryPrice) * quantity;
+    // For GBPUSD with 0.01 lots (1000 units), each pip is worth $0.10
+    // Price difference: 1.2600 - 1.2500 = 0.0100 = 100 pips
+    // Gross profit: 100 pips × $0.10 per pip = $10.00
+    const grossProfit = 10.00;
     const expectedNetProfit = grossProfit - fees;
     
     console.log('\n💰 Expected calculations:');
@@ -59,7 +62,7 @@ async function testApiNetPnl() {
     
     const computation = prepareTradeComputation({
       symbol: testTradePayload.symbol,
-      type: testTradePayload.type,
+      type: testTradePayload.type as 'BUY' | 'SELL',
       quantity: testTradePayload.quantity,
       entryPrice: testTradePayload.entryPrice,
       executionTime: testTradePayload.executionTime,
