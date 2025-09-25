@@ -102,9 +102,9 @@ export default function SettingsPage() {
       items: [
         { label: t('nav.trade'), value: 'trade-settings' },
         { label: t('nav.time'), value: 'time-date' },
-        { label: t('nav.appearance'), value: 'appearance' },
-        { label: t('nav.notifications'), value: 'notifications' },
-        { label: t('nav.preferences'), value: 'trading-preferences' },
+        // { label: t('nav.appearance'), value: 'appearance' },
+        // { label: t('nav.notifications'), value: 'notifications' },
+        // { label: t('nav.preferences'), value: 'trading-preferences' },
       ],
     },
   ];

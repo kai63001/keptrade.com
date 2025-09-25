@@ -496,6 +496,7 @@
       },
       "tabs": {
         "basic": "Basic Info",
+        "order": "Order",
         "entries": "Entries",
         "targets": "Targets",
         "playbook": "Playbook",

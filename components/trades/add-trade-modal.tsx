@@ -588,7 +588,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
           <div className="flex space-x-1 p-1 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
             {[
               { id: 'basic', label: t('sections.basicInfo') },
-              { id: 'order', label: 'Order' },
+              { id: 'order', label: t('tabs.order') },
               { id: 'playbook', label: t('sections.playbookRules') },
               { id: 'psychology', label: t('sections.psychology') },
               { id: 'journal', label: t('sections.journal') },
@@ -686,69 +686,72 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   </div>
                 </div>
 
-                {/* Execution Time */}
-                <div className="space-y-2">
-                  <Label>{t('basic.executionTime')}</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !executionTimeInput.displayDate && "text-muted-foreground"
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick a date and time</span>}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <CalendarComponent
-                        mode="single"
-                        selected={executionTimeInput.displayDate}
-                        onSelect={(date) => {
-                          if (date) {
-                            executionTimeInput.setDate(date);
-                          }
-                        }}
-                        initialFocus
-                      />
-                      <div className="border-t pt-3 mt-3">
-                        <div className="px-3 pb-3">
-                          <Label className="text-sm font-medium">Time</Label>
-                          <Input
-                            type="time"
-                            value={executionTimeInput.timeValue}
-                            onChange={(e) => {
-                              const [hours, minutes] = e.target.value.split(':').map(Number);
-                              executionTimeInput.setTime(hours, minutes);
-                            }}
-                            className="mt-1"
-                          />
+                {/* Execution Time and Fee */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Execution Time */}
+                  <div className="space-y-2">
+                    <Label>{t('basic.executionTime')}</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !executionTimeInput.displayDate && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick a date and time</span>}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <CalendarComponent
+                          mode="single"
+                          selected={executionTimeInput.displayDate}
+                          onSelect={(date) => {
+                            if (date) {
+                              executionTimeInput.setDate(date);
+                            }
+                          }}
+                          initialFocus
+                        />
+                        <div className="border-t pt-3 mt-3">
+                          <div className="px-3 pb-3">
+                            <Label className="text-sm font-medium">Time</Label>
+                            <Input
+                              type="time"
+                              value={executionTimeInput.timeValue}
+                              onChange={(e) => {
+                                const [hours, minutes] = e.target.value.split(':').map(Number);
+                                executionTimeInput.setTime(hours, minutes);
+                              }}
+                              className="mt-1"
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-
-                {/* Fee Field */}
-                <div className="space-y-2">
-                  <Label>{t('basic.fee')}</Label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="0.00"
-                      value={totalFees}
-                      onChange={(e) => setTotalFees(e.target.value)}
-                      className="pl-10"
-                    />
+                      </PopoverContent>
+                    </Popover>
                   </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Optional trading fees or commissions for this trade
-                  </p>
+
+                  {/* Fee Field */}
+                  <div className="space-y-2">
+                    <Label>{t('basic.fee')}</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        placeholder="0.00"
+                        value={totalFees}
+                        onChange={(e) => setTotalFees(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Optional trading fees or commissions for this trade
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -759,7 +762,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                   <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-700"></div>
                 </div>
                 <div className="p-4 bg-neutral-50 dark:bg-neutral-800 rounded-lg">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div className="space-y-2">
                       <Label>{t('entries.price')}</Label>
                       <Input
@@ -838,6 +841,14 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                       {stopLoss.isPending && (
                         <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('entries.pending')}</p>
                       )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Status</Label>
+                      <div className="flex items-center h-10 px-3 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+                        <span className={`text-sm font-medium ${stopLoss.isPending ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}>
+                          {stopLoss.isPending ? 'Pending' : 'Active'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -990,6 +1001,7 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
                           placeholder="1"
                           value={target.amount}
                           onChange={(e) => updateTarget(target.id, 'amount', e.target.value)}
+                          className="w-24"
                         />
                       </div>
                       <div className="space-y-2">
