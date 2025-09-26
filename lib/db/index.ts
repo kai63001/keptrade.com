@@ -9,8 +9,19 @@ if (!connectionString) {
   throw new Error('DATABASE_URL environment variable is not set');
 }
 
-// Create postgres client
-const sql = postgres(connectionString);
+// Configure connection for Cloudflare Workers environment
+const isWorkers = typeof globalThis.navigator !== 'undefined' && globalThis.navigator.userAgent === 'Cloudflare-Workers';
+
+// Create postgres client with Workers-specific configuration
+const sql = isWorkers 
+  ? postgres(connectionString, {
+      ssl: 'require',
+      max: 1,
+      idle_timeout: 20,
+      connect_timeout: 10,
+      prepare: false,
+    })
+  : postgres(connectionString);
 
 // Create drizzle instance
 export const db = drizzle(sql, { schema });
