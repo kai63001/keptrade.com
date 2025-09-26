@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Target, BarChart3, Calendar, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
 import { RealEarningsCalendar } from '@/components/calendar/real-earnings-calendar';
+import { DateTradesModal } from '@/components/calendar/date-trades-modal';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ export function RealDashboardWidgets() {
   const t = useTranslations('dashboard');
   const { formatters } = useUserTimePreferencesWithFormatters();
   const [selectedDate, setSelectedDate] = React.useState<Date>();
+  const [showTradesModal, setShowTradesModal] = React.useState(false);
   const { data, loading, error, refetch } = useDashboardData();
 
   const formatCurrency = (amount: number) => {
@@ -213,7 +215,10 @@ export function RealDashboardWidgets() {
         <CardContent className="p-0">
           <RealEarningsCalendar
             selectedDate={selectedDate}
-            onDateSelect={setSelectedDate}
+            onDateSelect={(date) => {
+              setSelectedDate(date);
+              setShowTradesModal(true);
+            }}
             showWeeklySummary={true}
             showStats={true}
           />
@@ -407,6 +412,13 @@ export function RealDashboardWidgets() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Date Trades Modal */}
+      <DateTradesModal
+        open={showTradesModal}
+        onOpenChange={setShowTradesModal}
+        selectedDate={selectedDate}
+      />
     </div>
   );
 }
