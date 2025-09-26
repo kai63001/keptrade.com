@@ -44,5 +44,5 @@ next-env.d.ts
 .clerk/
 
 .open-next
-wrangler.toml
+# wrangler.toml
 .wrangler
