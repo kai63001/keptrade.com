@@ -1,0 +1,1 @@
+ALTER TABLE "trade_psychology" ADD COLUMN "rule_completion_data" text;

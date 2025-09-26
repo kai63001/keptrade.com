@@ -1,13 +1,39 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import createIntlMiddleware from 'next-intl/middleware';
 
-const isProtectedRoute = createRouteMatcher([
-  '/dashboard(.*)',
+const intlMiddleware = createIntlMiddleware({
+  locales: ['en', 'th'],
+  defaultLocale: 'en',
+  localePrefix: 'always'
+});
+
+const isPublicRoute = createRouteMatcher([
+  '/',
+  '/en',
+  '/th',
+  '/sign-in(.*)',
+  '/sign-up(.*)',
+  '/en/sign-in(.*)',
+  '/th/sign-in(.*)',
+  '/en/sign-up(.*)',
+  '/th/sign-up(.*)',
+  '/api/user/sync(.*)'
 ]);
 
 export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
+  // Skip i18n middleware for API routes
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    if (!isPublicRoute(req)) {
+      await auth.protect();
+    }
+    return;
+  }
+
+  if (!isPublicRoute(req)) {
     await auth.protect();
   }
+  
+  return intlMiddleware(req);
 });
 
 export const config = {

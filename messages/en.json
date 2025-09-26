@@ -1,0 +1,1252 @@
+{
+  "hero": {
+    "title": "Turn Your Trading",
+    "titleHighlight": "Chaos Into Profit",
+    "subtitle": "Stop losing money to emotional trades and missed patterns. Keptrade's intelligent trading journal transforms your trading data into actionable insights that boost your win rate by 40%.",
+    "badge": "Trusted by 10,000+ Traders",
+    "startFreeTrial": "Start Free",
+    "watchDemo": "Watch Demo",
+    "learnMore": "Learn More",
+    "trust": {
+      "noCreditCard": "No credit card required",
+      "freeTrial": "Free forever",
+      "cancelAnytime": "Cancel anytime"
+    }
+  },
+  "nav": {
+    "login": "Login",
+    "getStarted": "Get Started"
+  },
+  "problems": {
+    "title": "Are You Tired of These",
+    "titleHighlight": "Trading Frustrations?",
+    "costlyMistakes": {
+      "title": "Repeating Costly Mistakes",
+      "description": "Making the same trading errors because you can't track patterns in your losses"
+    },
+    "emotionalTrading": {
+      "title": "Emotional Trading Decisions",
+      "description": "FOMO and panic trades destroying your account because you lack data-driven discipline"
+    },
+    "noProgress": {
+      "title": "No Clear Progress Tracking",
+      "description": "Unable to measure improvement or identify what strategies actually work for you"
+    },
+    "statistic": "95% of traders lose money - but it doesn't have to be you."
+  },
+  "features": {
+    "title": "Everything You Need to",
+    "titleHighlight": "Trade Like a Pro",
+    "subtitle": "Transform your trading with intelligent analytics, automated insights, and proven strategies",
+    "aiAnalytics": {
+      "title": "AI-Powered Analytics",
+      "description": "Advanced algorithms analyze your trades to identify winning patterns and costly mistakes automatically.",
+      "features": [
+        "Win/loss pattern recognition",
+        "Risk-reward optimization",
+        "Performance trend analysis"
+      ]
+    },
+    "psychologyTracking": {
+      "title": "Psychology Tracking",
+      "description": "Monitor your emotional state and decision-making patterns to eliminate costly psychological biases.",
+      "features": [
+        "Emotion vs. performance correlation",
+        "FOMO and revenge trading alerts",
+        "Confidence scoring system"
+      ]
+    },
+    "smartGoals": {
+      "title": "Smart Goal Setting",
+      "description": "Set realistic, data-driven goals and track your progress with personalized milestones.",
+      "features": [
+        "Adaptive target setting",
+        "Progress visualization",
+        "Achievement celebrations"
+      ]
+    },
+    "riskManagement": {
+      "title": "Risk Management",
+      "description": "Advanced risk controls and position sizing recommendations to protect your capital.",
+      "features": [
+        "Dynamic position sizing",
+        "Drawdown protection alerts",
+        "Portfolio heat mapping"
+      ]
+    },
+    "realTimeInsights": {
+      "title": "Real-Time Insights",
+      "description": "Get instant feedback on your trades with live performance metrics and improvement suggestions.",
+      "features": [
+        "Live P&L tracking",
+        "Trade quality scoring",
+        "Instant improvement tips"
+      ]
+    },
+    "advancedReporting": {
+      "title": "Advanced Reporting",
+      "description": "Comprehensive reports that help you understand your trading edge and areas for improvement.",
+      "features": [
+        "Weekly/monthly summaries",
+        "Strategy performance breakdown",
+        "Exportable analytics"
+      ]
+    }
+  },
+  "statistics": {
+    "title": "Trusted by Traders Worldwide",
+    "subtitle": "Join thousands of successful traders who've transformed their performance",
+    "activeUsers": "10,000+",
+    "activeUsersLabel": "Active Traders",
+    "winRateImprovement": "40%",
+    "winRateLabel": "Average Win Rate Increase",
+    "tradesToday": "50K+",
+    "tradesTodayLabel": "Trades Analyzed Daily",
+    "satisfaction": "98%",
+    "satisfactionLabel": "User Satisfaction"
+  },
+  "testimonials": {
+    "title": "Join Thousands of",
+    "titleHighlight": "Profitable Traders",
+    "rating": "4.9/5 from 2,000+ reviews",
+    "sarah": {
+      "name": "Sarah M.",
+      "role": "Day Trader",
+      "location": "New York, USA",
+      "quote": "Increased my win rate from 45% to 68% in just 3 months. The psychology tracking was a game-changer for controlling my emotions."
+    },
+    "mike": {
+      "name": "Mike R.",
+      "role": "Swing Trader",
+      "location": "London, UK",
+      "quote": "Finally profitable after 2 years of losses. The AI insights helped me identify my biggest mistakes and fix them quickly."
+    },
+    "alex": {
+      "name": "Alex T.",
+      "role": "Options Trader",
+      "location": "Tokyo, Japan",
+      "quote": "Saves me 2+ hours daily on trade analysis. The automated reporting lets me focus on trading instead of spreadsheets."
+    },
+    "emma": {
+      "name": "Emma L.",
+      "role": "Crypto Trader",
+      "location": "Berlin, Germany",
+      "quote": "The risk management tools prevented me from blowing up my account. Best investment I've made in my trading career."
+    },
+    "james": {
+      "name": "James K.",
+      "role": "Futures Trader",
+      "location": "Sydney, Australia",
+      "quote": "Clean interface, powerful analytics. Helped me identify my most profitable trading sessions and replicate them."
+    },
+    "maria": {
+      "name": "Maria S.",
+      "role": "Forex Trader",
+      "location": "Madrid, Spain",
+      "quote": "The psychological insights were eye-opening. I now understand why I was making emotional trades and how to stop them."
+    }
+  },
+  "pricing": {
+    "title": "Choose Your",
+    "titleHighlight": "Success Plan",
+    "subtitle": "Start free, upgrade when you're ready to maximize your profits",
+    "monthlyBilling": "Monthly",
+    "yearlyBilling": "Yearly",
+    "yearlySavings": "Save 20%",
+    "free": {
+      "name": "FREE",
+      "price": "Free",
+      "yearlyPrice": "Free",
+      "period": "Forever",
+      "description": "Perfect for getting started",
+      "features": [
+        "Up to 10 trades/month",
+        "1 portfolio only",
+        "Basic analytics",
+        "Manual trade entry",
+        "No image upload",
+        "No real-time data"
+      ],
+      "cta": "Start Free"
+    },
+    "pro": {
+      "name": "PRO",
+      "price": "$29",
+      "yearlyPrice": "$23",
+      "period": "/month",
+      "badge": "Most Popular",
+      "description": "For serious traders",
+      "features": [
+        "Unlimited trades",
+        "Up to 10 portfolios",
+        "500MB image upload",
+        "AI-powered analytics",
+        "Psychology tracking",
+        "Real-time data",
+        "Chart data",
+        "Priority support"
+      ],
+      "cta": "Start Free Trial"
+    },
+    "premium": {
+      "name": "PREMIUM",
+      "price": "$79",
+      "yearlyPrice": "$63",
+      "period": "/month",
+      "description": "For professional traders",
+      "features": [
+        "Unlimited trades",
+        "Unlimited portfolios",
+        "2GB image upload",
+        "Real-time data",
+        "Real-time chart data",
+        "Advanced analytics",
+        "Priority support",
+        "Advanced integrations"
+      ],
+      "cta": "Start Premium"
+    },
+    "guarantee": {
+      "moneyBack": "30-day money-back guarantee",
+      "cancelAnytime": "Cancel anytime",
+      "noHiddenFees": "No hidden fees"
+    },
+    "footer": "Join 10,000+ traders who've improved their performance with Keptrade"
+  },
+  "finalCta": {
+    "title": "Ready to Transform",
+    "titleHighlight": "Your Trading?",
+    "subtitle": "Join thousands of traders who've turned their losses into consistent profits with data-driven insights",
+    "description": "Get started today and see why professional traders choose Keptrade to optimize their performance",
+    "startTrial": "Start Free",
+    "scheduleDemo": "Schedule Demo",
+    "watchDemo": "Watch Demo",
+    "learnMore": "Learn More",
+    "trust": {
+      "noCreditCard": "No credit card required",
+      "freeTrial": "Free forever",
+      "quickSetup": "Setup in 2 minutes"
+    }
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "message": "The page you are looking for doesn't exist or has been moved.",
+    "goHome": "Return to Dashboard"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back! Here's an overview of your trading activity.",
+    "sidebar": {
+    "dashboard": "Dashboard",
+    "trades": "Trades",
+    "journal": "Journal",
+    "playbooks": "Playbooks",
+    "analytics": "Analytics",
+    "portfolio": "Portfolio",
+    "files": "Files",
+    "calendar": "Calendar",
+    "notifications": "Notifications",
+    "settings": "Settings"
+  },
+    "stats": {
+      "totalPL": "Total P&L",
+      "winRate": "Win Rate",
+      "totalTrades": "Total Trades",
+      "averageTrade": "Average Trade",
+      "fromLastMonth": "from last month"
+    },
+    "widgets": {
+      "title": "Dashboard Widgets",
+      "customize": "Customize",
+      "done": "Done",
+      "availableWidgets": "Available Widgets (Click to add)",
+      "addWidgets": "Add Widgets",
+      "noWidgetsVisible": "No widgets visible",
+      "noWidgetsDescription": "Click \"Customize\" to add widgets to your dashboard",
+      "hideWidget": "Hide Widget",
+      "configure": "Configure",
+      "recentTrades": {
+        "title": "Recent Trades",
+        "buy": "BUY",
+        "sell": "SELL",
+        "completed": "completed",
+        "pending": "pending"
+      },
+      "performanceChart": {
+        "title": "Performance Chart",
+        "placeholder": "Chart visualization will be rendered here"
+      },
+      "tradingCalendar": {
+        "title": "Trading Calendar",
+        "placeholder": "Calendar widget will be rendered here"
+      },
+      "journalEntries": {
+        "title": "Recent Journal Entries",
+        "marketAnalysis": "Market Analysis for AAPL",
+        "strategyReview": "Trading Strategy Review",
+        "riskNotes": "Risk Management Notes",
+        "hoursAgo": "hours ago",
+        "dayAgo": "day ago",
+        "daysAgo": "days ago"
+      }
+    },
+    "header": {
+      "search": "Search trades, journal entries...",
+      "notifications": "3"
+    }
+  },
+  "portfolio": {
+    "switcher": {
+      "switchPortfolio": "Switch Portfolio",
+      "createNew": "Create New Portfolio",
+      "manage": "Manage Portfolios"
+    },
+    "create": {
+      "title": "Create Manual Portfolio",
+      "subtitle": "Track deposits and withdrawals to keep your manual balance accurate.",
+      "form": {
+        "details": "Portfolio Details",
+        "detailsHint": "Name, type, and color are used across the dashboard.",
+        "nameLabel": "Portfolio Name",
+        "namePlaceholder": "Manual portfolio name",
+        "descriptionLabel": "Description",
+        "descriptionPlaceholder": "Optional description for this portfolio",
+        "accountTypeLabel": "Account Type",
+        "currencyLabel": "Currency",
+        "colorLabel": "Label Color",
+        "colorHelper": "Choose a color to quickly recognize this portfolio."
+      },
+      "transactions": {
+        "title": "Balance Transactions",
+        "description": "Add deposits and withdrawals to build the running balance for this portfolio.",
+        "netDeposit": "Net deposit",
+        "addButton": "Add Transaction",
+        "emptyTitle": "No transactions added yet",
+        "emptyDescription": "Start by adding deposits or withdrawals. We’ll calculate the balance automatically.",
+        "table": {
+          "index": "#",
+          "type": "Type",
+          "amount": "Amount",
+          "date": "Date & Time",
+          "title": "Title",
+          "actions": "Actions",
+          "deposit": "Deposit",
+          "withdraw": "Withdraw"
+        },
+        "dialog": {
+          "titleCreate": "Add Transaction",
+          "titleEdit": "Edit Transaction",
+          "description": "Record deposits or withdrawals for this manual portfolio.",
+          "type": "Type",
+          "deposit": "Deposit",
+          "withdraw": "Withdraw",
+          "amount": "Amount",
+          "amountPlaceholder": "Ex: 100.00",
+          "occurredAt": "Date & Time",
+          "title": "Title",
+          "titlePlaceholder": "Optional transaction title",
+          "note": "Note",
+          "notePlaceholder": "Optional note",
+          "cancel": "Cancel",
+          "save": "Save Transaction"
+        }
+      },
+      "actions": {
+        "cancel": "Cancel",
+      "create": "Create Portfolio",
+      "creating": "Creating..."
+    },
+    "messages": {
+      "nameRequired": "Portfolio name is required",
+      "invalidAmount": "Enter a valid transaction amount greater than zero.",
+      "invalidDate": "Choose a valid transaction date and time.",
+      "createSuccess": "Portfolio created successfully",
+      "createError": "Failed to create portfolio",
+      "transactionCreateSuccess": "Transaction recorded successfully",
+      "transactionCreateError": "Failed to record transaction",
+      "transactionUpdateSuccess": "Transaction updated",
+      "transactionUpdateError": "Failed to update transaction",
+      "transactionDeleteSuccess": "Transaction removed",
+      "transactionDeleteError": "Failed to remove transaction"
+    },
+    "navigation": {
+      "back": "Back to portfolios"
+    }
+  },
+    "manage": {
+      "title": "Manage Portfolios",
+      "subtitle": "View and manage all your trading portfolios",
+      "createPortfolio": "Create Portfolio",
+      "accountType": "Account Type",
+      "balance": "Balance",
+      "created": "Created",
+      "currentPortfolio": "Current Portfolio",
+      "setCurrent": "Set as Current",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Are you sure you want to delete this portfolio? This action cannot be undone.",
+      "noPortfolios": "No portfolios yet",
+      "noPortfoliosDescription": "Create your first portfolio to start tracking your trades",
+      "createFirstPortfolio": "Create Your First Portfolio"
+    },
+    "transactionsPanel": {
+      "title": "Portfolio Transactions",
+      "subtitle": "Review deposits and withdrawals recorded for {name}.",
+      "subtitleDefault": "Review deposits and withdrawals recorded for your active portfolio.",
+      "balanceLabel": "Current balance",
+      "loadError": "Unable to load transactions. Please try again.",
+      "selectPortfolio": "Select a portfolio to view transactions.",
+      "loading": "Loading transactions...",
+      "notesColumn": "Note",
+      "saving": "Saving...",
+      "manageButton": "Manage transactions"
+    },
+    "transactionsManager": {
+      "title": "Manage Transactions",
+      "subtitle": "Deposit and withdraw records for {name}.",
+      "emptyTitle": "No transactions recorded",
+      "emptyDescription": "Add deposits or withdrawals to keep this portfolio balance accurate.",
+      "addButton": "Add transaction",
+      "editButton": "Edit",
+      "deleteButton": "Delete",
+      "deleteConfirm": "Remove this transaction? Balance will be adjusted automatically.",
+      "back": "Back to portfolios",
+      "updating": "Updating...",
+      "table": {
+        "index": "#",
+        "type": "Type",
+        "amount": "Amount",
+        "date": "Date",
+        "title": "Title",
+        "note": "Note",
+        "actions": "Actions",
+        "deposit": "Deposit",
+        "withdraw": "Withdraw"
+      }
+    },
+    "accountTypes": {
+      "FTMO": "FTMO Challenge",
+      "FUNDED_ACCOUNT": "Funded Account",
+      "PERSONAL": "Personal Trading",
+      "PROP_FIRM": "Prop Firm",
+      "DEMO": "Demo Account",
+      "LIVE": "Live Account"
+    },
+    "currencies": {
+      "USD": "USD ($)",
+      "EUR": "EUR (€)",
+      "GBP": "GBP (£)",
+      "THB": "THB (฿)"
+    }
+  },
+  "footer": {
+    "tagline": "The intelligent trading journal that helps you trade smarter, not harder.",
+    "product": {
+      "title": "Product",
+      "features": "Features",
+      "pricing": "Pricing",
+      "api": "API",
+      "integrations": "Integrations"
+    },
+    "support": {
+      "title": "Support",
+      "helpCenter": "Help Center",
+      "contact": "Contact",
+      "status": "Status",
+      "community": "Community"
+    },
+    "legal": {
+      "copyright": "© 2024 Keptrade. All rights reserved.",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "cookies": "Cookie Policy"
+    }
+  },
+  "sections": {
+    "psychology": "Psychology",
+    "journal": "Journal"
+  },
+  "trades": {
+    "addTrade": "Add Trade",
+    "modal": {
+      "title": "Add New Trade",
+      "sections": {
+        "basicInfo": "Basic Info",
+        "basicInfoDescription": "Basic trade information and details",
+        "targetsAndSL": "Targets & SL",
+        "playbookRules": "Playbook Rules",
+        "psychology": "Psychology",
+        "journal": "Journal"
+      },
+      "portfolio": {
+        "addingTradeTo": "Adding trade to",
+        "noActiveSelected": "No active portfolio selected. Please select a portfolio first."
+      },
+      "errors": {
+        "fixErrors": "Please fix the following errors:"
+      },
+      "messages": {
+        "createSuccess": "Trade created successfully!",
+        "createError": "Failed to create trade"
+      },
+      "symbol": {
+        "contractSize": "Contract Size",
+        "lotRange": "Lot Range",
+        "pipSize": "Pip Size"
+      },
+      "tabs": {
+        "basic": "Basic Info",
+        "order": "Order",
+        "entries": "Entries",
+        "targets": "Targets",
+        "playbook": "Playbook",
+        "psychology": "Psychology",
+        "journal": "Journal"
+      },
+      "basic": {
+        "symbol": "Symbol",
+        "symbolPlaceholder": "Search symbol (e.g., EURUSD, AAPL)",
+        "portfolio": "Portfolio",
+        "portfolioPlaceholder": "Select portfolio",
+        "tradeType": "Trade Type",
+        "long": "Long",
+        "short": "Short",
+        "fee": "Fee (Optional)",
+        "feePlaceholder": "Enter fee amount",
+        "entryPrice": "Entry Price",
+        "entryPricePlaceholder": "0.00000",
+        "quantity": "Quantity",
+        "quantityPlaceholder": "1.00",
+        "executionTime": "Execution Time",
+        "stopLoss": "Stop Loss",
+        "stopLossPrice": "Stop Loss Price",
+        "stopLossDateTime": "Stop Loss Date & Time"
+      },
+      "entries": {
+        "title": "Order Entries",
+        "addEntry": "Add Entry",
+        "removeEntry": "Remove Entry",
+        "price": "Entry Price",
+        "amount": "Amount",
+        "dateTime": "Date & Time",
+        "status": "Status",
+        "filled": "Filled",
+        "pending": "Pending",
+        "cancelled": "Cancelled"
+      },
+      "targets": {
+        "title": "Take Profit Targets",
+        "addTarget": "Add Target",
+        "removeTarget": "Remove Target",
+        "price": "Target Price",
+        "amount": "Amount",
+        "dateTime": "Date & Time"
+      },
+      "manualClose": {
+        "title": "Manual Close",
+        "price": "Close Price",
+        "amount": "Close Amount",
+        "dateTime": "Close Date & Time",
+        "dateTimeDescription": "Enter the date and time when you manually closed this position",
+        "reason": "Close Reason",
+        "reasonPlaceholder": "Why did you close this position?"
+      },
+      "psychology": {
+        "title": "Psychology & Market Context",
+        "emotionBefore": "How did you feel before entering?",
+        "emotionAfter": "How do you feel now? (Optional)",
+        "confidence": "Confidence Level",
+        "confidencePlaceholder": "How confident were you? (1-10)",
+        "confidenceScale": {
+          "notConfident": "Not confident",
+          "moderate": "Moderate",
+          "veryConfident": "Very confident"
+        },
+        "emotion": "Primary Emotion",
+        "emotionPlaceholder": "Select emotion",
+        "emotions": {
+          "confident": "Confident",
+          "calm": "Calm",
+          "focused": "Focused",
+          "patient": "Patient",
+          "excited": "Excited",
+          "neutral": "Neutral",
+          "anxious": "Anxious",
+          "fearful": "Fearful",
+          "greedy": "Greedy",
+          "impulsive": "Impulsive",
+          "stressed": "Stressed",
+          "disappointed": "Disappointed"
+        },
+        "wasPlanned": "Was this trade planned?",
+        "followedRules": "Followed your rules?",
+        "plannedOptions": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "stress": "Stress Level",
+        "stressPlaceholder": "Stress level (1-10)",
+        "market": "Market Conditions",
+        "marketPlaceholder": "How did you perceive the market?",
+        "marketConditions": {
+          "bullish": "Bullish",
+          "bearish": "Bearish",
+          "sideways": "Sideways",
+          "volatile": "Volatile",
+          "calm": "Calm"
+        }
+      },
+      "journal": {
+        "title": "Trade Journal & Notes",
+        "strategy": "Strategy Used",
+        "strategyPlaceholder": "What strategy did you use?",
+        "notes": "Trade Notes",
+        "notesPlaceholder": "Any additional notes about this trade...",
+        "images": "Upload Images",
+        "uploadImages": "Click to upload or drag images here",
+        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each",
+        "tradeNotes": "Trade Notes",
+        "tradeNotesPlaceholder": "Any specific notes about this trade setup, entry reason, or observations...",
+        "tradeNotesDescription": "Add any trade-specific notes here. Psychology notes go in the section above.",
+        "screenshotsCharts": "Screenshots & Charts",
+        "clickToUpload": "Click to upload screenshots",
+        "uploadFormat": "PNG, JPG up to 10MB each",
+        "journalEntry": "Journal Entry",
+        "journalEntryPlaceholder": "Write a detailed journal entry about this trade...",
+        "quickNotes": "Quick Notes",
+        "quickNotesPlaceholder": "Quick observations or reminders...",
+        "lessonsLearned": "Lessons Learned",
+        "lessonsLearnedPlaceholder": "What did you learn from this trade?",
+        "whatWentWell": "What Went Well",
+        "whatWentWellPlaceholder": "What aspects of this trade were successful?",
+        "whatToImprove": "What To Improve",
+        "whatToImprovePlaceholder": "What could be improved for future trades?",
+        "journalEntryDescription": "Detailed analysis and thoughts about this trade",
+        "quickNotesDescription": "Brief notes and key observations",
+        "lessonsLearnedDescription": "Key takeaways and insights gained",
+        "whatWentWellDescription": "Positive aspects and successful elements",
+        "whatToImproveDescription": "Areas for improvement and future considerations"
+      },
+      "dateTime": {
+        "selectDateTime": "Select Date & Time",
+        "date": "Date",
+        "time": "Time",
+        "setPending": "Set as Pending",
+        "confirm": "Confirm",
+        "cancel": "Cancel"
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "save": "Save Trade",
+        "saving": "Saving..."
+      }
+    },
+    "edit": {
+      "title": "Edit Trade",
+      "loading": "Loading trade data...",
+      "loadError": "Failed to load trade data. Please try again.",
+      "basicInfoDescription": "Basic trade information cannot be modified here.",
+      "basicInfoNote": "Note: Basic trade information (symbol, type, quantity, entry price) cannot be modified. Use the psychology and journal tabs to update trade analysis and notes.",
+      "images": {
+        "title": "Trade Images",
+        "description": "Manage screenshots and charts for this trade",
+        "upload": "Upload Images",
+        "uploadHint": "Click to upload or drag images here",
+        "supportedFormats": "Supports JPG, PNG, GIF up to 10MB each",
+        "delete": "Delete Image",
+        "deleteConfirm": "Are you sure you want to delete this image?",
+        "noImages": "No images uploaded yet",
+        "addImages": "Add Images"
+      },
+      "buttons": {
+        "cancel": "Cancel",
+        "save": "Save Changes",
+        "saving": "Saving..."
+      },
+      "messages": {
+        "updateSuccess": "Trade updated successfully",
+        "updateError": "Failed to update trade",
+        "imageUploadSuccess": "Image uploaded successfully",
+        "imageUploadError": "Failed to upload image",
+        "imageDeleteSuccess": "Image deleted successfully",
+        "imageDeleteError": "Failed to delete image"
+      }
+    }
+  },
+  "playbook": {
+    "title": "Trading Playbooks",
+    "subtitle": "Create and manage your trading strategies",
+    "createButton": "Create Playbook",
+    "edit": "Edit Playbook",
+    "delete": "Delete Playbook",
+    "name": "Playbook Name",
+    "namePlaceholder": "e.g., Breakout Strategy",
+    "description": "Description",
+    "descriptionPlaceholder": "Brief description of this strategy...",
+    "tradingRules": "Trading Rules",
+    "addRuleGroup": "Add Rule Group",
+    "ruleGroups": {
+      "entryRules": "Entry Rules",
+      "exitRules": "Exit Rules",
+      "riskManagement": "Risk Management",
+      "marketCondition": "Market Conditions",
+      "timeframe": "Timeframe Rules",
+      "custom": "Custom Rules"
+    },
+    "groupName": "Group Name",
+    "addRule": "Add Rule",
+    "rule": "Rule",
+    "rulePlaceholder": "Enter trading rule...",
+    "examples": {
+      "entryRules": "Examples: Breakout above resistance, Volume > 1M, RSI < 30",
+      "exitRules": "Examples: 3:1 Risk Reward, Stop loss at support, Take profit at 2%",
+      "marketCondition": "Examples: High volume, Trending market, Low volatility"
+    },
+    "create": {
+      "backToPlaybooks": "Back to Playbooks",
+      "subtitle": "Create a comprehensive trading strategy with organized rules",
+      "basicInformation": "Basic Information",
+      "charactersCount": "{count}/{max} characters",
+      "noRuleGroupsYet": "No rule groups yet",
+      "addRuleGroupsDescription": "Add rule groups to organize your trading strategy",
+      "groupType": "Group Type",
+      "groupNamePlaceholder": "Group name...",
+      "rulePlaceholderDefault": "Enter your trading rule...",
+      "more": "More",
+      "ruleGroupTypes": {
+        "entryRules": {
+          "label": "Entry Rules",
+          "description": "Conditions to enter a trade"
+        },
+        "exitRules": {
+          "label": "Exit Rules",
+          "description": "Conditions to exit a trade"
+        },
+        "riskManagement": {
+          "label": "Risk Management",
+          "description": "Position sizing and risk rules"
+        },
+        "marketCondition": {
+          "label": "Market Conditions",
+          "description": "Market environment requirements"
+        },
+        "timeframe": {
+          "label": "Timeframe Rules",
+          "description": "Time-based trading rules"
+        },
+        "custom": {
+          "label": "Custom Rules",
+          "description": "Other custom rules"
+        }
+      }
+    },
+    "performance": {
+      "winRate": "Win Rate",
+      "avgPnl": "Avg P&L",
+      "usageCount": "Usage Count",
+      "totalTrades": "Total Trades",
+      "noData": "N/A"
+    },
+    "selector": {
+      "placeholder": "Select a playbook...",
+      "searchPlaceholder": "Search playbooks...",
+      "noPlaybooksFound": "No playbooks found",
+      "createFirst": "Create your first playbook",
+      "createNew": "Create new playbook",
+      "yourPlaybooks": "Your Playbooks",
+      "winRate": "win rate",
+      "avg": "avg",
+      "uses": "uses",
+      "rulesPreview": "Rules Preview:",
+      "groupsAndRules": "{groups} groups • {rules} rules",
+      "rulesConfigured": "Trading rules configured",
+      "failedToLoad": "Failed to load playbooks"
+    },
+    "ruleChecklist": {
+      "title": "Playbook Rules Checklist",
+      "selectPlaybook": "Select Playbook",
+      "selectPlaybooks": "Select Playbooks",
+      "noPlaybookSelected": "No playbook selected",
+      "noActivePlaybooks": "No active playbooks available",
+      "createPlaybook": "Create your first playbook",
+      "progress": "Progress",
+      "completed": "Completed",
+      "total": "Total Rules",
+      "groupProgress": "{completed} of {total} rules completed",
+      "overallProgress": "Overall Progress: {progress}%",
+      "checkRule": "Check this rule",
+      "uncheckRule": "Uncheck this rule",
+      "ruleCompleted": "Rule completed",
+      "ruleNotCompleted": "Rule not completed",
+      "expandGroup": "Expand rule group",
+      "collapseGroup": "Collapse rule group",
+      "noRulesInGroup": "No rules in this group",
+      "followedAllRules": "I followed all playbook rules",
+      "partiallyFollowed": "I partially followed the rules",
+      "didNotFollow": "I did not follow the rules",
+      "ruleComplianceNote": "Note any deviations from the playbook"
+    },
+    "stats": {
+      "totalPlaybooks": "Total Playbooks",
+      "active": "Active",
+      "totalUsage": "Total Usage",
+      "avgWinRate": "Avg Win Rate"
+    },
+    "search": {
+      "placeholder": "Search playbooks..."
+    },
+    "empty": {
+      "noPlaybooks": "No playbooks found",
+      "adjustSearch": "Try adjusting your search terms",
+      "createFirst": "Create your first trading playbook to get started"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "activated": "activated",
+      "deactivated": "deactivated"
+    },
+    "actions": {
+      "title": "Actions",
+      "save": "Save Playbook",
+      "cancel": "Cancel",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "creating": "Creating...",
+      "updating": "Updating..."
+    },
+    "validation": {
+      "nameRequired": "Playbook name is required",
+      "nameMaxLength": "Playbook name must be 100 characters or less",
+      "descriptionMaxLength": "Description must be 500 characters or less",
+      "ruleGroupRequired": "At least one rule group is required",
+      "ruleGroupNameRequired": "Rule group {index} must have a name",
+      "ruleGroupRulesRequired": "Rule group \"{name}\" must have at least one rule"
+    },
+    "messages": {
+      "createSuccess": "Playbook created successfully!",
+      "createError": "Failed to create playbook",
+      "updateSuccess": "Playbook updated successfully!",
+      "updateError": "Failed to update playbook",
+      "deleteConfirm": "Are you sure you want to delete this playbook? This action cannot be undone.",
+      "deleteSuccess": "Playbook deleted successfully!",
+      "deleteError": "Failed to delete playbook",
+      "toggleSuccess": "Playbook {status} successfully!",
+      "toggleError": "Failed to update playbook status"
+    }
+  },
+  "dashboardAnalytics": {
+    "authRequired": {
+      "title": "Authentication Required",
+      "description": "Please sign in to access analytics."
+    },
+    "errors": {
+      "noPortfolio": "No active portfolio selected. Please select a portfolio from the top left.",
+      "loadFailed": "Failed to load analytics"
+    },
+    "header": {
+      "title": "Trade Analytics",
+      "emptyDescription": "Select a portfolio from the top left to view analytics",
+      "activeDescription": "Analyzing <bold>{portfolio}</bold> trading performance"
+    },
+    "filters": {
+      "timeframeAria": "Timeframe",
+      "placeholder": "Timeframe",
+      "refreshAria": "Refresh analytics",
+      "options": {
+        "7d": "7 Days",
+        "30d": "30 Days",
+        "90d": "90 Days",
+        "1y": "1 Year",
+        "all": "All Time"
+      }
+    },
+    "states": {
+      "noPortfolio": {
+        "title": "No Portfolio Selected",
+        "description": "Please select a portfolio from the dropdown in the top left corner to view analytics."
+      }
+    },
+    "overviewCards": {
+      "totalPnl": {
+        "title": "Total P&L",
+        "unrealized": "Unrealized: {value}"
+      },
+      "winRate": {
+        "title": "Win Rate",
+        "winsLabel": "{value}W",
+        "lossesLabel": "{value}L"
+      },
+      "totalTrades": {
+        "title": "Total Trades",
+        "avgSize": "Avg Size: {value}",
+        "volume": "Volume: {value}"
+      },
+      "profitFactor": {
+        "title": "Profit Factor",
+        "riskReward": "Risk/Reward: {ratio}"
+      },
+      "winLoss": {
+        "winsLabel": "{value}W",
+        "lossesLabel": "{value}L",
+        "badges": {
+          "excellent": "Excellent",
+          "good": "Good",
+          "profitable": "Profitable",
+          "needsWork": "Needs Work"
+        }
+      }
+    },
+    "charts": {
+      "daily": {
+        "title": "Daily P&L Performance",
+        "description": "Daily profit and loss with cumulative trend",
+        "defaultLabel": "Day {index}",
+        "series": {
+          "totalPnl": "Daily P&L",
+          "cumulative": "Cumulative P&L",
+          "trades": "Daily Trades"
+        }
+      },
+      "monthly": {
+        "title": "Monthly Performance Breakdown",
+        "description": "Monthly P&L trends with win rate correlation",
+        "defaultLabel": "Month {index}",
+        "series": {
+          "totalPnl": "Monthly P&L",
+          "winRate": "Win Rate"
+        }
+      },
+      "weekly": {
+        "title": "Weekly Performance",
+        "description": "Week-by-week performance analysis",
+        "defaultLabel": "Week {index}",
+        "series": {
+          "pnl": "Weekly P&L"
+        }
+      },
+      "winLoss": {
+        "title": "Win/Loss Distribution",
+        "description": "Trade outcome breakdown with detailed analysis",
+        "segments": {
+          "wins": "Winning Trades",
+          "losses": "Losing Trades",
+          "breakeven": "Breakeven Trades"
+        },
+        "sliceLabel": "{label}: {value} ({percent}%)",
+        "tooltip": {
+          "trades": "Trades"
+        }
+      },
+      "tradeTypes": {
+        "unknown": "Unknown"
+      },
+      "tradeStatus": {
+        "unknown": "Unknown"
+      }
+    },
+    "commonLabels": {
+      "unknownSymbol": "Unknown",
+      "notAvailable": "N/A"
+    },
+    "insights": {
+      "noData": "No data"
+    },
+    "playbooks": {
+      "unknown": "Unknown Playbook",
+      "compliance": {
+        "compliant": "Rule Compliant",
+        "nonCompliant": "Non-Compliant"
+      }
+    },
+    "sections": {
+      "symbolPerformance": {
+        "title": "Top Performing Symbols",
+        "description": "Your most profitable trading instruments",
+        "metrics": "{trades} trades • {winRate} win rate",
+        "average": "Avg: {value}"
+      },
+      "insights": {
+        "bestDay": {
+          "title": "Best Trading Day",
+          "trades": "{value} trades executed"
+        },
+        "worstDay": {
+          "title": "Challenging Day",
+          "trades": "{value} trades executed"
+        },
+        "consistency": {
+          "title": "Monthly Consistency",
+          "subtitle": "Profitable months"
+        }
+      },
+      "risk": {
+        "title": "Risk Summary",
+        "description": "Comprehensive risk analysis",
+        "bestTrade": "Best Trade",
+        "maxDrawdown": "Max Drawdown",
+        "averageWin": "Average Win:",
+        "averageLoss": "Average Loss:",
+        "riskReward": "Risk/Reward Ratio:",
+        "riskRewardValue": "{ratio}:1",
+        "expectancy": "Expectancy:"
+      },
+      "playbooks": {
+        "title": "Playbook Performance Analysis",
+        "active": {
+          "title": "Active Playbooks",
+          "subtitle": "Used in trading"
+        },
+        "compliance": {
+          "title": "Compliance Rate",
+          "progress": "{compliant} / {total} trades"
+        },
+        "best": {
+          "title": "Best Playbook",
+          "winRate": "{value} win rate"
+        },
+        "mostUsed": {
+          "title": "Most Used",
+          "trades": "{value} trades",
+          "success": "{value} success"
+        },
+        "complianceAnalysis": {
+          "title": "Rule Compliance Analysis",
+          "description": "Impact of following vs not following trading rules",
+          "avgCompliant": "Avg P&L (Compliant)",
+          "avgNonCompliant": "Avg P&L (Non-Compliant)",
+          "trades": "{value} trades",
+          "sliceLabel": "{label}: {percent}%",
+          "tooltipTrades": "Trades"
+        },
+        "ranking": {
+          "title": "Playbook Performance Ranking",
+          "description": "Top performing playbooks by total P&L",
+          "tooltipValue": "Total P&L",
+          "tooltipLabel": "Playbook: {label}"
+        },
+        "detail": {
+          "title": "Detailed Playbook Performance",
+          "description": "Comprehensive analysis of all your trading playbooks",
+          "trades": "{value} trades",
+          "winRate": "{value} win rate",
+          "compliance": "{value} compliance",
+          "average": "Avg: {value}",
+          "breakdown": "{wins}W / {losses}L / {breakeven}BE"
+        }
+      },
+      "emotional": {
+        "title": "Trading Psychology & Emotional Analysis",
+        "commonEmotion": {
+          "title": "Most Common Emotion",
+          "trades": "{value} trades",
+          "average": "Avg P&L: {value}"
+        },
+        "planning": {
+          "title": "Planned vs Impulse",
+          "planned": "Planned",
+          "unplanned": "Unplanned",
+          "trades": "{value} trades"
+        },
+        "rules": {
+          "title": "Rule Discipline",
+          "followed": "Followed Rules",
+          "broken": "Broke Rules",
+          "trades": "{value} trades"
+        },
+        "bestMarket": {
+          "title": "Best Market Condition",
+          "trades": "{value} trades"
+        },
+        "emotionsBefore": {
+          "title": "Emotions Before Trading",
+          "description": "How your pre-trade emotions affect performance",
+          "series": {
+            "avgPnl": "Avg P&L",
+            "winRate": "Win Rate",
+            "count": "Occurrences"
+          }
+        },
+        "confidence": {
+          "title": "Confidence Level Analysis",
+          "description": "Performance correlation with confidence levels (1-10)",
+          "series": {
+            "avgPnl": "Avg P&L",
+            "winRate": "Win Rate",
+            "count": "Trades"
+          }
+        },
+        "market": {
+          "title": "Market Conditions Performance",
+          "description": "Your performance in different market environments",
+          "metrics": "{trades} trades • {winRate} win rate",
+          "average": "Avg: {value}"
+        },
+        "emotionsAfter": {
+          "title": "Emotions After Trading",
+          "description": "Post-trade emotional states and outcomes",
+          "occurrences": "{value} occurrences",
+          "winRate": "{value} win rate"
+        },
+        "summary": {
+          "title": "Trading Psychology Insights",
+          "description": "Key behavioral patterns affecting your trading performance",
+          "planning": {
+            "title": "Planning Impact",
+            "comparison": "Planned trades perform {outcome} than impulse trades",
+            "better": "better",
+            "worse": "worse"
+          },
+          "rules": {
+            "title": "Rule Discipline",
+            "difference": "Following rules improves performance by {value} per trade"
+          },
+          "confidence": {
+            "title": "Optimal Confidence",
+            "best": "Best performance at confidence level {level}/10"
+          },
+          "insufficient": "Insufficient data for comparison",
+          "noConfidence": "No confidence data available"
+        }
+      }
+    },
+    "summary": {
+      "title": "Trading Performance Summary - {timeframe}",
+      "description": "Complete overview of your trading analytics for the selected period",
+      "metrics": {
+        "totalPnl": "Total P&L",
+        "totalTrades": "Total Trades",
+        "winRate": "Win Rate",
+        "profitFactor": "Profit Factor",
+        "expectancy": "Expectancy",
+        "riskReward": "Risk/Reward"
+      },
+      "performanceBadge": "{label} Trading Performance",
+      "quickInsights": {
+        "bestSymbol": {
+          "title": "Best Symbol"
+        },
+        "consistency": {
+          "title": "Consistency Score",
+          "subtitle": "Monthly profitability"
+        },
+        "avgSize": {
+          "title": "Avg Trade Size",
+          "subtitle": "Position sizing"
+        }
+      }
+    }
+  },
+  "common": {
+    "premium": "Premium",
+    "upgradeToUpload": "Upgrade to upload images"
+  },
+  "dashboardSettings": {
+    "title": "Settings",
+    "subtitle": "Manage your account preferences and trading settings",
+    "save": {
+      "primary": "Save Settings",
+      "secondary": "Save Changes",
+      "saving": "Saving..."
+    },
+    "unsaved": "You have unsaved changes",
+    "toast": {
+      "saveSuccess": "Settings saved successfully!",
+      "saveError": "Failed to save settings",
+      "invalidBreakeven": "Breakeven range is invalid. \"From\" must be less than or equal to \"To\"."
+    },
+    "mobileSelect": "Navigate settings",
+    "nav": {
+      "user": "User",
+      "general": "General",
+      "account": "Account",
+      "trade": "Trade settings",
+      "time": "Time & date",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "preferences": "Trading preferences"
+    },
+    "trade": {
+      "title": "Trade Settings",
+      "description": "Define when a closed trade should be treated as breakeven across the dashboard and analytics.",
+      "breakevenType": "Breakeven Type",
+      "amount": "$ Amount",
+      "percent": "% Percent",
+      "typeHint": "Amount compares against net profit after fees. Percent measures net profit relative to position size.",
+      "rangeFrom": "Range From",
+      "rangeTo": "Range To",
+      "rangeFromHintAmount": "Lowest net P&L amount still considered breakeven.",
+      "rangeFromHintPercent": "Lowest net percent change still considered breakeven.",
+      "rangeToHintAmount": "Highest net P&L amount still treated as breakeven.",
+      "rangeToHintPercent": "Highest net percent change still treated as breakeven.",
+      "summary": "Closed trades with net results between <from></from> and <to></to> will appear as breakeven on your dashboard and analytics.",
+      "resetHintAmount": "Need a fresh start? Reset restores the default ±10 unit window.",
+      "resetHintPercent": "Need a fresh start? Reset restores the default ±10 percent window.",
+      "resetButton": "Reset to defaults"
+    },
+    "time": {
+      "title": "Time & Date",
+      "description": "Configure how dates and times are displayed throughout the application",
+      "timezone": "Timezone",
+      "searchPlaceholder": "Search timezones...",
+      "tabs": {
+        "popular": "Popular",
+        "america": "Americas",
+        "europe": "Europe",
+        "asia": "Asia",
+        "africa": "Africa",
+        "pacific": "Pacific"
+      },
+      "currentTime": "Current time: {value}",
+      "dateFormat": "Date Format",
+      "timeFormat": "Time Format"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the look and feel of your trading interface",
+      "theme": "Theme",
+      "themeOptions": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Control how and when you receive notifications",
+      "email": {
+        "label": "Email Notifications",
+        "description": "Receive trade alerts and updates via email"
+      },
+      "push": {
+        "label": "Push Notifications",
+        "description": "Get instant notifications in your browser"
+      },
+      "reminders": {
+        "label": "Trade Reminders",
+        "description": "Reminders for open positions and pending orders"
+      }
+    },
+    "preferences": {
+      "title": "Trading Preferences",
+      "description": "Settings specific to your trading workflow",
+      "weekend": {
+        "label": "Weekend Mode",
+        "description": "Hide market data and disable trading on weekends"
+      },
+      "autoBackup": {
+        "label": "Auto Backup",
+        "description": "Automatically backup your trading data daily"
+      }
+    },
+    "account": {
+      "title": "Account Information",
+      "description": "Your account details and subscription status",
+      "email": "Email",
+      "created": "Account Created",
+      "plan": "Subscription Plan",
+      "freePlan": "Free Plan",
+      "upgrade": "Upgrade Plan"
+    }
+  }
+}

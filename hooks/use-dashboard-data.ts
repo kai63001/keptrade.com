@@ -1,0 +1,198 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useActivePortfolio } from '@/store/portfolio-store';
+
+export interface DashboardStats {
+  totalPL: {
+    value: number;
+    change: number;
+    trend: 'up' | 'down' | 'neutral';
+  };
+  winRate: {
+    value: number;
+    change: number;
+    trend: 'up' | 'down' | 'neutral';
+  };
+  totalTrades: {
+    value: number;
+    change: number;
+    trend: 'up' | 'down' | 'neutral';
+  };
+  averageTrade: {
+    value: number;
+    change: number;
+    trend: 'up' | 'down' | 'neutral';
+  };
+}
+
+export interface RecentTrade {
+  id: string;
+  symbol: string;
+  type: 'BUY' | 'SELL';
+  quantity: string;
+  entryPrice: string | null;
+  exitPrice: string | null;
+  realizedPnl: string | null;
+  unrealizedPnl: string | null;
+  status: 'PENDING' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED';
+  openTime: string; // ISO string from API
+  closeTime: string | null; // ISO string from API
+  portfolioName: string;
+  totalFees: string | null;
+}
+
+export interface TradingActivity {
+  date: string; // ISO string from API
+  trades: number;
+  pnl: number;
+}
+
+export interface DashboardData {
+  stats: DashboardStats;
+  recentTrades: RecentTrade[];
+  recentActivity: TradingActivity[];
+  summary: {
+    totalTrades: number;
+    completedTrades: number;
+    pendingTrades: number;
+    partialTrades: number;
+    thisMonthTrades: number;
+    thisMonthPnL: number;
+    lastMonthPnL: number;
+  };
+}
+
+interface UseDashboardDataReturn {
+  data: DashboardData | null;
+  loading: boolean;
+  error: string | null;
+  refetch: () => void;
+  refreshData: () => void;
+}
+
+// Cache for dashboard data
+const dashboardCache = new Map<string, {
+  data: DashboardData;
+  timestamp: number;
+}>();
+
+const CACHE_DURATION = 2 * 60 * 1000; // 2 minutes cache for dashboard
+
+export function useDashboardData(): UseDashboardDataReturn {
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const activePortfolio = useActivePortfolio();
+
+  // Generate cache key
+  const cacheKey = `dashboard-${activePortfolio?.id || 'all'}`;
+
+  const fetchDashboardData = useCallback(async () => {
+    // Check cache first
+    const cached = dashboardCache.get(cacheKey);
+    if (cached && (Date.now() - cached.timestamp) < CACHE_DURATION) {
+      setData(cached.data);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const params = new URLSearchParams();
+      if (activePortfolio?.id) {
+        params.append('portfolioId', activePortfolio.id);
+      }
+
+      const response = await fetch(`/api/dashboard?${params.toString()}`);
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch dashboard data: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch dashboard data');
+      }
+
+      const dashboardData = result.data;
+
+      // Cache the data
+      dashboardCache.set(cacheKey, {
+        data: dashboardData,
+        timestamp: Date.now()
+      });
+
+      setData(dashboardData);
+
+    } catch (err) {
+      console.error('Dashboard data fetch error:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error occurred');
+
+      // If we have cached data, use it even if stale
+      const cached = dashboardCache.get(cacheKey);
+      if (cached) {
+        setData(cached.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [cacheKey, activePortfolio?.id]);
+
+  const refetch = useCallback(() => {
+    // Clear cache and refetch
+    dashboardCache.delete(cacheKey);
+    fetchDashboardData();
+  }, [cacheKey, fetchDashboardData]);
+
+  const refreshData = useCallback(() => {
+    // Force refresh without checking cache
+    dashboardCache.delete(cacheKey);
+    fetchDashboardData();
+  }, [cacheKey, fetchDashboardData]);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
+
+  // Listen for real-time updates (when trades are added/updated)
+  useEffect(() => {
+    const handleDashboardUpdate = () => {
+      // Clear cache and refetch when dashboard is updated
+      dashboardCache.delete(cacheKey);
+      fetchDashboardData();
+    };
+
+    window.addEventListener('dashboard-update', handleDashboardUpdate);
+    return () => {
+      window.removeEventListener('dashboard-update', handleDashboardUpdate);
+    };
+  }, [cacheKey, fetchDashboardData]);
+
+  return {
+    data,
+    loading,
+    error,
+    refetch,
+    refreshData
+  };
+}
+
+// Hook for triggering updates when trades are modified
+export function useTriggerDashboardUpdate() {
+  const refreshCalendarData = useCallback(() => {
+    // Clear all caches
+    dashboardCache.clear();
+
+    // Trigger a custom event that components can listen to
+    window.dispatchEvent(new CustomEvent('dashboard-update', {
+      detail: { timestamp: Date.now() }
+    }));
+  }, []);
+
+  return { triggerRefresh: refreshCalendarData };
+}

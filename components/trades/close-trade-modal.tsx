@@ -1,0 +1,221 @@
+'use client';
+
+import { useState } from 'react';
+import { CalendarIcon, X } from 'lucide-react';
+import { useDateTimeInput } from '@/hooks/useDateTimeInput';
+import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
+import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
+
+interface CloseTradeModalProps {
+  tradeId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
+}
+
+export function CloseTradeModal({ tradeId, open, onOpenChange, onClose }: CloseTradeModalProps) {
+  const { formatters } = useUserTimePreferencesWithFormatters();
+  const executionTimeInput = useDateTimeInput(new Date());
+  const [loading, setLoading] = useState(false);
+  const [closeData, setCloseData] = useState({
+    price: '',
+    quantity: '',
+  });
+  const [errors, setErrors] = useState<string[]>([]);
+
+  const validateForm = (): string[] => {
+    const newErrors: string[] = [];
+
+    if (!closeData.price || parseFloat(closeData.price) <= 0) {
+      newErrors.push('Close price is required and must be greater than 0');
+    }
+    
+    if (!closeData.quantity || parseFloat(closeData.quantity) <= 0) {
+      newErrors.push('Quantity is required and must be greater than 0');
+    }
+    
+    return newErrors;
+  };
+
+  const handleSubmit = async () => {
+    const validationErrors = validateForm();
+    setErrors(validationErrors);
+    
+    if (validationErrors.length > 0) {
+      toast.error(validationErrors[0]);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/trades/${tradeId}/close`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          price: parseFloat(closeData.price),
+          quantity: parseFloat(closeData.quantity),
+          executionTime: executionTimeInput.utcDate.toISOString(),
+          notes: null
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to close trade');
+      }
+
+      toast.success('Trade closed successfully!');
+      
+      // Reset form
+      setCloseData({
+        price: '',
+        quantity: '',
+      });
+      executionTimeInput.setFromUtc(new Date());
+      setErrors([]);
+      
+      onClose();
+    } catch (error) {
+      console.error('Error closing trade:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to close trade');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setCloseData({
+      price: '',
+      quantity: '',
+    });
+    executionTimeInput.setFromUtc(new Date());
+    setErrors([]);
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <X className="w-5 h-5" />
+            Close Trade
+          </DialogTitle>
+        </DialogHeader>
+
+        {errors.length > 0 && (
+          <Alert className="border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+            <AlertDescription>
+              <div className="space-y-1">
+                <p className="font-medium text-red-800 dark:text-red-200">
+                  Please fix the following errors:
+                </p>
+                <ul className="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
+                  {errors.map((error, index) => (
+                    <li key={index}>{error}</li>
+                  ))}
+                </ul>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="space-y-6">
+          {/* Close Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="close-price">Close Price *</Label>
+              <Input
+                id="close-price"
+                type="number"
+                step="0.00001"
+                placeholder="Enter close price"
+                value={closeData.price}
+                onChange={(e) => setCloseData(prev => ({ ...prev, price: e.target.value }))}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="close-quantity">Quantity to Close *</Label>
+              <Input
+                id="close-quantity"
+                type="number"
+                step="0.01"
+                placeholder="Enter quantity"
+                value={closeData.quantity}
+                onChange={(e) => setCloseData(prev => ({ ...prev, quantity: e.target.value }))}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Execution Date & Time</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !executionTimeInput.displayDate && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {executionTimeInput.displayDate ? formatters.formatDetailDate(executionTimeInput.utcDate) : <span>Pick date and time</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={executionTimeInput.displayDate}
+                    onSelect={(date) => {
+                      if (date) {
+                        executionTimeInput.setDate(date);
+                      }
+                    }}
+                    initialFocus
+                  />
+                  <div className="border-t pt-3 mt-3 px-3 pb-3">
+                    <Label className="text-sm font-medium">Time</Label>
+                    <Input
+                      type="time"
+                      value={executionTimeInput.timeValue}
+                      onChange={(e) => {
+                        const [hours, minutes] = e.target.value.split(':').map(Number);
+                        executionTimeInput.setTime(hours, minutes);
+                      }}
+                      className="mt-1"
+                    />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end gap-3 pt-6 border-t">
+          <Button variant="outline" onClick={handleCancel} disabled={loading}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={loading}>
+            {loading ? 'Closing...' : 'Close Trade'}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
