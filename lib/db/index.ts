@@ -9,19 +9,8 @@ if (!connectionString) {
   throw new Error('DATABASE_URL environment variable is not set');
 }
 
-// Configure connection for Cloudflare Workers
-// Workers require connection pooling and specific settings
-const sqlConfig = {
-  connectionString,
-  ssl: { rejectUnauthorized: false }, // Always use SSL
-  max: 1, // Workers limit: 1 connection per instance
-  idle_timeout: 20, // Close idle connections after 20 seconds
-  connect_timeout: 10, // Return an error after 10 seconds if connection could not be established
-  prepare: false, // Disable prepared statements for better compatibility
-};
-
-// Create postgres client for Cloudflare Workers
-const sql = postgres(sqlConfig);
+// Create postgres client
+const sql = postgres(connectionString);
 
 // Create drizzle instance
 export const db = drizzle(sql, { schema });
