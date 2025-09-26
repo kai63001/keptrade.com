@@ -18,8 +18,8 @@
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
     "db:seed": "tsx scripts/seed.ts",
-    "deploy:preview": "npx @opennextjs/cloudflare build && wrangler deploy --env preview",
-    "deploy:prod": "npx @opennextjs/cloudflare build && wrangler deploy --env production",
+    "deploy:preview": "wrangler deploy --env preview",
+    "deploy:prod": "wrangler deploy --env production",
     "dev:workers": "wrangler dev --port 3000"
   },
   "dependencies": {
