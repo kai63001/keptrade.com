@@ -1,5 +1,5 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
 import * as schema from './schema';
 import { eq, sql as rawSql } from 'drizzle-orm';
 
@@ -9,27 +9,22 @@ if (!connectionString) {
   throw new Error('DATABASE_URL environment variable is not set');
 }
 
-declare global {
-  var __drizzlePool: Pool | undefined;
-}
-
-// Configure pool for Render PostgreSQL
-const poolConfig = {
+// Configure connection for Cloudflare Workers
+// Workers require connection pooling and specific settings
+const sqlConfig = {
   connectionString,
-  ssl: { rejectUnauthorized: false }, // Always use SSL for Render PostgreSQL
-  max: 20, // Maximum number of clients in the pool
-  idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
-  connectionTimeoutMillis: 10000, // Return an error after 10 seconds if connection could not be established
-  maxUses: 7500, // Close (and replace) a connection after it has been used 7500 times
+  ssl: { rejectUnauthorized: false }, // Always use SSL
+  max: 1, // Workers limit: 1 connection per instance
+  idle_timeout: 20, // Close idle connections after 20 seconds
+  connect_timeout: 10, // Return an error after 10 seconds if connection could not be established
+  prepare: false, // Disable prepared statements for better compatibility
 };
 
-const pool = globalThis.__drizzlePool ?? new Pool(poolConfig);
+// Create postgres client for Cloudflare Workers
+const sql = postgres(sqlConfig);
 
-if (process.env.NODE_ENV !== 'production') {
-  globalThis.__drizzlePool = pool;
-}
-
-export const db = drizzle(pool, { schema });
+// Create drizzle instance
+export const db = drizzle(sql, { schema });
 
 // Storage helper functions
 export const storageHelpers = {
