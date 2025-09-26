@@ -39,3 +39,7 @@ Set up the following environment variables:
 
 ## Contributing
 We welcome contributions! Please follow our contribution guidelines when submitting pull requests.
+
+
+## Deploy
+Cloudflare worker
