@@ -18,7 +18,6 @@
     "db:check": "drizzle-kit check",
     "db:up": "drizzle-kit up",
     "db:seed": "tsx scripts/seed.ts",
-    "postinstall": "npm run db:generate",
     "deploy:preview": "npx @opennextjs/cloudflare build && wrangler deploy --env preview",
     "deploy:prod": "npx @opennextjs/cloudflare build && wrangler deploy --env production",
     "dev:workers": "wrangler dev --port 3000"
