@@ -200,7 +200,7 @@ export function DateTradesModal({ open, onOpenChange, selectedDate }: DateTrades
               />
             </div>
             <div className="flex flex-1 justify-end gap-3">
-              <Select value={filterType} onValueChange={(v) => setFilterType(v as any)}>
+              <Select value={filterType} onValueChange={(v) => setFilterType(v as 'ALL' | 'BUY' | 'SELL')}>
                 <SelectTrigger className="w-[130px]">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
@@ -210,7 +210,7 @@ export function DateTradesModal({ open, onOpenChange, selectedDate }: DateTrades
                   <SelectItem value="SELL">Sell</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as any)}>
+              <Select value={filterStatus} onValueChange={(v) => setFilterStatus(v as 'ALL' | 'COMPLETED' | 'PARTIAL' | 'PENDING' | 'CANCELLED')}>
                 <SelectTrigger className="w-[160px]">
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
@@ -222,7 +222,7 @@ export function DateTradesModal({ open, onOpenChange, selectedDate }: DateTrades
                   <SelectItem value="CANCELLED">Cancelled</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
+              <Select value={sortBy} onValueChange={(v) => setSortBy(v as 'pnl-desc' | 'pnl-asc' | 'open-asc' | 'open-desc')}>
                 <SelectTrigger className="w-[190px]">
                   <SelectValue placeholder="Sort by">
                     <div className="flex items-center gap-2"><ArrowUpDown className="h-4 w-4" /> Sort</div>
