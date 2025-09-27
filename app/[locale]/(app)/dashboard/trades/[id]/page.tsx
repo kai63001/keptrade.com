@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import Image from 'next/image';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 
 import {
@@ -40,7 +41,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { CloseTradeModal } from '@/components/trades/close-trade-modal';
@@ -302,10 +302,8 @@ export default function TradeDetailPage() {
   const [tpCloseModalOpen, setTpCloseModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
-  const [selectedAttachment, setSelectedAttachment] = useState<TradeDetail['files'][number] | null>(null);
+  const [selectedAttachment, setSelectedAttachment] = useState<NonNullable<TradeDetail['files']>[number] | null>(null);
   
-
-
 
 
   const journalQuickNoteLines = trade?.journal?.quickNotes
@@ -409,7 +407,7 @@ export default function TradeDetailPage() {
     return `${size.toFixed(precision)} ${units[unitIndex]}`;
   }
 
-  const handleAttachmentClick = useCallback((file: TradeDetail['files'][number]) => {
+  const handleAttachmentClick = useCallback((file: NonNullable<TradeDetail['files']>[number]) => {
     setSelectedAttachment(file);
     setAttachmentModalOpen(true);
   }, []);
@@ -471,7 +469,7 @@ export default function TradeDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [tradeId]);
+  }, [tradeId, t]);
 
   useEffect(() => {
     if (tradeId) {
@@ -647,37 +645,6 @@ export default function TradeDetailPage() {
   const getEntryTypeLabel = (type: 'ENTRY' | 'EXIT') =>
     type === 'ENTRY' ? t('entries.types.entry') : t('entries.types.exit');
 
-  const getPnLDisplay = (tradeData: TradeDetail) => {
-    const realized = parseFloat(tradeData.realizedPnl || '0');
-    const unrealized = parseFloat(tradeData.unrealizedPnl || '0');
-    const totalFees = parseFloat(tradeData.totalFees || '0');
-    const netPnL = typeof tradeData.netPnl === 'number'
-      ? tradeData.netPnl
-      : realized + unrealized - totalFees;
-
-    return (
-      <div className="text-right">
-        <div className={`text-lg font-semibold ${netPnL > 0 ? 'text-green-600' : netPnL < 0 ? 'text-red-600' : 'text-muted-foreground'}`}>
-          {netPnL > 0 ? '+' : ''}{formatCurrency(netPnL.toString())}
-        </div>
-        {realized !== 0 && (
-          <div className="text-sm text-muted-foreground">
-            {t('pnl.realizedLabel')}: {formatCurrency(realized.toString())}
-          </div>
-        )}
-        {unrealized !== 0 && (
-          <div className="text-sm text-muted-foreground">
-            {t('pnl.unrealizedLabel')}: {formatCurrency(unrealized.toString())}
-          </div>
-        )}
-        {totalFees > 0 && (
-          <div className="text-sm text-muted-foreground">
-            {t('pnl.feesLabel')}: -{formatCurrency(totalFees.toString())}
-          </div>
-        )}
-      </div>
-    );
-  };
 
 
   if (loading) {
@@ -1042,10 +1009,12 @@ export default function TradeDetailPage() {
                           >
                             <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md border bg-muted/40">
                               {isImage ? (
-                                <img
+                                <Image
                                   src={file.fileUrl}
                                   alt={label}
-                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                  fill
+                                  className="object-cover transition duration-200 group-hover:scale-105"
+                                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                 />
                               ) : (
                                 <div className="flex flex-col items-center gap-2 text-muted-foreground">
@@ -1085,11 +1054,13 @@ export default function TradeDetailPage() {
                     )}
                   </DialogHeader>
                   {selectedAttachment?.mimeType?.startsWith('image/') ? (
-                    <div className="max-h-[70vh] overflow-auto">
-                      <img
+                    <div className="relative max-h-[70vh] min-h-[400px] overflow-auto">
+                      <Image
                         src={selectedAttachment.fileUrl}
                         alt={selectedAttachment.originalName || t('overview.attachments.fallbackName')}
-                        className="h-full w-full rounded-md object-contain"
+                        fill
+                        className="rounded-md object-contain"
+                        sizes="(max-width: 768px) 100vw, 80vw"
                       />
                     </div>
                   ) : (
