@@ -760,7 +760,9 @@
         "attachments": {
           "title": "Attachments",
           "fallbackName": "Attachment",
-          "empty": "No attachments added for this trade yet."
+          "empty": "No attachments added for this trade yet.",
+          "previewUnavailable": "Preview unavailable",
+          "openInNewTab": "Open full image"
         },
         "takeProfit": {
           "title": "Take Profit Levels",

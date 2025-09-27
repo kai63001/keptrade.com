@@ -56,6 +56,14 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 
 interface TradePlaybook {
@@ -293,6 +301,8 @@ export default function TradeDetailPage() {
   const [slCloseModalOpen, setSlCloseModalOpen] = useState(false);
   const [tpCloseModalOpen, setTpCloseModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [attachmentModalOpen, setAttachmentModalOpen] = useState(false);
+  const [selectedAttachment, setSelectedAttachment] = useState<TradeDetail['files'][number] | null>(null);
   
 
 
@@ -398,6 +408,18 @@ export default function TradeDetailPage() {
     const precision = unitIndex === 0 ? 0 : size < 10 ? 1 : 0;
     return `${size.toFixed(precision)} ${units[unitIndex]}`;
   }
+
+  const handleAttachmentClick = useCallback((file: TradeDetail['files'][number]) => {
+    setSelectedAttachment(file);
+    setAttachmentModalOpen(true);
+  }, []);
+
+  const handleAttachmentModalChange = useCallback((open: boolean) => {
+    setAttachmentModalOpen(open);
+    if (!open) {
+      setSelectedAttachment(null);
+    }
+  }, []);
   
   const fetchTradeDetail = useCallback(async () => {
     try {
@@ -1007,25 +1029,41 @@ export default function TradeDetailPage() {
                 <CardContent>
                   {trade.files && trade.files.length > 0 ? (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {trade.files.map((file) => (
-                        <a
-                          key={file.id}
-                          href={file.fileUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block rounded-lg border border-dashed p-4 transition hover:border-primary hover:bg-primary/5"
-                        >
-                          <div className="flex items-center gap-3">
-                            <ImageIcon className="w-5 h-5 text-primary" />
-                            <div className="text-sm">
-                              <p className="font-medium line-clamp-1">{file.originalName || t('overview.attachments.fallbackName')}</p>
-                              <p className="text-muted-foreground">
-                                {formatFileSize(Number(file.fileSize ?? 0))}
-                              </p>
+                      {trade.files.map((file) => {
+                        const isImage = file.mimeType?.startsWith('image/');
+                        const label = file.originalName || t('overview.attachments.fallbackName');
+
+                        return (
+                          <button
+                            key={file.id}
+                            type="button"
+                            onClick={() => handleAttachmentClick(file)}
+                            className="group flex flex-col rounded-lg border border-dashed p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 hover:border-primary hover:bg-primary/5"
+                          >
+                            <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md border bg-muted/40">
+                              {isImage ? (
+                                <img
+                                  src={file.fileUrl}
+                                  alt={label}
+                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                                  <ImageIcon className="h-6 w-6" />
+                                  <span className="text-xs">{t('overview.attachments.previewUnavailable')}</span>
+                                </div>
+                              )}
                             </div>
-                          </div>
-                        </a>
-                      ))}
+                            <div className="mt-3 flex items-start justify-between gap-2 text-sm">
+                              <div className="min-w-0">
+                                <p className="font-medium leading-tight line-clamp-1">{label}</p>
+                                <p className="text-muted-foreground text-xs">{formatFileSize(Number(file.fileSize ?? 0))}</p>
+                              </div>
+                              <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -1035,6 +1073,41 @@ export default function TradeDetailPage() {
                   )}
                 </CardContent>
               </Card>
+
+              <Dialog open={attachmentModalOpen} onOpenChange={handleAttachmentModalChange}>
+                <DialogContent className="sm:max-w-3xl">
+                  <DialogHeader>
+                    <DialogTitle>{selectedAttachment?.originalName || t('overview.attachments.fallbackName')}</DialogTitle>
+                    {selectedAttachment && (
+                      <DialogDescription>
+                        {formatFileSize(Number(selectedAttachment.fileSize ?? 0))}
+                      </DialogDescription>
+                    )}
+                  </DialogHeader>
+                  {selectedAttachment?.mimeType?.startsWith('image/') ? (
+                    <div className="max-h-[70vh] overflow-auto">
+                      <img
+                        src={selectedAttachment.fileUrl}
+                        alt={selectedAttachment.originalName || t('overview.attachments.fallbackName')}
+                        className="h-full w-full rounded-md object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="rounded-md border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                      {t('overview.attachments.previewUnavailable')}
+                    </div>
+                  )}
+                  {selectedAttachment && (
+                    <DialogFooter>
+                      <Button asChild>
+                        <a href={selectedAttachment.fileUrl} target="_blank" rel="noopener noreferrer">
+                          {t('overview.attachments.openInNewTab')}
+                        </a>
+                      </Button>
+                    </DialogFooter>
+                  )}
+                </DialogContent>
+              </Dialog>
 
               {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
                 <Card>
