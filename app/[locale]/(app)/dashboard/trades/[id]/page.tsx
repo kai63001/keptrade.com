@@ -291,9 +291,76 @@ export default function TradeDetailPage() {
   const [activeTab, setActiveTab] = useState('overview');
   
 
-  
 
-  
+
+
+  const journalQuickNoteLines = trade?.journal?.quickNotes
+    ?.split('\n')
+    .map(note => note.trim())
+    .filter(note => note.length > 0);
+
+  const journalHighlightCards = [
+    trade?.journal?.whatWentWell && {
+      key: 'whatWentWell',
+      title: 'What Went Well',
+      icon: CheckCircle,
+      borderClass: 'border-emerald-200 dark:border-emerald-800',
+      textClass: 'text-emerald-700 dark:text-emerald-300',
+      backgroundClass: 'bg-emerald-50 dark:bg-emerald-950/20',
+      body: trade.journal.whatWentWell,
+    },
+    trade?.journal?.whatToImprove && {
+      key: 'whatToImprove',
+      title: 'What To Improve',
+      icon: Target,
+      borderClass: 'border-amber-200 dark:border-amber-800',
+      textClass: 'text-amber-700 dark:text-amber-300',
+      backgroundClass: 'bg-amber-50 dark:bg-amber-950/20',
+      body: trade.journal.whatToImprove,
+    },
+  ].filter(Boolean) as Array<{
+    key: string;
+    title: string;
+    icon: typeof CheckCircle;
+    borderClass: string;
+    textClass: string;
+    backgroundClass: string;
+    body: string;
+  }>;
+
+  const confidenceLevel = trade?.psychology?.confidenceLevel;
+  const psychologyDisciplineStates = [
+    {
+      key: 'wasPlanned',
+      label: 'Trading Plan',
+      value: trade?.psychology?.wasPlanned,
+      positiveCopy: 'Executed the trade as planned',
+      negativeCopy: 'Deviated from the trading plan',
+      icon: CheckCircle,
+    },
+    {
+      key: 'followedRules',
+      label: 'Rule Compliance',
+      value: trade?.psychology?.followedRules,
+      positiveCopy: 'Stayed disciplined with your ruleset',
+      negativeCopy: 'Rules were bent or broken this time',
+      icon: Shield,
+    },
+  ];
+
+  const confidenceCopy =
+    typeof confidenceLevel === 'number'
+      ? confidenceLevel >= 8
+        ? 'Felt firmly aligned with your read of the market.'
+        : confidenceLevel >= 5
+          ? 'Balanced conviction—note what boosted or undermined it.'
+          : 'Confidence was thin—dig into the triggers before the next session.'
+      : null;
+
+  const hasEmotionalStates = Boolean(
+    trade?.psychology?.emotionBefore || trade?.psychology?.emotionAfter,
+  );
+
 
   
 
@@ -1115,90 +1182,110 @@ export default function TradeDetailPage() {
             <TabsContent value="journal" className="space-y-6">
               {trade.journal ? (
                 <div className="space-y-6">
-                  {trade.journal.journalEntry && (
-                    <Card>
+                  <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+                    <Card className="h-full">
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <FileText className="w-4 h-4" />
-                          Journal Entry
+                          Trade Narrative
                         </CardTitle>
-                        <CardDescription className="text-sm text-muted-foreground">
-                          Detailed analysis of your trade execution and outcome
+                        <CardDescription>
+                          Capture execution context, decision points, and the story behind the setup
                         </CardDescription>
                       </CardHeader>
-                      <CardContent>
-                        <div className="prose prose-sm max-w-none dark:prose-invert">
-                          <p className="whitespace-pre-wrap">{trade.journal.journalEntry}</p>
-                        </div>
+                      <CardContent className="space-y-6">
+                        {trade.journal.journalEntry ? (
+                          <div className="rounded-lg border border-border/60 bg-background p-4 shadow-sm">
+                            <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
+                              {trade.journal.journalEntry}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            No long-form narrative yet—add your thoughts to keep iterating on this play.
+                          </p>
+                        )}
+
+                        {trade.journal.lessonsLearned && (
+                          <div className="rounded-lg border-l-4 border-blue-400 bg-blue-50/80 p-4 text-sm dark:border-blue-700 dark:bg-blue-950/30">
+                            <div className="flex items-start gap-3">
+                              <BookOpen className="mt-0.5 h-5 w-5 text-blue-500 dark:text-blue-300" />
+                              <div>
+                                <p className="font-medium text-blue-700 dark:text-blue-200">Lessons Captured</p>
+                                <p className="mt-2 text-muted-foreground whitespace-pre-wrap">
+                                  {trade.journal.lessonsLearned}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
-                  )}
 
-                  {trade.journal.quickNotes && (
-                    <Card>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <FileText className="w-4 h-4" />
-                          Quick Notes
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="bg-muted/50 p-4 rounded-lg">
-                          <p className="text-sm whitespace-pre-wrap">{trade.journal.quickNotes}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                    <div className="space-y-6">
+                      {(journalQuickNoteLines?.length || trade.journal.quickNotes) && (
+                        <Card>
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                              <FileText className="w-4 h-4" />
+                              Quick Notes
+                            </CardTitle>
+                            <CardDescription className="text-sm text-muted-foreground">
+                              Pin the quick reminders you want top-of-mind before your next trade
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent>
+                            {journalQuickNoteLines?.length ? (
+                              <ul className="space-y-3 text-sm text-muted-foreground">
+                                {journalQuickNoteLines.map((note, index) => (
+                                  <li key={`${note}-${index}`} className="flex gap-3">
+                                    <span className="mt-2 h-2 w-2 rounded-full bg-primary/70" />
+                                    <span className="leading-relaxed whitespace-pre-wrap">{note}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground whitespace-pre-wrap">
+                                {trade.journal.quickNotes}
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
+                      )}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {trade.journal.whatWentWell && (
-                      <Card className="border-green-200 dark:border-green-800">
-                        <CardHeader>
-                          <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
-                            <CheckCircle className="w-4 h-4" />
-                            What Went Well
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
-                            <p className="text-sm whitespace-pre-wrap">{trade.journal.whatWentWell}</p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-
-                    {trade.journal.whatToImprove && (
-                      <Card className="border-orange-200 dark:border-orange-800">
-                        <CardHeader>
-                          <CardTitle className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
-                            <Target className="w-4 h-4" />
-                            What to Improve
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
-                            <p className="text-sm whitespace-pre-wrap">{trade.journal.whatToImprove}</p>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
+                      {journalHighlightCards.length > 0 && (
+                        <Card>
+                          <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-sm">
+                              <Target className="w-4 h-4" />
+                              Focus Areas
+                            </CardTitle>
+                            <CardDescription>
+                              Celebrate what worked and spotlight the next iteration
+                            </CardDescription>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            {journalHighlightCards.map((highlight) => (
+                              <div
+                                key={highlight.key}
+                                className={`rounded-lg border ${highlight.borderClass} ${highlight.backgroundClass} p-4`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <highlight.icon className={`h-5 w-5 ${highlight.textClass}`} />
+                                  <div>
+                                    <p className={`text-sm font-semibold ${highlight.textClass}`}>{highlight.title}</p>
+                                    <p className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">
+                                      {highlight.body}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
                   </div>
-
-                  {trade.journal.lessonsLearned && (
-                    <Card className="border-blue-200 dark:border-blue-800">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
-                          <BookOpen className="w-4 h-4" />
-                          Lessons Learned
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
-                          <p className="text-sm whitespace-pre-wrap">{trade.journal.lessonsLearned}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
                 </div>
               ) : (
                 <Card>
@@ -1334,99 +1421,129 @@ export default function TradeDetailPage() {
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
                         <Brain className="w-4 h-4" />
-                        Emotional State
+                        Mindset Snapshot
                       </CardTitle>
                       <CardDescription className="text-sm text-muted-foreground">
-                        Your emotional state before and after the trade
+                        Check in on conviction and discipline cues from this execution
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {trade.psychology.emotionBefore && (
-                          <div className="text-center p-4 bg-muted/30 rounded-lg">
-                            <p className="text-sm font-medium text-muted-foreground mb-2">Before Trade</p>
-                            <Badge variant="secondary" className="text-base px-4 py-2">
-                              {trade.psychology.emotionBefore}
-                            </Badge>
+                      <div className="grid gap-4 sm:grid-cols-3">
+                        {typeof confidenceLevel === 'number' && (
+                          <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-background p-4 shadow-sm">
+                            <div>
+                              <div className="flex items-center justify-between text-xs font-medium uppercase text-muted-foreground">
+                                <span>Confidence</span>
+                                <span>{confidenceLevel}/10</span>
+                              </div>
+                              <p className="mt-2 text-3xl font-semibold text-primary">{confidenceLevel}/10</p>
+                              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
+                                <div
+                                  className="h-full rounded-full bg-primary transition-all"
+                                  style={{ width: `${Math.min(Math.max(confidenceLevel, 0), 10) * 10}%` }}
+                                />
+                              </div>
+                            </div>
+                            {confidenceCopy && (
+                              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                                {confidenceCopy}
+                              </p>
+                            )}
                           </div>
                         )}
-                        {trade.psychology.emotionAfter && (
-                          <div className="text-center p-4 bg-muted/30 rounded-lg">
-                            <p className="text-sm font-medium text-muted-foreground mb-2">After Trade</p>
-                            <Badge variant="secondary" className="text-base px-4 py-2">
-                              {trade.psychology.emotionAfter}
-                            </Badge>
-                          </div>
-                        )}
+
+                        {psychologyDisciplineStates
+                          .filter((state) => state.value !== null && state.value !== undefined)
+                          .map((state) => {
+                            const isPositive = Boolean(state.value);
+                            const badgeLabel = state.key === 'wasPlanned'
+                              ? isPositive
+                                ? 'Planned'
+                                : 'Unplanned'
+                              : isPositive
+                                ? 'Followed'
+                                : 'Missed';
+                            const toneClasses = isPositive
+                              ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/10'
+                              : 'border-rose-200 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/10';
+
+                            return (
+                              <div
+                                key={state.key}
+                                className={`rounded-xl border p-4 shadow-sm ${toneClasses}`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                                    <state.icon className="h-4 w-4 text-primary" />
+                                    {state.label}
+                                  </div>
+                                  <Badge variant={isPositive ? 'default' : 'destructive'}>{badgeLabel}</Badge>
+                                </div>
+                                <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                                  {isPositive ? state.positiveCopy : state.negativeCopy}
+                                </p>
+                              </div>
+                            );
+                          })}
                       </div>
                     </CardContent>
                   </Card>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {trade.psychology.confidenceLevel && (
-                      <Card>
-                        <CardHeader>
-                          <CardTitle className="flex items-center gap-2 text-sm">
-                            <Target className="w-4 h-4" />
-                            Confidence Level
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent className="text-center">
-                          <div className="text-3xl font-bold text-primary mb-2">
-                            {trade.psychology.confidenceLevel}/10
-                          </div>
-                          <div className="w-full bg-muted rounded-full h-2">
-                            <div
-                              className="bg-primary h-2 rounded-full transition-all"
-                              style={{ width: `${(trade.psychology.confidenceLevel / 10) * 100}%` }}
-                            ></div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-
-                    <Card className={trade.psychology.wasPlanned ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
+                  {hasEmotionalStates && (
+                    <Card>
                       <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-sm">
-                          <CheckCircle className="w-4 h-4" />
-                          Was Planned
+                        <CardTitle className="flex items-center gap-2">
+                          <Activity className="w-4 h-4" />
+                          Emotional Timeline
                         </CardTitle>
+                        <CardDescription className="text-sm text-muted-foreground">
+                          Track how the setup influenced your state before and after execution
+                        </CardDescription>
                       </CardHeader>
-                      <CardContent className="text-center">
-                        <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="text-lg px-4 py-2">
-                          {trade.psychology.wasPlanned ? 'Yes' : 'No'}
-                        </Badge>
+                      <CardContent>
+                        <div className="grid gap-6 sm:grid-cols-2">
+                          {trade.psychology.emotionBefore && (
+                            <div className="rounded-lg border border-border/60 bg-muted/40 p-4">
+                              <p className="text-xs font-medium uppercase text-muted-foreground">Before Trade</p>
+                              <p className="mt-2 text-lg font-semibold text-foreground">{trade.psychology.emotionBefore}</p>
+                              <p className="mt-3 text-sm text-muted-foreground">
+                                Anchor your pre-trade mindset to the prep routine that set it.
+                              </p>
+                            </div>
+                          )}
+                          {trade.psychology.emotionAfter && (
+                            <div className="rounded-lg border border-border/60 bg-muted/40 p-4">
+                              <p className="text-xs font-medium uppercase text-muted-foreground">After Trade</p>
+                              <p className="mt-2 text-lg font-semibold text-foreground">{trade.psychology.emotionAfter}</p>
+                              <p className="mt-3 text-sm text-muted-foreground">
+                                Capture how the outcome shifted your state for future pattern-matching.
+                              </p>
+                            </div>
+                          )}
+                        </div>
                       </CardContent>
                     </Card>
-
-                    <Card className={trade.psychology.followedRules ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-sm">
-                          <Shield className="w-4 h-4" />
-                          Followed Rules
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="text-center">
-                        <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="text-lg px-4 py-2">
-                          {trade.psychology.followedRules ? 'Yes' : 'No'}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                  </div>
+                  )}
 
                   {trade.psychology.marketCondition && (
                     <Card>
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <BarChart3 className="w-4 h-4" />
-                          Market Conditions
+                          Market Context
                         </CardTitle>
+                        <CardDescription className="text-sm text-muted-foreground">
+                          Pair your mindset with the environment you were trading in
+                        </CardDescription>
                       </CardHeader>
                       <CardContent>
-                        <div className="text-center p-4 bg-muted/30 rounded-lg">
-                          <Badge variant="outline" className="text-base px-4 py-2">
+                        <div className="rounded-lg border border-border/60 bg-muted/40 p-4 text-center">
+                          <p className="text-base font-semibold text-foreground">
                             {trade.psychology.marketCondition}
-                          </Badge>
+                          </p>
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            Use this to spot how certain conditions impact your psychology.
+                          </p>
                         </div>
                       </CardContent>
                     </Card>
