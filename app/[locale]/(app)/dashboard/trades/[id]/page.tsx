@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 
@@ -180,12 +181,13 @@ function RuleCompletionDisplay({
     name: string;
   };
 }) {
+  const tRuleCompletion = useTranslations('trades.detail.ruleCompletion');
   try {
     const completions = JSON.parse(ruleCompletions);
     const entries = Object.entries(completions);
     
     if (entries.length === 0) {
-      return <p className="text-sm text-muted-foreground">No rules completed</p>;
+      return <p className="text-sm text-muted-foreground">{tRuleCompletion('empty')}</p>;
     }
 
     // Parse playbook rules to get rule names
@@ -241,7 +243,7 @@ function RuleCompletionDisplay({
           if (!ruleName) {
             const ruleIdParts = ruleId.split('-');
             const displayId = ruleIdParts[ruleIdParts.length - 1] || ruleId;
-            ruleName = `Rule ${displayId}`;
+            ruleName = tRuleCompletion('fallbackName', { id: displayId });
           }
           
           return (
@@ -252,7 +254,7 @@ function RuleCompletionDisplay({
                 <Circle className="w-4 h-4 text-muted-foreground" />
               )}
               <span className={completed ? 'text-green-600' : 'text-muted-foreground'}>
-                {ruleName}: {completed ? 'Completed' : 'Not Completed'}
+                {ruleName}: {completed ? tRuleCompletion('completed') : tRuleCompletion('notCompleted')}
               </span>
             </div>
           );
@@ -260,9 +262,10 @@ function RuleCompletionDisplay({
       </div>
     );
   } catch (error) {
+    const message = error instanceof Error ? error.message : tRuleCompletion('unknownError');
     return (
       <div className="text-sm text-red-600">
-        Error displaying rule completions: {error instanceof Error ? error.message : 'Unknown error'}
+        {tRuleCompletion('error', { message })}
       </div>
     );
   }
@@ -272,6 +275,7 @@ export default function TradeDetailPage() {
   const params = useParams();
   const router = useRouter();
   const tradeId = params.id as string;
+  const t = useTranslations('trades.detail');
 
   // User timezone preferences
   const { formatters } = useUserTimePreferencesWithFormatters();
@@ -302,7 +306,7 @@ export default function TradeDetailPage() {
   const journalHighlightCards = [
     trade?.journal?.whatWentWell && {
       key: 'whatWentWell',
-      title: 'What Went Well',
+      title: t('journal.focus.items.whatWentWell'),
       icon: CheckCircle,
       borderClass: 'border-emerald-200 dark:border-emerald-800',
       textClass: 'text-emerald-700 dark:text-emerald-300',
@@ -311,7 +315,7 @@ export default function TradeDetailPage() {
     },
     trade?.journal?.whatToImprove && {
       key: 'whatToImprove',
-      title: 'What To Improve',
+      title: t('journal.focus.items.whatToImprove'),
       icon: Target,
       borderClass: 'border-amber-200 dark:border-amber-800',
       textClass: 'text-amber-700 dark:text-amber-300',
@@ -332,18 +336,22 @@ export default function TradeDetailPage() {
   const psychologyDisciplineStates = [
     {
       key: 'wasPlanned',
-      label: 'Trading Plan',
+      label: t('psychology.discipline.wasPlanned.label'),
       value: trade?.psychology?.wasPlanned,
-      positiveCopy: 'Executed the trade as planned',
-      negativeCopy: 'Deviated from the trading plan',
+      positiveCopy: t('psychology.discipline.wasPlanned.positiveCopy'),
+      negativeCopy: t('psychology.discipline.wasPlanned.negativeCopy'),
+      badgePositive: t('psychology.discipline.wasPlanned.badgePositive'),
+      badgeNegative: t('psychology.discipline.wasPlanned.badgeNegative'),
       icon: CheckCircle,
     },
     {
       key: 'followedRules',
-      label: 'Rule Compliance',
+      label: t('psychology.discipline.followedRules.label'),
       value: trade?.psychology?.followedRules,
-      positiveCopy: 'Stayed disciplined with your ruleset',
-      negativeCopy: 'Rules were bent or broken this time',
+      positiveCopy: t('psychology.discipline.followedRules.positiveCopy'),
+      negativeCopy: t('psychology.discipline.followedRules.negativeCopy'),
+      badgePositive: t('psychology.discipline.followedRules.badgePositive'),
+      badgeNegative: t('psychology.discipline.followedRules.badgeNegative'),
       icon: Shield,
     },
   ];
@@ -351,10 +359,10 @@ export default function TradeDetailPage() {
   const confidenceCopy =
     typeof confidenceLevel === 'number'
       ? confidenceLevel >= 8
-        ? 'Felt firmly aligned with your read of the market.'
+        ? t('psychology.confidence.high')
         : confidenceLevel >= 5
-          ? 'Balanced conviction—note what boosted or undermined it.'
-          : 'Confidence was thin—dig into the triggers before the next session.'
+          ? t('psychology.confidence.medium')
+          : t('psychology.confidence.low')
       : null;
 
   const hasEmotionalStates = Boolean(
@@ -399,13 +407,13 @@ export default function TradeDetailPage() {
       const response = await fetch(`/api/trades/${tradeId}`);
       
       if (!response.ok) {
-        throw new Error(`Failed to fetch trade details: ${response.status}`);
+        throw new Error(t('errors.fetchDetailsWithStatus', { status: response.status }));
       }
 
       const result = await response.json();
       
       if (!result.success) {
-        throw new Error(result.error || 'Failed to fetch trade details');
+        throw new Error(result.error || t('errors.fetchDetails'));
       }
 
       setTrade(result.trade);
@@ -437,7 +445,7 @@ export default function TradeDetailPage() {
       }
     } catch (err) {
       console.error('Error fetching trade details:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch trade details');
+      setError(err instanceof Error ? err.message : t('errors.fetchDetails'));
     } finally {
       setLoading(false);
     }
@@ -521,21 +529,21 @@ export default function TradeDetailPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update playbooks');
+        throw new Error(t('errors.updatePlaybooks'));
       }
 
       const result = await response.json();
       
       if (result.success) {
-        toast.success('Playbooks updated successfully!');
+        toast.success(t('toast.playbooksUpdateSuccess'));
         fetchTradeDetail(); // Refresh trade data
         setIsPlaybookEditing(false);
       } else {
-        throw new Error(result.error || 'Failed to update playbooks');
+        throw new Error(result.error || t('errors.updatePlaybooks'));
       }
     } catch (err) {
       console.error('Error updating playbooks:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to update playbooks');
+      toast.error(err instanceof Error ? err.message : t('errors.updatePlaybooks'));
     }
   };
 
@@ -543,7 +551,7 @@ export default function TradeDetailPage() {
     if (!trade) return;
     
     const confirmed = window.confirm(
-      `Are you sure you want to delete the ${trade.symbol} trade? This action cannot be undone.`
+      t('confirmDelete', { symbol: trade.symbol })
     );
     
     if (!confirmed) return;
@@ -554,20 +562,20 @@ export default function TradeDetailPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete trade');
+        throw new Error(t('errors.deleteTrade'));
       }
 
       const result = await response.json();
       
       if (result.success) {
-        toast.success('Trade deleted successfully!');
+        toast.success(t('toast.deleteSuccess'));
         router.back(); // Navigate back to trades list
       } else {
-        throw new Error(result.error || 'Failed to delete trade');
+        throw new Error(result.error || t('errors.deleteTrade'));
       }
     } catch (err) {
       console.error('Error deleting trade:', err);
-      toast.error(err instanceof Error ? err.message : 'Failed to delete trade');
+      toast.error(err instanceof Error ? err.message : t('errors.deleteTrade'));
     }
   };
 
@@ -595,24 +603,27 @@ export default function TradeDetailPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'PENDING':
-        return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+        return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" />{t('status.pending')}</Badge>;
       case 'TP':
       case 'COMPLETED':
-        return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />TP Hit</Badge>;
+        return <Badge variant="default" className="bg-green-600"><TrendingUp className="w-3 h-3 mr-1" />{t('status.tpHit')}</Badge>;
       case 'SL':
       case 'CANCELLED':
-        return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />SL Hit</Badge>;
+        return <Badge variant="destructive"><TrendingDown className="w-3 h-3 mr-1" />{t('status.slHit')}</Badge>;
       case 'MANUAL':
       case 'PARTIAL':
-        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />Manual Close</Badge>;
+        return <Badge variant="outline" className="border-blue-600 text-blue-600"><X className="w-3 h-3 mr-1" />{t('status.manualClose')}</Badge>;
       case 'BREAKEVEN':
-        return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">≈ Breakeven</Badge>;
+        return <Badge variant="secondary" className="bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">{t('status.breakeven')}</Badge>;
       case 'MULTIPLE':
-        return <Badge variant="outline" className="border-orange-500 text-orange-600 dark:border-orange-400 dark:text-orange-400"><Activity className="w-3 h-3 mr-1" />Multiple Events</Badge>;
+        return <Badge variant="outline" className="border-orange-500 text-orange-600 dark:border-orange-400 dark:text-orange-400"><Activity className="w-3 h-3 mr-1" />{t('status.multipleEvents')}</Badge>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <Badge variant="outline">{t('status.fallback', { status })}</Badge>;
     }
   };
+
+  const getEntryTypeLabel = (type: 'ENTRY' | 'EXIT') =>
+    type === 'ENTRY' ? t('entries.types.entry') : t('entries.types.exit');
 
   const getPnLDisplay = (tradeData: TradeDetail) => {
     const realized = parseFloat(tradeData.realizedPnl || '0');
@@ -629,17 +640,17 @@ export default function TradeDetailPage() {
         </div>
         {realized !== 0 && (
           <div className="text-sm text-muted-foreground">
-            Realized: {formatCurrency(realized.toString())}
+            {t('pnl.realizedLabel')}: {formatCurrency(realized.toString())}
           </div>
         )}
         {unrealized !== 0 && (
           <div className="text-sm text-muted-foreground">
-            Unrealized: {formatCurrency(unrealized.toString())}
+            {t('pnl.unrealizedLabel')}: {formatCurrency(unrealized.toString())}
           </div>
         )}
         {totalFees > 0 && (
           <div className="text-sm text-muted-foreground">
-            Fees: -{formatCurrency(totalFees.toString())}
+            {t('pnl.feesLabel')}: -{formatCurrency(totalFees.toString())}
           </div>
         )}
       </div>
@@ -682,10 +693,10 @@ export default function TradeDetailPage() {
         <div className="flex items-center gap-4 mb-6">
           <Button variant="ghost" onClick={() => router.back()}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
+            {t('actions.back')}
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">Trade Details</h1>
+            <h1 className="text-3xl font-bold text-neutral-900 dark:text-white">{t('title')}</h1>
           </div>
         </div>
         
@@ -713,12 +724,12 @@ export default function TradeDetailPage() {
   const activePlaybookCount = trade.tradePlaybooks?.length ?? 0;
   const compliantPlaybookCount = trade.tradePlaybooks?.filter(tp => tp.overallCompliance)?.length ?? 0;
   const tradeDuration = (() => {
-    if (!trade.closeTime) return 'Position open';
+    if (!trade.closeTime) return t('duration.open');
     const open = new Date(trade.openTime);
     const close = new Date(trade.closeTime);
 
     if (Number.isNaN(open.getTime()) || Number.isNaN(close.getTime())) {
-      return '—';
+      return t('common.emDash');
     }
 
     const diff = Math.max(0, close.getTime() - open.getTime());
@@ -731,7 +742,7 @@ export default function TradeDetailPage() {
     if (days) parts.push(`${days}d`);
     if (hours) parts.push(`${hours}h`);
     if (minutes && parts.length < 2) parts.push(`${minutes}m`);
-    if (!parts.length) return '<1m';
+    if (!parts.length) return t('duration.lessThanMinute');
     return parts.join(' ');
   })();
 
@@ -743,12 +754,12 @@ export default function TradeDetailPage() {
             <div className="flex flex-wrap items-center gap-4">
               <Button variant="ghost" onClick={() => router.back()} className="rounded-full">
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
+                {t('actions.back')}
               </Button>
               <div className="flex flex-wrap items-center gap-3">
                 <BarChart3 className="w-8 h-8 text-primary" />
                 <span className="text-3xl font-bold text-neutral-900 dark:text-white">
-                  {trade.symbol} Trade
+                  {t('header.tradeLabel', { symbol: trade.symbol })}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant={trade.type === 'BUY' ? 'default' : 'secondary'} className="px-3 py-1">
@@ -761,12 +772,12 @@ export default function TradeDetailPage() {
             <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600 dark:text-neutral-300">
               <div className="flex items-center gap-2">
                 <Calendar className="w-4 h-4" />
-                <span>Opened {openDateLabel}</span>
+                <span>{t('header.opened', { date: openDateLabel })}</span>
               </div>
               {closeDateLabel && (
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />
-                  <span>Closed {closeDateLabel}</span>
+                  <span>{t('header.closed', { date: closeDateLabel })}</span>
                 </div>
               )}
               <div className="flex items-center gap-2">
@@ -776,13 +787,13 @@ export default function TradeDetailPage() {
               {tpLevelsCount > 0 && (
                 <div className="flex items-center gap-2">
                   <Target className="w-4 h-4" />
-                  <span>{tpHitCount}/{tpLevelsCount} targets hit</span>
+                  <span>{t('header.targetsHit', { hit: tpHitCount, total: tpLevelsCount })}</span>
                 </div>
               )}
               {manualCloseCount > 0 && (
                 <div className="flex items-center gap-2">
                   <X className="w-4 h-4" />
-                  <span>{manualCloseCount} manual closes</span>
+                  <span>{t('header.manualCloses', { count: manualCloseCount })}</span>
                 </div>
               )}
             </div>
@@ -790,25 +801,25 @@ export default function TradeDetailPage() {
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="outline" onClick={handleOpenEditModal} className="flex items-center gap-2">
               <Edit className="w-4 h-4" />
-              Edit Trade
+              {t('actions.editTrade')}
             </Button>
             {trade.status === 'PENDING' && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="default" className="flex items-center gap-2 bg-blue-600 hover:bg-blue-600/90">
                     <X className="w-4 h-4" />
-                    Close Trade
+                    {t('actions.closeTrade')}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-[200px]">
                   <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
-                    Manual Close
+                    {t('closeMenu.manual')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
-                    Take Profit Hit
+                    {t('closeMenu.tp')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
-                    Stop Loss Hit
+                    {t('closeMenu.sl')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -825,7 +836,7 @@ export default function TradeDetailPage() {
                   className="text-red-600 focus:text-red-600"
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Delete Trade
+                  {t('actions.deleteTrade')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -842,35 +853,35 @@ export default function TradeDetailPage() {
                 className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
               >
                 <BarChart3 className="w-4 h-4" />
-                Overview
+                {t('tabs.overview')}
               </TabsTrigger>
               <TabsTrigger
                 value="entries"
                 className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
               >
                 <Activity className="w-4 h-4" />
-                Entries
+                {t('tabs.entries')}
               </TabsTrigger>
               <TabsTrigger
                 value="journal"
                 className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
               >
                 <FileText className="w-4 h-4" />
-                Journal
+                {t('tabs.journal')}
               </TabsTrigger>
               <TabsTrigger
                 value="playbooks"
                 className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
               >
                 <BookOpen className="w-4 h-4" />
-                Playbooks
+                {t('tabs.playbooks')}
               </TabsTrigger>
               <TabsTrigger
                 value="psychology"
                 className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
               >
                 <Brain className="w-4 h-4" />
-                Psychology
+                {t('tabs.psychology')}
               </TabsTrigger>
             </TabsList>
 
@@ -880,57 +891,57 @@ export default function TradeDetailPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <DollarSign className="w-4 h-4" />
-                      Position Details
+                      {t('overview.position.title')}
                     </CardTitle>
                     <CardDescription>
-                      Core metrics describing the current state of the trade
+                      {t('overview.position.description')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-sm text-muted-foreground">Symbol</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.symbol')}</p>
                         <p className="text-lg font-semibold">{trade.symbol}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Type</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.type')}</p>
                         <Badge variant={trade.type === 'BUY' ? 'default' : 'secondary'}>
                           {trade.type}
                         </Badge>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Initial Quantity</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.initialQuantity')}</p>
                         <p className="font-medium">{parseFloat(trade.initialQuantity).toString()}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Current Quantity</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.currentQuantity')}</p>
                         <p className="font-medium">{parseFloat(trade.currentQuantity).toString()}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Average Entry</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.averageEntry')}</p>
                         <p className="font-medium">
-                          {trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}
+                          {trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : t('common.notAvailable')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Average Exit</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.averageExit')}</p>
                         <p className="font-medium">
-                          {trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}
+                          {trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : t('common.notAvailable')}
                         </p>
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-sm text-muted-foreground">Stop Loss</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.stopLoss')}</p>
                         <p className="font-medium">
-                          {trade.stopLoss ? formatCurrency(trade.stopLoss) : 'Not set'}
+                          {trade.stopLoss ? formatCurrency(trade.stopLoss) : t('common.notSet')}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Total Fees</p>
+                        <p className="text-sm text-muted-foreground">{t('overview.position.labels.totalFees')}</p>
                         <p className="font-medium">
-                          {totalFeesValue > 0 ? formatCurrency(totalFeesValue.toString()) : '—'}
+                          {totalFeesValue > 0 ? formatCurrency(totalFeesValue.toString()) : t('common.emDash')}
                         </p>
                       </div>
                     </div>
@@ -941,15 +952,15 @@ export default function TradeDetailPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <TrendingUp className="w-4 h-4" />
-                      Performance Snapshot
+                      {t('overview.performance.title')}
                     </CardTitle>
                     <CardDescription>
-                      Breakdown of realized, unrealized, and net results
+                      {t('overview.performance.description')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-5">
                     <div className="rounded-lg border bg-muted/20 p-4">
-                      <p className="text-xs font-medium uppercase text-muted-foreground">Net P&L</p>
+                      <p className="text-xs font-medium uppercase text-muted-foreground">{t('pnl.netLabel')}</p>
                       <p
                         className={`mt-2 text-3xl font-semibold ${
                           netPnLValue > 0
@@ -964,21 +975,21 @@ export default function TradeDetailPage() {
                     </div>
                     <div className="grid gap-3 text-sm">
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Realized P&L</span>
+                        <span className="text-muted-foreground">{t('overview.performance.labels.realized')}</span>
                         <span className={realizedPnLValue !== 0 ? (realizedPnLValue > 0 ? 'text-green-600' : 'text-red-600') : ''}>
-                          {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : '—'}
+                          {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : t('common.emDash')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Unrealized P&L</span>
+                        <span className="text-muted-foreground">{t('overview.performance.labels.unrealized')}</span>
                         <span className={unrealizedPnLValue !== 0 ? (unrealizedPnLValue > 0 ? 'text-green-600' : 'text-red-600') : ''}>
-                          {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : '—'}
+                          {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : t('common.emDash')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Fees</span>
+                        <span className="text-muted-foreground">{t('overview.performance.labels.fees')}</span>
                         <span className={totalFeesValue > 0 ? 'text-red-600' : ''}>
-                          {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : '—'}
+                          {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : t('common.emDash')}
                         </span>
                       </div>
                     </div>
@@ -990,7 +1001,7 @@ export default function TradeDetailPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <ImageIcon className="w-4 h-4" />
-                    Attachments
+                    {t('overview.attachments.title')}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1007,7 +1018,7 @@ export default function TradeDetailPage() {
                           <div className="flex items-center gap-3">
                             <ImageIcon className="w-5 h-5 text-primary" />
                             <div className="text-sm">
-                              <p className="font-medium line-clamp-1">{file.originalName || 'Attachment'}</p>
+                              <p className="font-medium line-clamp-1">{file.originalName || t('overview.attachments.fallbackName')}</p>
                               <p className="text-muted-foreground">
                                 {formatFileSize(Number(file.fileSize ?? 0))}
                               </p>
@@ -1019,7 +1030,7 @@ export default function TradeDetailPage() {
                   ) : (
                     <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                       <ImageIcon className="w-5 h-5" />
-                      <span>No attachments added for this trade yet.</span>
+                      <span>{t('overview.attachments.empty')}</span>
                     </div>
                   )}
                 </CardContent>
@@ -1030,7 +1041,7 @@ export default function TradeDetailPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Target className="w-4 h-4" />
-                      Take Profit Levels
+                      {t('overview.takeProfit.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1041,21 +1052,21 @@ export default function TradeDetailPage() {
                           className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="flex items-center gap-3">
-                            <Badge variant="outline">TP {tp.level}</Badge>
+                            <Badge variant="outline">{t('overview.takeProfit.levelLabel', { level: tp.level })}</Badge>
                             <div>
                               <p className="font-medium">{formatCurrency(tp.price)}</p>
                               <p className="text-sm text-muted-foreground">
-                                Quantity: {parseFloat(tp.quantity).toString()}
+                                {t('overview.takeProfit.quantity', { quantity: parseFloat(tp.quantity).toString() })}
                               </p>
                             </div>
                           </div>
                           <div className="text-left sm:text-right">
                             {tp.isHit ? (
                               <Badge variant="default" className="bg-green-600">
-                                Hit at {formatCurrency(tp.actualPrice || tp.price)}
+                                {t('overview.takeProfit.hit', { price: formatCurrency(tp.actualPrice || tp.price) })}
                               </Badge>
                             ) : (
-                              <Badge variant="secondary">Pending</Badge>
+                              <Badge variant="secondary">{t('overview.takeProfit.pending')}</Badge>
                             )}
                             {tp.hitTime && (
                               <p className="mt-1 text-xs text-muted-foreground">
@@ -1075,7 +1086,7 @@ export default function TradeDetailPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <X className="w-4 h-4" />
-                      Manual Closes
+                      {t('overview.manualCloses.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1087,12 +1098,12 @@ export default function TradeDetailPage() {
                         >
                           <div className="flex items-center gap-3">
                             <Badge variant="outline" className="border-blue-600 text-blue-600">
-                              MC {index + 1}
+                              {t('overview.manualCloses.badge', { index: index + 1 })}
                             </Badge>
                             <div>
                               <p className="font-medium">{formatCurrency(mc.price)}</p>
                               <p className="text-sm text-muted-foreground">
-                                Quantity: {parseFloat(mc.quantity).toString()}
+                                {t('overview.manualCloses.quantity', { quantity: parseFloat(mc.quantity).toString() })}
                               </p>
                               {mc.reason && (
                                 <p className="text-sm text-muted-foreground italic">{mc.reason}</p>
@@ -1101,7 +1112,7 @@ export default function TradeDetailPage() {
                           </div>
                           <div className="text-left sm:text-right">
                             <Badge variant="default" className="bg-blue-600">
-                              Closed
+                              {t('overview.manualCloses.closed')}
                             </Badge>
                             <p className="mt-1 text-xs text-muted-foreground">
                               {formatters.formatTradeDate(mc.executionTime)}
@@ -1112,7 +1123,9 @@ export default function TradeDetailPage() {
                                   parseFloat(mc.pnl) > 0 ? 'text-green-600' : 'text-red-600'
                                 }`}
                               >
-                                P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}{formatCurrency(mc.pnl)}
+                                {t('overview.manualCloses.pnl', {
+                                  value: `${parseFloat(mc.pnl) > 0 ? '+' : ''}${formatCurrency(mc.pnl)}`
+                                })}
                               </p>
                             )}
                           </div>
@@ -1130,7 +1143,7 @@ export default function TradeDetailPage() {
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Activity className="w-4 h-4" />
-                      Trade Entry & Exit History
+                      {t('entries.title')}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1139,7 +1152,7 @@ export default function TradeDetailPage() {
                         <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
                           <div className="flex items-center gap-3">
                             <Badge variant={entry.type === 'ENTRY' ? 'default' : 'secondary'}>
-                              {entry.type}
+                              {getEntryTypeLabel(entry.type)}
                             </Badge>
                             <div>
                               <p className="font-medium">
@@ -1161,7 +1174,7 @@ export default function TradeDetailPage() {
                             )}
                             {entry.fees && parseFloat(entry.fees) > 0 && (
                               <p className="text-sm text-muted-foreground">
-                                Fees: {formatCurrency(entry.fees)}
+                                {t('entries.fees', { value: formatCurrency(entry.fees) })}
                               </p>
                             )}
                           </div>
@@ -1173,7 +1186,7 @@ export default function TradeDetailPage() {
               ) : (
                 <Card>
                   <CardContent className="text-center py-8 text-muted-foreground">
-                    No trade entries recorded
+                    {t('entries.empty')}
                   </CardContent>
                 </Card>
               )}
@@ -1187,10 +1200,10 @@ export default function TradeDetailPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <FileText className="w-4 h-4" />
-                          Trade Narrative
+                          {t('journal.narrative.title')}
                         </CardTitle>
                         <CardDescription>
-                          Capture execution context, decision points, and the story behind the setup
+                          {t('journal.narrative.description')}
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="space-y-6">
@@ -1202,7 +1215,7 @@ export default function TradeDetailPage() {
                           </div>
                         ) : (
                           <p className="text-sm text-muted-foreground">
-                            No long-form narrative yet—add your thoughts to keep iterating on this play.
+                            {t('journal.narrative.empty')}
                           </p>
                         )}
 
@@ -1211,7 +1224,7 @@ export default function TradeDetailPage() {
                             <div className="flex items-start gap-3">
                               <BookOpen className="mt-0.5 h-5 w-5 text-blue-500 dark:text-blue-300" />
                               <div>
-                                <p className="font-medium text-blue-700 dark:text-blue-200">Lessons Captured</p>
+                                <p className="font-medium text-blue-700 dark:text-blue-200">{t('journal.lessons.title')}</p>
                                 <p className="mt-2 text-muted-foreground whitespace-pre-wrap">
                                   {trade.journal.lessonsLearned}
                                 </p>
@@ -1228,10 +1241,10 @@ export default function TradeDetailPage() {
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                               <FileText className="w-4 h-4" />
-                              Quick Notes
+                              {t('journal.quickNotes.title')}
                             </CardTitle>
                             <CardDescription className="text-sm text-muted-foreground">
-                              Pin the quick reminders you want top-of-mind before your next trade
+                              {t('journal.quickNotes.description')}
                             </CardDescription>
                           </CardHeader>
                           <CardContent>
@@ -1258,10 +1271,10 @@ export default function TradeDetailPage() {
                           <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-sm">
                               <Target className="w-4 h-4" />
-                              Focus Areas
+                              {t('journal.focus.title')}
                             </CardTitle>
                             <CardDescription>
-                              Celebrate what worked and spotlight the next iteration
+                              {t('journal.focus.description')}
                             </CardDescription>
                           </CardHeader>
                           <CardContent className="space-y-4">
@@ -1295,14 +1308,12 @@ export default function TradeDetailPage() {
                         <BookOpen className="w-6 h-6 text-muted-foreground" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-medium mb-1">No Journal Entry</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Add your thoughts, analysis, and lessons learned from this trade.
-                        </p>
+                        <h3 className="text-lg font-medium mb-1">{t('journal.empty.title')}</h3>
+                        <p className="text-sm text-muted-foreground">{t('journal.empty.description')}</p>
                       </div>
                       <Button onClick={handleOpenEditModal}>
                         <Edit className="w-4 h-4 mr-2" />
-                        Add Journal Entry
+                        {t('journal.empty.cta')}
                       </Button>
                     </div>
                   </CardContent>
@@ -1314,21 +1325,21 @@ export default function TradeDetailPage() {
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold flex items-center gap-2">
                   <BookOpen className="w-5 h-5" />
-                  Associated Playbooks
+                  {t('playbooks.title')}
                 </h3>
                 {isPlaybookEditing ? (
                   <div className="flex gap-2">
                     <Button onClick={handleSavePlaybooks} size="sm">
-                      Save Changes
+                      {t('playbooks.actions.save')}
                     </Button>
                     <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
-                      Cancel
+                      {t('playbooks.actions.cancel')}
                     </Button>
                   </div>
                 ) : (
                   <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
                     <Edit className="w-4 h-4 mr-2" />
-                    Edit Playbooks
+                    {t('playbooks.actions.edit')}
                   </Button>
                 )}
               </div>
@@ -1364,11 +1375,13 @@ export default function TradeDetailPage() {
                           <div className="flex items-center gap-2">
                             {tradePlaybook.overallCompliance !== null && (
                               <Badge variant={tradePlaybook.overallCompliance ? 'default' : 'destructive'}>
-                                {tradePlaybook.overallCompliance ? 'Compliant' : 'Non-Compliant'}
+                                {tradePlaybook.overallCompliance ? t('playbooks.status.compliant') : t('playbooks.status.nonCompliant')}
                               </Badge>
                             )}
                             <Badge variant="outline">
-                              {tradePlaybook.playbook.successRate ? `${tradePlaybook.playbook.successRate}% Win Rate` : 'No Data'}
+                              {tradePlaybook.playbook.successRate
+                                ? t('playbooks.status.successRate', { value: tradePlaybook.playbook.successRate })
+                                : t('playbooks.status.noData')}
                             </Badge>
                           </div>
                         </div>
@@ -1381,13 +1394,13 @@ export default function TradeDetailPage() {
                       <CardContent>
                         {tradePlaybook.complianceNotes && (
                           <div className="mb-4">
-                            <p className="text-sm font-medium text-muted-foreground mb-1">Compliance Notes</p>
+                            <p className="text-sm font-medium text-muted-foreground mb-1">{t('playbooks.compliance.notesLabel')}</p>
                             <p className="text-sm">{tradePlaybook.complianceNotes}</p>
                           </div>
                         )}
                         {tradePlaybook.ruleCompletions && (
                           <div>
-                            <p className="text-sm font-medium text-muted-foreground mb-2">Rule Completions</p>
+                            <p className="text-sm font-medium text-muted-foreground mb-2">{t('playbooks.compliance.ruleCompletionsLabel')}</p>
                             <RuleCompletionDisplay
                               ruleCompletions={tradePlaybook.ruleCompletions}
                               playbook={{
@@ -1404,10 +1417,10 @@ export default function TradeDetailPage() {
               ) : (
                 <Card>
                   <CardContent className="text-center py-8">
-                    <p className="text-muted-foreground mb-4">No playbooks associated with this trade</p>
+                    <p className="text-muted-foreground mb-4">{t('playbooks.empty')}</p>
                     <Button variant="outline" onClick={handlePlaybookEditToggle}>
                       <Plus className="w-4 h-4 mr-2" />
-                      Add Playbooks
+                      {t('playbooks.actions.add')}
                     </Button>
                   </CardContent>
                 </Card>
@@ -1421,10 +1434,10 @@ export default function TradeDetailPage() {
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
                         <Brain className="w-4 h-4" />
-                        Mindset Snapshot
+                        {t('psychology.mindset.title')}
                       </CardTitle>
                       <CardDescription className="text-sm text-muted-foreground">
-                        Check in on conviction and discipline cues from this execution
+                        {t('psychology.mindset.description')}
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -1433,7 +1446,7 @@ export default function TradeDetailPage() {
                           <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-background p-4 shadow-sm">
                             <div>
                               <div className="flex items-center justify-between text-xs font-medium uppercase text-muted-foreground">
-                                <span>Confidence</span>
+                                <span>{t('psychology.mindset.confidenceLabel')}</span>
                                 <span>{confidenceLevel}/10</span>
                               </div>
                               <p className="mt-2 text-3xl font-semibold text-primary">{confidenceLevel}/10</p>
@@ -1456,13 +1469,7 @@ export default function TradeDetailPage() {
                           .filter((state) => state.value !== null && state.value !== undefined)
                           .map((state) => {
                             const isPositive = Boolean(state.value);
-                            const badgeLabel = state.key === 'wasPlanned'
-                              ? isPositive
-                                ? 'Planned'
-                                : 'Unplanned'
-                              : isPositive
-                                ? 'Followed'
-                                : 'Missed';
+                            const badgeLabel = isPositive ? state.badgePositive : state.badgeNegative;
                             const toneClasses = isPositive
                               ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/10'
                               : 'border-rose-200 dark:border-rose-800 bg-rose-50/60 dark:bg-rose-950/10';
@@ -1494,29 +1501,29 @@ export default function TradeDetailPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <Activity className="w-4 h-4" />
-                          Emotional Timeline
+                          {t('psychology.emotions.title')}
                         </CardTitle>
                         <CardDescription className="text-sm text-muted-foreground">
-                          Track how the setup influenced your state before and after execution
+                          {t('psychology.emotions.description')}
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="grid gap-6 sm:grid-cols-2">
                           {trade.psychology.emotionBefore && (
                             <div className="rounded-lg border border-border/60 bg-muted/40 p-4">
-                              <p className="text-xs font-medium uppercase text-muted-foreground">Before Trade</p>
+                              <p className="text-xs font-medium uppercase text-muted-foreground">{t('psychology.emotions.beforeLabel')}</p>
                               <p className="mt-2 text-lg font-semibold text-foreground">{trade.psychology.emotionBefore}</p>
                               <p className="mt-3 text-sm text-muted-foreground">
-                                Anchor your pre-trade mindset to the prep routine that set it.
+                                {t('psychology.emotions.beforeDescription')}
                               </p>
                             </div>
                           )}
                           {trade.psychology.emotionAfter && (
                             <div className="rounded-lg border border-border/60 bg-muted/40 p-4">
-                              <p className="text-xs font-medium uppercase text-muted-foreground">After Trade</p>
+                              <p className="text-xs font-medium uppercase text-muted-foreground">{t('psychology.emotions.afterLabel')}</p>
                               <p className="mt-2 text-lg font-semibold text-foreground">{trade.psychology.emotionAfter}</p>
                               <p className="mt-3 text-sm text-muted-foreground">
-                                Capture how the outcome shifted your state for future pattern-matching.
+                                {t('psychology.emotions.afterDescription')}
                               </p>
                             </div>
                           )}
@@ -1530,10 +1537,10 @@ export default function TradeDetailPage() {
                       <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                           <BarChart3 className="w-4 h-4" />
-                          Market Context
+                          {t('psychology.market.title')}
                         </CardTitle>
                         <CardDescription className="text-sm text-muted-foreground">
-                          Pair your mindset with the environment you were trading in
+                          {t('psychology.market.description')}
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
@@ -1542,7 +1549,7 @@ export default function TradeDetailPage() {
                             {trade.psychology.marketCondition}
                           </p>
                           <p className="mt-2 text-sm text-muted-foreground">
-                            Use this to spot how certain conditions impact your psychology.
+                            {t('psychology.market.help')}
                           </p>
                         </div>
                       </CardContent>
@@ -1557,14 +1564,12 @@ export default function TradeDetailPage() {
                         <Brain className="w-6 h-6 text-muted-foreground" />
                       </div>
                       <div>
-                        <h3 className="text-lg font-medium mb-1">No Psychology Data</h3>
-                        <p className="text-sm text-muted-foreground">
-                          Track your emotional state and trading discipline for better analysis.
-                        </p>
+                        <h3 className="text-lg font-medium mb-1">{t('psychology.empty.title')}</h3>
+                        <p className="text-sm text-muted-foreground">{t('psychology.empty.description')}</p>
                       </div>
                       <Button onClick={handleOpenEditModal}>
                         <Edit className="w-4 h-4 mr-2" />
-                        Add Psychology Data
+                        {t('psychology.empty.cta')}
                       </Button>
                     </div>
                   </CardContent>
@@ -1579,16 +1584,14 @@ export default function TradeDetailPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
-                Trade Snapshot
+                {t('sidebar.snapshot.title')}
               </CardTitle>
-              <CardDescription>
-                Quick view of P&L and lifecycle details
-              </CardDescription>
+              <CardDescription>{t('sidebar.snapshot.description')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-start justify-between rounded-lg bg-muted/30 px-4 py-3">
                 <div>
-                  <p className="text-xs font-medium uppercase text-muted-foreground">Net P&L</p>
+                  <p className="text-xs font-medium uppercase text-muted-foreground">{t('pnl.netLabel')}</p>
                   <p
                     className={`mt-2 text-2xl font-semibold ${
                       netPnLValue > 0
@@ -1602,27 +1605,33 @@ export default function TradeDetailPage() {
                   </p>
                 </div>
                 <div className="space-y-1 text-right text-xs text-muted-foreground">
-                  <p>Realized {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : '—'}</p>
-                  <p>Unrealized {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : '—'}</p>
-                  <p>Fees {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : '—'}</p>
+                  <p>
+                    {t('pnl.realizedLabel')} {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : t('common.emDash')}
+                  </p>
+                  <p>
+                    {t('pnl.unrealizedLabel')} {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : t('common.emDash')}
+                  </p>
+                  <p>
+                    {t('pnl.feesLabel')} {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : t('common.emDash')}
+                  </p>
                 </div>
               </div>
               <div className="space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Status</span>
+                  <span className="text-muted-foreground">{t('sidebar.snapshot.labels.status')}</span>
                   <div className="flex items-center gap-2">{statusBadge}</div>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Duration</span>
+                  <span className="text-muted-foreground">{t('sidebar.snapshot.labels.duration')}</span>
                   <span>{tradeDuration}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Opened</span>
+                  <span className="text-muted-foreground">{t('sidebar.snapshot.labels.opened')}</span>
                   <span className="text-right">{openDateLabel}</span>
                 </div>
                 {closeDateLabel && (
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Closed</span>
+                    <span className="text-muted-foreground">{t('sidebar.snapshot.labels.closed')}</span>
                     <span className="text-right">{closeDateLabel}</span>
                   </div>
                 )}
@@ -1634,29 +1643,29 @@ export default function TradeDetailPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Shield className="w-4 h-4" />
-                Risk & Positioning
+                {t('sidebar.risk.title')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Stop Loss</span>
-                <span>{trade.stopLoss ? formatCurrency(trade.stopLoss) : 'Not set'}</span>
+                <span className="text-muted-foreground">{t('overview.position.labels.stopLoss')}</span>
+                <span>{trade.stopLoss ? formatCurrency(trade.stopLoss) : t('common.notSet')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Quantity</span>
+                <span className="text-muted-foreground">{t('overview.position.labels.currentQuantity')}</span>
                 <span>{parseFloat(trade.currentQuantity).toString()}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Average Entry</span>
-                <span>{trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}</span>
+                <span className="text-muted-foreground">{t('overview.position.labels.averageEntry')}</span>
+                <span>{trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : t('common.notAvailable')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Average Exit</span>
-                <span>{trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}</span>
+                <span className="text-muted-foreground">{t('overview.position.labels.averageExit')}</span>
+                <span>{trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : t('common.notAvailable')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Targets Hit</span>
-                <span>{tpLevelsCount > 0 ? `${tpHitCount}/${tpLevelsCount}` : 'No targets'}</span>
+                <span className="text-muted-foreground">{t('sidebar.risk.targetsHit')}</span>
+                <span>{tpLevelsCount > 0 ? `${tpHitCount}/${tpLevelsCount}` : t('sidebar.risk.noTargets')}</span>
               </div>
             </CardContent>
           </Card>
@@ -1665,16 +1674,16 @@ export default function TradeDetailPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="w-4 h-4" />
-                Playbook Overview
+                {t('sidebar.playbooks.title')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Linked Playbooks</span>
+                <span className="text-muted-foreground">{t('sidebar.playbooks.linked')}</span>
                 <span className="font-medium">{activePlaybookCount}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Fully Compliant</span>
+                <span className="text-muted-foreground">{t('sidebar.playbooks.compliant')}</span>
                 <span className="font-medium">{compliantPlaybookCount}</span>
               </div>
               <Button
@@ -1688,7 +1697,7 @@ export default function TradeDetailPage() {
                   }
                 }}
               >
-                Manage Playbooks
+                {t('sidebar.playbooks.manageButton')}
               </Button>
             </CardContent>
           </Card>

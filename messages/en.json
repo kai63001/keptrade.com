@@ -671,6 +671,246 @@
         "imageDeleteSuccess": "Image deleted successfully",
         "imageDeleteError": "Failed to delete image"
       }
+    },
+    "detail": {
+      "title": "Trade Details",
+      "actions": {
+        "back": "Back",
+        "editTrade": "Edit Trade",
+        "closeTrade": "Close Trade",
+        "deleteTrade": "Delete Trade"
+      },
+      "closeMenu": {
+        "manual": "Manual Close",
+        "tp": "Take Profit Hit",
+        "sl": "Stop Loss Hit"
+      },
+      "header": {
+        "tradeLabel": "{symbol} Trade",
+        "opened": "Opened {date}",
+        "closed": "Closed {date}",
+        "targetsHit": "{hit}/{total} targets hit",
+        "manualCloses": "{count} manual closes"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "entries": "Entries",
+        "journal": "Journal",
+        "playbooks": "Playbooks",
+        "psychology": "Psychology"
+      },
+      "errors": {
+        "fetchDetails": "Failed to fetch trade details",
+        "fetchDetailsWithStatus": "Failed to fetch trade details: {status}",
+        "updatePlaybooks": "Failed to update playbooks",
+        "deleteTrade": "Failed to delete trade"
+      },
+      "toast": {
+        "playbooksUpdateSuccess": "Playbooks updated successfully!",
+        "deleteSuccess": "Trade deleted successfully!"
+      },
+      "confirmDelete": "Are you sure you want to delete the {symbol} trade? This action cannot be undone.",
+      "status": {
+        "pending": "Pending",
+        "tpHit": "TP Hit",
+        "slHit": "SL Hit",
+        "manualClose": "Manual Close",
+        "breakeven": "≈ Breakeven",
+        "multipleEvents": "Multiple Events",
+        "fallback": "{status}"
+      },
+      "pnl": {
+        "netLabel": "Net P&L",
+        "realizedLabel": "Realized P&L",
+        "unrealizedLabel": "Unrealized P&L",
+        "feesLabel": "Fees"
+      },
+      "common": {
+        "notAvailable": "N/A",
+        "notSet": "Not set",
+        "emDash": "—"
+      },
+      "duration": {
+        "open": "Position open",
+        "lessThanMinute": "<1m"
+      },
+      "ruleCompletion": {
+        "empty": "No rules completed",
+        "fallbackName": "Rule {id}",
+        "completed": "Completed",
+        "notCompleted": "Not completed",
+        "unknownError": "Unknown error",
+        "error": "Error displaying rule completions: {message}"
+      },
+      "overview": {
+        "position": {
+          "title": "Position Details",
+          "description": "Core metrics describing the current state of the trade",
+          "labels": {
+            "symbol": "Symbol",
+            "type": "Type",
+            "initialQuantity": "Initial Quantity",
+            "currentQuantity": "Current Quantity",
+            "averageEntry": "Average Entry",
+            "averageExit": "Average Exit",
+            "stopLoss": "Stop Loss",
+            "totalFees": "Total Fees"
+          }
+        },
+        "attachments": {
+          "title": "Attachments",
+          "fallbackName": "Attachment",
+          "empty": "No attachments added for this trade yet."
+        },
+        "takeProfit": {
+          "title": "Take Profit Levels",
+          "levelLabel": "TP {level}",
+          "quantity": "Quantity: {quantity}",
+          "hit": "Hit at {price}",
+          "pending": "Pending"
+        },
+        "manualCloses": {
+          "title": "Manual Closes",
+          "badge": "MC {index}",
+          "quantity": "Quantity: {quantity}",
+          "closed": "Closed",
+          "pnl": "P&L: {value}"
+        },
+        "performance": {
+          "title": "Performance Snapshot",
+          "description": "Breakdown of realized, unrealized, and net results",
+          "labels": {
+            "realized": "Realized P&L",
+            "unrealized": "Unrealized P&L",
+            "fees": "Fees"
+          }
+        }
+      },
+      "entries": {
+        "title": "Trade Entry & Exit History",
+        "types": {
+          "entry": "Entry",
+          "exit": "Exit"
+        },
+        "fees": "Fees: {value}",
+        "empty": "No trade entries recorded"
+      },
+      "journal": {
+        "narrative": {
+          "title": "Trade Narrative",
+          "description": "Capture execution context, decision points, and the story behind the setup",
+          "empty": "No long-form narrative yet—add your thoughts to keep iterating on this play."
+        },
+        "lessons": {
+          "title": "Lessons Captured"
+        },
+        "quickNotes": {
+          "title": "Quick Notes",
+          "description": "Pin the quick reminders you want top-of-mind before your next trade"
+        },
+        "focus": {
+          "title": "Focus Areas",
+          "description": "Celebrate what worked and spotlight the next iteration",
+          "items": {
+            "whatWentWell": "What Went Well",
+            "whatToImprove": "What To Improve"
+          }
+        },
+        "empty": {
+          "title": "No Journal Entry",
+          "description": "Add your thoughts, analysis, and lessons learned from this trade.",
+          "cta": "Add Journal Entry"
+        }
+      },
+      "playbooks": {
+        "title": "Associated Playbooks",
+        "actions": {
+          "save": "Save Changes",
+          "cancel": "Cancel",
+          "edit": "Edit Playbooks",
+          "add": "Add Playbooks"
+        },
+        "empty": "No playbooks associated with this trade",
+        "status": {
+          "compliant": "Compliant",
+          "nonCompliant": "Non-Compliant",
+          "successRate": "{value}% Win Rate",
+          "noData": "No Data"
+        },
+        "compliance": {
+          "notesLabel": "Compliance Notes",
+          "ruleCompletionsLabel": "Rule Completions"
+        }
+      },
+      "psychology": {
+        "discipline": {
+          "wasPlanned": {
+            "label": "Trading Plan",
+            "positiveCopy": "Executed the trade as planned",
+            "negativeCopy": "Deviated from the trading plan",
+            "badgePositive": "Planned",
+            "badgeNegative": "Unplanned"
+          },
+          "followedRules": {
+            "label": "Rule Compliance",
+            "positiveCopy": "Stayed disciplined with your ruleset",
+            "negativeCopy": "Rules were bent or broken this time",
+            "badgePositive": "Followed",
+            "badgeNegative": "Missed"
+          }
+        },
+        "confidence": {
+          "high": "Felt firmly aligned with your read of the market.",
+          "medium": "Balanced conviction—note what boosted or undermined it.",
+          "low": "Confidence was thin—dig into the triggers before the next session."
+        },
+        "mindset": {
+          "title": "Mindset Snapshot",
+          "description": "Check in on conviction and discipline cues from this execution",
+          "confidenceLabel": "Confidence"
+        },
+        "emotions": {
+          "title": "Emotional Timeline",
+          "description": "Track how the setup influenced your state before and after execution",
+          "beforeLabel": "Before Trade",
+          "beforeDescription": "Anchor your pre-trade mindset to the prep routine that set it.",
+          "afterLabel": "After Trade",
+          "afterDescription": "Capture how the outcome shifted your state for future pattern-matching."
+        },
+        "market": {
+          "title": "Market Context",
+          "description": "Pair your mindset with the environment you were trading in",
+          "help": "Use this to spot how certain conditions impact your psychology."
+        },
+        "empty": {
+          "title": "No Psychology Data",
+          "description": "Track your emotional state and trading discipline for better analysis.",
+          "cta": "Add Psychology Data"
+        }
+      },
+      "sidebar": {
+        "snapshot": {
+          "title": "Trade Snapshot",
+          "description": "Quick view of P&L and lifecycle details",
+          "labels": {
+            "status": "Status",
+            "duration": "Duration",
+            "opened": "Opened",
+            "closed": "Closed"
+          }
+        },
+        "risk": {
+          "title": "Risk & Positioning",
+          "targetsHit": "Targets Hit",
+          "noTargets": "No targets"
+        },
+        "playbooks": {
+          "title": "Playbook Overview",
+          "linked": "Linked Playbooks",
+          "compliant": "Fully Compliant",
+          "manageButton": "Manage Playbooks"
+        }
+      }
     }
   },
   "playbook": {
