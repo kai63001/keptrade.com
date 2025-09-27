@@ -631,744 +631,963 @@ export default function TradeDetailPage() {
 
   if (!trade) return null;
 
+  const statusBadge = getStatusBadge(trade.derivedStatus ?? trade.status);
+  const openDateLabel = formatters.formatDetailDate(trade.openTime);
+  const closeDateLabel = trade.closeTime ? formatters.formatDetailDate(trade.closeTime) : null;
+  const realizedPnLValue = parseFloat(trade.realizedPnl || '0');
+  const unrealizedPnLValue = parseFloat(trade.unrealizedPnl || '0');
+  const totalFeesValue = parseFloat(trade.totalFees || '0');
+  const netPnLValue = typeof trade.netPnl === 'number'
+    ? trade.netPnl
+    : realizedPnLValue + unrealizedPnLValue - totalFeesValue;
+  const tpLevelsCount = trade.takeProfitLevels?.length ?? 0;
+  const tpHitCount = trade.takeProfitLevels?.filter(tp => tp.isHit).length ?? 0;
+  const manualCloseCount = trade.manualCloses?.length ?? 0;
+  const activePlaybookCount = trade.tradePlaybooks?.length ?? 0;
+  const compliantPlaybookCount = trade.tradePlaybooks?.filter(tp => tp.overallCompliance)?.length ?? 0;
+  const tradeDuration = (() => {
+    if (!trade.closeTime) return 'Position open';
+    const open = new Date(trade.openTime);
+    const close = new Date(trade.closeTime);
+
+    if (Number.isNaN(open.getTime()) || Number.isNaN(close.getTime())) {
+      return '—';
+    }
+
+    const diff = Math.max(0, close.getTime() - open.getTime());
+    const totalMinutes = Math.floor(diff / 60000);
+    const days = Math.floor(totalMinutes / (60 * 24));
+    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+    const minutes = totalMinutes % 60;
+
+    const parts: string[] = [];
+    if (days) parts.push(`${days}d`);
+    if (hours) parts.push(`${hours}h`);
+    if (minutes && parts.length < 2) parts.push(`${minutes}m`);
+    if (!parts.length) return '<1m';
+    return parts.join(' ');
+  })();
+
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => router.back()}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Trades
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold text-neutral-900 dark:text-white flex items-center gap-3">
-              <BarChart3 className="w-8 h-8" />
-              {trade.symbol} Trade Details
-              {getStatusBadge(trade.derivedStatus ?? trade.status)}
-            </h1>
-            <p className="text-neutral-600 dark:text-neutral-400 mt-1">
-              Trade opened on {formatters.formatDateOnly(trade.openTime)}
-            </p>
+    <div className="p-6 space-y-8">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <Button variant="ghost" onClick={() => router.back()} className="rounded-full">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back
+              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <BarChart3 className="w-8 h-8 text-primary" />
+                <span className="text-3xl font-bold text-neutral-900 dark:text-white">
+                  {trade.symbol} Trade
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant={trade.type === 'BUY' ? 'default' : 'secondary'} className="px-3 py-1">
+                    {trade.type}
+                  </Badge>
+                  {statusBadge}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-sm text-neutral-600 dark:text-neutral-300">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4" />
+                <span>Opened {openDateLabel}</span>
+              </div>
+              {closeDateLabel && (
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4" />
+                  <span>Closed {closeDateLabel}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                <span>{tradeDuration}</span>
+              </div>
+              {tpLevelsCount > 0 && (
+                <div className="flex items-center gap-2">
+                  <Target className="w-4 h-4" />
+                  <span>{tpHitCount}/{tpLevelsCount} targets hit</span>
+                </div>
+              )}
+              {manualCloseCount > 0 && (
+                <div className="flex items-center gap-2">
+                  <X className="w-4 h-4" />
+                  <span>{manualCloseCount} manual closes</span>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          {trade.status === 'PENDING' && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="outline" onClick={handleOpenEditModal} className="flex items-center gap-2">
+              <Edit className="w-4 h-4" />
+              Edit Trade
+            </Button>
+            {trade.status === 'PENDING' && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="default" className="flex items-center gap-2 bg-blue-600 hover:bg-blue-600/90">
+                    <X className="w-4 h-4" />
+                    Close Trade
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-[200px]">
+                  <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
+                    Manual Close
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
+                    Take Profit Hit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
+                    Stop Loss Hit
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <X className="w-4 h-4 mr-2" />
-                  Close Trade
+                <Button variant="outline" size="icon" className="rounded-full">
+                  <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => handleCloseTypeSelect('manual')}>
-                  Manual Close
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleCloseTypeSelect('tp')}>
-                  Take Profit Hit
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleCloseTypeSelect('sl')}>
-                  Stop Loss Hit
+                <DropdownMenuItem
+                  onClick={handleDeleteTrade}
+                  className="text-red-600 focus:text-red-600"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete Trade
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleOpenEditModal}>
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Trade
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem 
-                onClick={handleDeleteTrade}
-                className="text-red-600 focus:text-red-600"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Trade
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          </div>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="overview">
-            <BarChart3 className="w-4 h-4 mr-2" />
-            Overview
-          </TabsTrigger>
-          <TabsTrigger value="entries">
-            <Activity className="w-4 h-4 mr-2" />
-            Entries
-          </TabsTrigger>
-          <TabsTrigger value="journal">
-            <FileText className="w-4 h-4 mr-2" />
-            Journal
-          </TabsTrigger>
-          <TabsTrigger value="playbooks">
-            <BookOpen className="w-4 h-4 mr-2" />
-            Playbooks
-          </TabsTrigger>
-          <TabsTrigger value="psychology">
-            <Brain className="w-4 h-4 mr-2" />
-            Psychology
-          </TabsTrigger>
-        </TabsList>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="flex flex-wrap gap-2 rounded-lg border border-border/60 bg-muted/30 p-1">
+              <TabsTrigger
+                value="overview"
+                className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger
+                value="entries"
+                className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
+              >
+                <Activity className="w-4 h-4" />
+                Entries
+              </TabsTrigger>
+              <TabsTrigger
+                value="journal"
+                className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
+              >
+                <FileText className="w-4 h-4" />
+                Journal
+              </TabsTrigger>
+              <TabsTrigger
+                value="playbooks"
+                className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
+              >
+                <BookOpen className="w-4 h-4" />
+                Playbooks
+              </TabsTrigger>
+              <TabsTrigger
+                value="psychology"
+                className="min-w-[140px] flex-1 justify-start gap-2 rounded-md px-4 py-2"
+              >
+                <Brain className="w-4 h-4" />
+                Psychology
+              </TabsTrigger>
+            </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Basic Trade Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DollarSign className="w-4 h-4" />
-              Trade Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Symbol</p>
-                <p className="font-semibold">{trade.symbol}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Type</p>
-                <Badge variant={trade.type === 'BUY' ? 'default' : 'secondary'}>
-                  {trade.type}
-                </Badge>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Initial Quantity</p>
-                <p>{parseFloat(trade.initialQuantity).toString()}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Current Quantity</p>
-                <p>{parseFloat(trade.currentQuantity).toString()}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Entry Price</p>
-                <p>{trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Exit Price</p>
-                <p>{trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}</p>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-sm font-medium text-muted-foreground mb-1">Stop Loss</p>
-              {trade.stopLoss ? (
-                <Badge variant="destructive" className="flex items-center gap-1 w-fit">
-                  <Shield className="w-3 h-3" />
-                  {formatCurrency(trade.stopLoss)}
-                </Badge>
-              ) : (
-                <span className="text-muted-foreground text-sm">Not set</span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* P&L Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4" />
-              Profit & Loss
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {getPnLDisplay(trade)}
-          </CardContent>
-        </Card>
-
-        {/* Time Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-4 h-4" />
-              Timing
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div>
-              <p className="text-sm font-medium text-muted-foreground">Open Time</p>
-              <p>{formatters.formatDetailDate(trade.openTime)}</p>
-            </div>
-            {trade.closeTime && (
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Close Time</p>
-                <p>{formatters.formatDetailDate(trade.closeTime)}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-  
-            {/* Attachments */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4" />
-                  Trade Attachments
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {trade.files?.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    No attachments yet. Add screenshots or supporting images to enrich this trade.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {trade.files?.map((file) => (
-                      <a
-                        key={file.id}
-                        href={file.fileUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group relative overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={file.fileUrl}
-                          alt={file.originalName || 'Trade attachment'}
-                          className="h-32 w-full object-cover transition-transform group-hover:scale-105"
-                          loading="lazy"
-                        />
-                        <div className="p-2 space-y-1 text-xs bg-neutral-50 dark:bg-neutral-900/60">
-                          <p className="font-medium truncate">{file.originalName || 'Attachment'}</p>
-                          <p className="text-neutral-500 dark:text-neutral-400">
-                            {formatFileSize(Number(file.fileSize ?? 0))}
-                          </p>
-                        </div>
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Take Profit Levels */}
-          {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="w-4 h-4" />
-                  Take Profit Levels
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {trade.takeProfitLevels.map((tp) => (
-                    <div key={tp.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline">TP {tp.level}</Badge>
-                        <div>
-                          <p className="font-medium">{formatCurrency(tp.price)}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Quantity: {parseFloat(tp.quantity).toString()}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        {tp.isHit ? (
-                          <Badge variant="default" className="bg-green-600">
-                            Hit at {formatCurrency(tp.actualPrice || tp.price)}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary">Pending</Badge>
-                        )}
-                        {tp.hitTime && (
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {formatters.formatTradeDate(tp.hitTime)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Manual Closes */}
-          {trade.manualCloses && trade.manualCloses.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <X className="w-4 h-4" />
-                  Manual Closes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {trade.manualCloses.map((mc, index) => (
-                    <div key={mc.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className="border-blue-600 text-blue-600">MC {index + 1}</Badge>
-                        <div>
-                          <p className="font-medium">{formatCurrency(mc.price)}</p>
-                          <p className="text-sm text-muted-foreground">
-                            Quantity: {parseFloat(mc.quantity).toString()}
-                          </p>
-                          {mc.reason && (
-                            <p className="text-sm text-muted-foreground italic">{mc.reason}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <Badge variant="default" className="bg-blue-600">
-                          Closed
-                        </Badge>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {formatters.formatTradeDate(mc.executionTime)}
-                        </p>
-                        {mc.pnl && parseFloat(mc.pnl) !== 0 && (
-                          <p className={`text-xs font-medium mt-1 ${
-                            parseFloat(mc.pnl) > 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                            P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}{formatCurrency(mc.pnl)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="entries" className="space-y-6">
-          {/* Trade Entries History */}
-          {trade.entries && trade.entries.length > 0 ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Activity className="w-4 h-4" />
-                  Trade Entry & Exit History
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {trade.entries.map((entry) => (
-                    <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant={entry.type === 'ENTRY' ? 'default' : 'secondary'}>
-                          {entry.type}
-                        </Badge>
-                        <div>
-                          <p className="font-medium">
-                            {parseFloat(entry.quantity).toString()} @ {formatCurrency(entry.price)}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {formatters.formatDetailDate(entry.executionTime)}
-                          </p>
-                          {entry.notes && (
-                            <p className="text-sm text-muted-foreground italic">{entry.notes}</p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        {entry.pnl && parseFloat(entry.pnl) !== 0 && (
-                          <p className={`font-medium ${parseFloat(entry.pnl) > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {parseFloat(entry.pnl) > 0 ? '+' : ''}{formatCurrency(entry.pnl)}
-                          </p>
-                        )}
-                        {entry.fees && parseFloat(entry.fees) > 0 && (
-                          <p className="text-sm text-muted-foreground">
-                            Fees: {formatCurrency(entry.fees)}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="text-center py-8 text-muted-foreground">
-                No trade entries recorded
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="journal" className="space-y-6">
-          {/* Trading Journal */}
-          {trade.journal ? (
-            <div className="space-y-6">
-              {/* Journal Entry */}
-              {trade.journal.journalEntry && (
-                <Card>
+            <TabsContent value="overview" className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-12">
+                <Card className="lg:col-span-7">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <FileText className="w-4 h-4" />
-                      Journal Entry
+                      <DollarSign className="w-4 h-4" />
+                      Position Details
                     </CardTitle>
-                    <CardDescription className="text-sm text-muted-foreground">
-                      Detailed analysis of your trade execution and outcome
+                    <CardDescription>
+                      Core metrics describing the current state of the trade
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="prose prose-sm max-w-none dark:prose-invert">
-                      <p className="whitespace-pre-wrap">{trade.journal.journalEntry}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Quick Notes */}
-              {trade.journal.quickNotes && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <FileText className="w-4 h-4" />
-                      Quick Notes
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="bg-muted/50 p-4 rounded-lg">
-                      <p className="text-sm whitespace-pre-wrap">{trade.journal.quickNotes}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Lessons Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* What Went Well */}
-                {trade.journal.whatWentWell && (
-                  <Card className="border-green-200 dark:border-green-800">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
-                        <CheckCircle className="w-4 h-4" />
-                        What Went Well
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
-                        <p className="text-sm whitespace-pre-wrap">{trade.journal.whatWentWell}</p>
+                  <CardContent className="space-y-6">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Symbol</p>
+                        <p className="text-lg font-semibold">{trade.symbol}</p>
                       </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* What to Improve */}
-                {trade.journal.whatToImprove && (
-                  <Card className="border-orange-200 dark:border-orange-800">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
-                        <Target className="w-4 h-4" />
-                        What to Improve
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
-                        <p className="text-sm whitespace-pre-wrap">{trade.journal.whatToImprove}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-
-              {/* Lessons Learned */}
-              {trade.journal.lessonsLearned && (
-                <Card className="border-blue-200 dark:border-blue-800">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
-                      <BookOpen className="w-4 h-4" />
-                      Lessons Learned
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
-                      <p className="text-sm whitespace-pre-wrap">{trade.journal.lessonsLearned}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="text-center py-12">
-                <div className="space-y-4">
-                  <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
-                    <BookOpen className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium mb-1">No Journal Entry</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Add your thoughts, analysis, and lessons learned from this trade.
-                    </p>
-                  </div>
-                  <Button onClick={handleOpenEditModal}>
-                    <Edit className="w-4 h-4 mr-2" />
-                    Add Journal Entry
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="playbooks" className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <BookOpen className="w-5 h-5" />
-              Associated Playbooks
-            </h3>
-            {isPlaybookEditing ? (
-              <div className="flex gap-2">
-                <Button onClick={handleSavePlaybooks} size="sm">
-                  Save Changes
-                </Button>
-                <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
-                  Cancel
-                </Button>
-              </div>
-            ) : (
-              <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
-                <Edit className="w-4 h-4 mr-2" />
-                Edit Playbooks
-              </Button>
-            )}
-          </div>
-
-          {isPlaybookEditing ? (
-            <div className="space-y-4">
-              <PlaybookRuleChecklist
-                playbooks={playbooks.map(p => ({ 
-                  ...p, 
-                  description: p.description ?? undefined,
-                  tradingRules: p.tradingRules ?? undefined
-                }))}
-                selectedPlaybookIds={selectedPlaybookIds}
-                onPlaybookSelect={setSelectedPlaybookIds}
-                ruleCompletionData={ruleCompletionData}
-                onRuleCompletionChange={setRuleCompletionData}
-                showProgress={true}
-                showCompliance={false}
-                allowMultiple={true}
-                className=""
-              />
-            </div>
-          ) : trade.tradePlaybooks && trade.tradePlaybooks.length > 0 ? (
-            <div className="space-y-4">
-              {trade.tradePlaybooks.map((tradePlaybook) => (
-                <Card key={tradePlaybook.id}>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center gap-2">
-                        <BookOpen className="w-4 h-4" />
-                        {tradePlaybook.playbook.name}
-                      </CardTitle>
-                      <div className="flex items-center gap-2">
-                        {tradePlaybook.overallCompliance !== null && (
-                          <Badge variant={tradePlaybook.overallCompliance ? 'default' : 'destructive'}>
-                            {tradePlaybook.overallCompliance ? 'Compliant' : 'Non-Compliant'}
-                          </Badge>
-                        )}
-                        <Badge variant="outline">
-                          {tradePlaybook.playbook.successRate ? `${tradePlaybook.playbook.successRate}% Win Rate` : 'No Data'}
+                      <div>
+                        <p className="text-sm text-muted-foreground">Type</p>
+                        <Badge variant={trade.type === 'BUY' ? 'default' : 'secondary'}>
+                          {trade.type}
                         </Badge>
                       </div>
-                    </div>
-                    {tradePlaybook.playbook.description && (
-                      <p className="text-sm text-muted-foreground">
-                        {tradePlaybook.playbook.description}
-                      </p>
-                    )}
-                  </CardHeader>
-                  <CardContent>
-                    {tradePlaybook.complianceNotes && (
-                      <div className="mb-4">
-                        <p className="text-sm font-medium text-muted-foreground mb-1">Compliance Notes</p>
-                        <p className="text-sm">{tradePlaybook.complianceNotes}</p>
-                      </div>
-                    )}
-                    {tradePlaybook.ruleCompletions && (
                       <div>
-                        <p className="text-sm font-medium text-muted-foreground mb-2">Rule Completions</p>
-                        <RuleCompletionDisplay 
-                          ruleCompletions={tradePlaybook.ruleCompletions}
-                          playbook={{
-                            tradingRules: tradePlaybook.playbook.tradingRules,
-                            name: tradePlaybook.playbook.name
-                          }}
-                        />
+                        <p className="text-sm text-muted-foreground">Initial Quantity</p>
+                        <p className="font-medium">{parseFloat(trade.initialQuantity).toString()}</p>
                       </div>
-                    )}
+                      <div>
+                        <p className="text-sm text-muted-foreground">Current Quantity</p>
+                        <p className="font-medium">{parseFloat(trade.currentQuantity).toString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Average Entry</p>
+                        <p className="font-medium">
+                          {trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Average Exit</p>
+                        <p className="font-medium">
+                          {trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Stop Loss</p>
+                        <p className="font-medium">
+                          {trade.stopLoss ? formatCurrency(trade.stopLoss) : 'Not set'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Total Fees</p>
+                        <p className="font-medium">
+                          {totalFeesValue > 0 ? formatCurrency(totalFeesValue.toString()) : '—'}
+                        </p>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No playbooks associated with this trade</p>
-                <Button variant="outline" onClick={handlePlaybookEditToggle}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Playbooks
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
 
-        <TabsContent value="psychology" className="space-y-6">
-          {/* Psychology Data */}
-          {trade.psychology ? (
-            <div className="space-y-6">
-              {/* Emotions Section */}
+                <Card className="lg:col-span-5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4" />
+                      Performance Snapshot
+                    </CardTitle>
+                    <CardDescription>
+                      Breakdown of realized, unrealized, and net results
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="rounded-lg border bg-muted/20 p-4">
+                      <p className="text-xs font-medium uppercase text-muted-foreground">Net P&L</p>
+                      <p
+                        className={`mt-2 text-3xl font-semibold ${
+                          netPnLValue > 0
+                            ? 'text-green-600'
+                            : netPnLValue < 0
+                              ? 'text-red-600'
+                              : 'text-muted-foreground'
+                        }`}
+                      >
+                        {netPnLValue > 0 ? '+' : ''}{formatCurrency(netPnLValue.toString())}
+                      </p>
+                    </div>
+                    <div className="grid gap-3 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Realized P&L</span>
+                        <span className={realizedPnLValue !== 0 ? (realizedPnLValue > 0 ? 'text-green-600' : 'text-red-600') : ''}>
+                          {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : '—'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Unrealized P&L</span>
+                        <span className={unrealizedPnLValue !== 0 ? (unrealizedPnLValue > 0 ? 'text-green-600' : 'text-red-600') : ''}>
+                          {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : '—'}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">Fees</span>
+                        <span className={totalFeesValue > 0 ? 'text-red-600' : ''}>
+                          {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : '—'}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Brain className="w-4 h-4" />
-                    Emotional State
+                    <ImageIcon className="w-4 h-4" />
+                    Attachments
                   </CardTitle>
-                  <CardDescription className="text-sm text-muted-foreground">
-                    Your emotional state before and after the trade
-                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {trade.psychology.emotionBefore && (
-                      <div className="text-center p-4 bg-muted/30 rounded-lg">
-                        <p className="text-sm font-medium text-muted-foreground mb-2">Before Trade</p>
-                        <Badge variant="secondary" className="text-base px-4 py-2">
-                          {trade.psychology.emotionBefore}
-                        </Badge>
-                      </div>
-                    )}
-                    {trade.psychology.emotionAfter && (
-                      <div className="text-center p-4 bg-muted/30 rounded-lg">
-                        <p className="text-sm font-medium text-muted-foreground mb-2">After Trade</p>
-                        <Badge variant="secondary" className="text-base px-4 py-2">
-                          {trade.psychology.emotionAfter}
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
+                  {trade.files && trade.files.length > 0 ? (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {trade.files.map((file) => (
+                        <a
+                          key={file.id}
+                          href={file.fileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block rounded-lg border border-dashed p-4 transition hover:border-primary hover:bg-primary/5"
+                        >
+                          <div className="flex items-center gap-3">
+                            <ImageIcon className="w-5 h-5 text-primary" />
+                            <div className="text-sm">
+                              <p className="font-medium line-clamp-1">{file.originalName || 'Attachment'}</p>
+                              <p className="text-muted-foreground">
+                                {formatFileSize(Number(file.fileSize ?? 0))}
+                              </p>
+                            </div>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                      <ImageIcon className="w-5 h-5" />
+                      <span>No attachments added for this trade yet.</span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
-              {/* Confidence and Planning */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {trade.psychology.confidenceLevel && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-sm">
-                        <Target className="w-4 h-4" />
-                        Confidence Level
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="text-center">
-                      <div className="text-3xl font-bold text-primary mb-2">
-                        {trade.psychology.confidenceLevel}/10
-                      </div>
-                      <div className="w-full bg-muted rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full transition-all"
-                          style={{ width: `${(trade.psychology.confidenceLevel / 10) * 100}%` }}
-                        ></div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                <Card className={trade.psychology.wasPlanned ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-sm">
-                      <CheckCircle className="w-4 h-4" />
-                      Was Planned
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-center">
-                    <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="text-lg px-4 py-2">
-                      {trade.psychology.wasPlanned ? 'Yes' : 'No'}
-                    </Badge>
-                  </CardContent>
-                </Card>
-
-                <Card className={trade.psychology.followedRules ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-sm">
-                      <Shield className="w-4 h-4" />
-                      Followed Rules
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-center">
-                    <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="text-lg px-4 py-2">
-                      {trade.psychology.followedRules ? 'Yes' : 'No'}
-                    </Badge>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Market Conditions */}
-              {trade.psychology.marketCondition && (
+              {trade.takeProfitLevels && trade.takeProfitLevels.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <BarChart3 className="w-4 h-4" />
-                      Market Conditions
+                      <Target className="w-4 h-4" />
+                      Take Profit Levels
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-center p-4 bg-muted/30 rounded-lg">
-                      <Badge variant="outline" className="text-base px-4 py-2">
-                        {trade.psychology.marketCondition}
-                      </Badge>
+                    <div className="space-y-3">
+                      {trade.takeProfitLevels.map((tp) => (
+                        <div
+                          key={tp.id}
+                          className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Badge variant="outline">TP {tp.level}</Badge>
+                            <div>
+                              <p className="font-medium">{formatCurrency(tp.price)}</p>
+                              <p className="text-sm text-muted-foreground">
+                                Quantity: {parseFloat(tp.quantity).toString()}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-left sm:text-right">
+                            {tp.isHit ? (
+                              <Badge variant="default" className="bg-green-600">
+                                Hit at {formatCurrency(tp.actualPrice || tp.price)}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary">Pending</Badge>
+                            )}
+                            {tp.hitTime && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {formatters.formatTradeDate(tp.hitTime)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </CardContent>
                 </Card>
               )}
-            </div>
-          ) : (
-            <Card>
-              <CardContent className="text-center py-12">
-                <div className="space-y-4">
-                  <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
-                    <Brain className="w-6 h-6 text-muted-foreground" />
+
+              {trade.manualCloses && trade.manualCloses.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <X className="w-4 h-4" />
+                      Manual Closes
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {trade.manualCloses.map((mc, index) => (
+                        <div
+                          key={mc.id}
+                          className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="flex items-center gap-3">
+                            <Badge variant="outline" className="border-blue-600 text-blue-600">
+                              MC {index + 1}
+                            </Badge>
+                            <div>
+                              <p className="font-medium">{formatCurrency(mc.price)}</p>
+                              <p className="text-sm text-muted-foreground">
+                                Quantity: {parseFloat(mc.quantity).toString()}
+                              </p>
+                              {mc.reason && (
+                                <p className="text-sm text-muted-foreground italic">{mc.reason}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-left sm:text-right">
+                            <Badge variant="default" className="bg-blue-600">
+                              Closed
+                            </Badge>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {formatters.formatTradeDate(mc.executionTime)}
+                            </p>
+                            {mc.pnl && parseFloat(mc.pnl) !== 0 && (
+                              <p
+                                className={`mt-1 text-xs font-medium ${
+                                  parseFloat(mc.pnl) > 0 ? 'text-green-600' : 'text-red-600'
+                                }`}
+                              >
+                                P&L: {parseFloat(mc.pnl) > 0 ? '+' : ''}{formatCurrency(mc.pnl)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="entries" className="space-y-6">
+              {trade.entries && trade.entries.length > 0 ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Activity className="w-4 h-4" />
+                      Trade Entry & Exit History
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {trade.entries.map((entry) => (
+                        <div key={entry.id} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <Badge variant={entry.type === 'ENTRY' ? 'default' : 'secondary'}>
+                              {entry.type}
+                            </Badge>
+                            <div>
+                              <p className="font-medium">
+                                {parseFloat(entry.quantity).toString()} @ {formatCurrency(entry.price)}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {formatters.formatDetailDate(entry.executionTime)}
+                              </p>
+                              {entry.notes && (
+                                <p className="text-sm text-muted-foreground italic">{entry.notes}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            {entry.pnl && parseFloat(entry.pnl) !== 0 && (
+                              <p className={`font-medium ${parseFloat(entry.pnl) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                {parseFloat(entry.pnl) > 0 ? '+' : ''}{formatCurrency(entry.pnl)}
+                              </p>
+                            )}
+                            {entry.fees && parseFloat(entry.fees) > 0 && (
+                              <p className="text-sm text-muted-foreground">
+                                Fees: {formatCurrency(entry.fees)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 text-muted-foreground">
+                    No trade entries recorded
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="journal" className="space-y-6">
+              {trade.journal ? (
+                <div className="space-y-6">
+                  {trade.journal.journalEntry && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="w-4 h-4" />
+                          Journal Entry
+                        </CardTitle>
+                        <CardDescription className="text-sm text-muted-foreground">
+                          Detailed analysis of your trade execution and outcome
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="prose prose-sm max-w-none dark:prose-invert">
+                          <p className="whitespace-pre-wrap">{trade.journal.journalEntry}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {trade.journal.quickNotes && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="w-4 h-4" />
+                          Quick Notes
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="bg-muted/50 p-4 rounded-lg">
+                          <p className="text-sm whitespace-pre-wrap">{trade.journal.quickNotes}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {trade.journal.whatWentWell && (
+                      <Card className="border-green-200 dark:border-green-800">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
+                            <CheckCircle className="w-4 h-4" />
+                            What Went Well
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="bg-green-50 dark:bg-green-950/20 p-4 rounded-lg">
+                            <p className="text-sm whitespace-pre-wrap">{trade.journal.whatWentWell}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    {trade.journal.whatToImprove && (
+                      <Card className="border-orange-200 dark:border-orange-800">
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
+                            <Target className="w-4 h-4" />
+                            What to Improve
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
+                            <p className="text-sm whitespace-pre-wrap">{trade.journal.whatToImprove}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
                   </div>
-                  <div>
-                    <h3 className="text-lg font-medium mb-1">No Psychology Data</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Track your emotional state and trading discipline for better analysis.
-                    </p>
-                  </div>
-                  <Button onClick={handleOpenEditModal}>
-                    <Edit className="w-4 h-4 mr-2" />
-                    Add Psychology Data
-                  </Button>
+
+                  {trade.journal.lessonsLearned && (
+                    <Card className="border-blue-200 dark:border-blue-800">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                          <BookOpen className="w-4 h-4" />
+                          Lessons Learned
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+                          <p className="text-sm whitespace-pre-wrap">{trade.journal.lessonsLearned}</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
-              </CardContent>
-            </Card>
-          )}
-      </TabsContent>
-      </Tabs>
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-12">
+                    <div className="space-y-4">
+                      <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                        <BookOpen className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">No Journal Entry</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Add your thoughts, analysis, and lessons learned from this trade.
+                        </p>
+                      </div>
+                      <Button onClick={handleOpenEditModal}>
+                        <Edit className="w-4 h-4 mr-2" />
+                        Add Journal Entry
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="playbooks" className="space-y-6">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <BookOpen className="w-5 h-5" />
+                  Associated Playbooks
+                </h3>
+                {isPlaybookEditing ? (
+                  <div className="flex gap-2">
+                    <Button onClick={handleSavePlaybooks} size="sm">
+                      Save Changes
+                    </Button>
+                    <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="outline" onClick={handlePlaybookEditToggle} size="sm">
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Playbooks
+                  </Button>
+                )}
+              </div>
+
+              {isPlaybookEditing ? (
+                <div className="space-y-4">
+                  <PlaybookRuleChecklist
+                    playbooks={playbooks.map(p => ({
+                      ...p,
+                      description: p.description ?? undefined,
+                      tradingRules: p.tradingRules ?? undefined
+                    }))}
+                    selectedPlaybookIds={selectedPlaybookIds}
+                    onPlaybookSelect={setSelectedPlaybookIds}
+                    ruleCompletionData={ruleCompletionData}
+                    onRuleCompletionChange={setRuleCompletionData}
+                    showProgress={true}
+                    showCompliance={false}
+                    allowMultiple={true}
+                    className=""
+                  />
+                </div>
+              ) : trade.tradePlaybooks && trade.tradePlaybooks.length > 0 ? (
+                <div className="space-y-4">
+                  {trade.tradePlaybooks.map((tradePlaybook) => (
+                    <Card key={tradePlaybook.id}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="flex items-center gap-2">
+                            <BookOpen className="w-4 h-4" />
+                            {tradePlaybook.playbook.name}
+                          </CardTitle>
+                          <div className="flex items-center gap-2">
+                            {tradePlaybook.overallCompliance !== null && (
+                              <Badge variant={tradePlaybook.overallCompliance ? 'default' : 'destructive'}>
+                                {tradePlaybook.overallCompliance ? 'Compliant' : 'Non-Compliant'}
+                              </Badge>
+                            )}
+                            <Badge variant="outline">
+                              {tradePlaybook.playbook.successRate ? `${tradePlaybook.playbook.successRate}% Win Rate` : 'No Data'}
+                            </Badge>
+                          </div>
+                        </div>
+                        {tradePlaybook.playbook.description && (
+                          <p className="text-sm text-muted-foreground">
+                            {tradePlaybook.playbook.description}
+                          </p>
+                        )}
+                      </CardHeader>
+                      <CardContent>
+                        {tradePlaybook.complianceNotes && (
+                          <div className="mb-4">
+                            <p className="text-sm font-medium text-muted-foreground mb-1">Compliance Notes</p>
+                            <p className="text-sm">{tradePlaybook.complianceNotes}</p>
+                          </div>
+                        )}
+                        {tradePlaybook.ruleCompletions && (
+                          <div>
+                            <p className="text-sm font-medium text-muted-foreground mb-2">Rule Completions</p>
+                            <RuleCompletionDisplay
+                              ruleCompletions={tradePlaybook.ruleCompletions}
+                              playbook={{
+                                tradingRules: tradePlaybook.playbook.tradingRules,
+                                name: tradePlaybook.playbook.name
+                              }}
+                            />
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8">
+                    <p className="text-muted-foreground mb-4">No playbooks associated with this trade</p>
+                    <Button variant="outline" onClick={handlePlaybookEditToggle}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Playbooks
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="psychology" className="space-y-6">
+              {trade.psychology ? (
+                <div className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Brain className="w-4 h-4" />
+                        Emotional State
+                      </CardTitle>
+                      <CardDescription className="text-sm text-muted-foreground">
+                        Your emotional state before and after the trade
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {trade.psychology.emotionBefore && (
+                          <div className="text-center p-4 bg-muted/30 rounded-lg">
+                            <p className="text-sm font-medium text-muted-foreground mb-2">Before Trade</p>
+                            <Badge variant="secondary" className="text-base px-4 py-2">
+                              {trade.psychology.emotionBefore}
+                            </Badge>
+                          </div>
+                        )}
+                        {trade.psychology.emotionAfter && (
+                          <div className="text-center p-4 bg-muted/30 rounded-lg">
+                            <p className="text-sm font-medium text-muted-foreground mb-2">After Trade</p>
+                            <Badge variant="secondary" className="text-base px-4 py-2">
+                              {trade.psychology.emotionAfter}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {trade.psychology.confidenceLevel && (
+                      <Card>
+                        <CardHeader>
+                          <CardTitle className="flex items-center gap-2 text-sm">
+                            <Target className="w-4 h-4" />
+                            Confidence Level
+                          </CardTitle>
+                        </CardHeader>
+                        <CardContent className="text-center">
+                          <div className="text-3xl font-bold text-primary mb-2">
+                            {trade.psychology.confidenceLevel}/10
+                          </div>
+                          <div className="w-full bg-muted rounded-full h-2">
+                            <div
+                              className="bg-primary h-2 rounded-full transition-all"
+                              style={{ width: `${(trade.psychology.confidenceLevel / 10) * 100}%` }}
+                            ></div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
+
+                    <Card className={trade.psychology.wasPlanned ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-sm">
+                          <CheckCircle className="w-4 h-4" />
+                          Was Planned
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="text-center">
+                        <Badge variant={trade.psychology.wasPlanned ? 'default' : 'destructive'} className="text-lg px-4 py-2">
+                          {trade.psychology.wasPlanned ? 'Yes' : 'No'}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+
+                    <Card className={trade.psychology.followedRules ? 'border-green-200 dark:border-green-800' : 'border-red-200 dark:border-red-800'}>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-sm">
+                          <Shield className="w-4 h-4" />
+                          Followed Rules
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="text-center">
+                        <Badge variant={trade.psychology.followedRules ? 'default' : 'destructive'} className="text-lg px-4 py-2">
+                          {trade.psychology.followedRules ? 'Yes' : 'No'}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {trade.psychology.marketCondition && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <BarChart3 className="w-4 h-4" />
+                          Market Conditions
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-center p-4 bg-muted/30 rounded-lg">
+                          <Badge variant="outline" className="text-base px-4 py-2">
+                            {trade.psychology.marketCondition}
+                          </Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+                </div>
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-12">
+                    <div className="space-y-4">
+                      <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center">
+                        <Brain className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">No Psychology Data</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Track your emotional state and trading discipline for better analysis.
+                        </p>
+                      </div>
+                      <Button onClick={handleOpenEditModal}>
+                        <Edit className="w-4 h-4 mr-2" />
+                        Add Psychology Data
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        <aside className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Trade Snapshot
+              </CardTitle>
+              <CardDescription>
+                Quick view of P&L and lifecycle details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-start justify-between rounded-lg bg-muted/30 px-4 py-3">
+                <div>
+                  <p className="text-xs font-medium uppercase text-muted-foreground">Net P&L</p>
+                  <p
+                    className={`mt-2 text-2xl font-semibold ${
+                      netPnLValue > 0
+                        ? 'text-green-600'
+                        : netPnLValue < 0
+                          ? 'text-red-600'
+                          : 'text-muted-foreground'
+                    }`}
+                  >
+                    {netPnLValue > 0 ? '+' : ''}{formatCurrency(netPnLValue.toString())}
+                  </p>
+                </div>
+                <div className="space-y-1 text-right text-xs text-muted-foreground">
+                  <p>Realized {realizedPnLValue !== 0 ? `${realizedPnLValue > 0 ? '+' : ''}${formatCurrency(realizedPnLValue.toString())}` : '—'}</p>
+                  <p>Unrealized {unrealizedPnLValue !== 0 ? `${unrealizedPnLValue > 0 ? '+' : ''}${formatCurrency(unrealizedPnLValue.toString())}` : '—'}</p>
+                  <p>Fees {totalFeesValue > 0 ? `-${formatCurrency(totalFeesValue.toString())}` : '—'}</p>
+                </div>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Status</span>
+                  <div className="flex items-center gap-2">{statusBadge}</div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Duration</span>
+                  <span>{tradeDuration}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Opened</span>
+                  <span className="text-right">{openDateLabel}</span>
+                </div>
+                {closeDateLabel && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Closed</span>
+                    <span className="text-right">{closeDateLabel}</span>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="w-4 h-4" />
+                Risk & Positioning
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Stop Loss</span>
+                <span>{trade.stopLoss ? formatCurrency(trade.stopLoss) : 'Not set'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Quantity</span>
+                <span>{parseFloat(trade.currentQuantity).toString()}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Average Entry</span>
+                <span>{trade.averageEntryPrice ? formatCurrency(trade.averageEntryPrice) : 'N/A'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Average Exit</span>
+                <span>{trade.averageExitPrice ? formatCurrency(trade.averageExitPrice) : 'N/A'}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Targets Hit</span>
+                <span>{tpLevelsCount > 0 ? `${tpHitCount}/${tpLevelsCount}` : 'No targets'}</span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4" />
+                Playbook Overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Linked Playbooks</span>
+                <span className="font-medium">{activePlaybookCount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Fully Compliant</span>
+                <span className="font-medium">{compliantPlaybookCount}</span>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  setActiveTab('playbooks');
+                  if (!isPlaybookEditing) {
+                    handlePlaybookEditToggle();
+                  }
+                }}
+              >
+                Manage Playbooks
+              </Button>
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
 
       {/* Edit Trade Modal */}
-          <EditTradeModal
-            tradeId={trade.id}
-            open={isEditModalOpen}
-            onOpenChange={setIsEditModalOpen}
-            onSuccess={() => {
-              // Refresh trade data after successful edit
-              fetchTradeDetail();
-            }}
-          />
+      <EditTradeModal
+        tradeId={trade.id}
+        open={isEditModalOpen}
+        onOpenChange={setIsEditModalOpen}
+        onSuccess={() => {
+          // Refresh trade data after successful edit
+          fetchTradeDetail();
+        }}
+      />
 
       {/* Close Trade Modal */}
       <CloseTradeModal
