@@ -600,7 +600,10 @@ export async function PUT(
     // Only update portfolio balance if trade computation was run (basic fields changed)
     if (computation) {
       const previousRealized = Number.parseFloat(existingTrade.realizedPnl || '0');
-      const balanceDelta = Number(computation.realizedPnlNumber.toFixed(2)) - Number(previousRealized.toFixed(2));
+      const previousFees = Number.parseFloat(existingTrade.totalFees || '0');
+      const newFees = fee !== undefined ? Number.parseFloat(normalizedFee) : previousFees;
+      const newRealized = Number(computation.realizedPnlNumber.toFixed(2));
+      const balanceDelta = Number((newRealized - previousRealized - (newFees - previousFees)).toFixed(2));
       if (balanceDelta !== 0) {
         await incrementPortfolioBalance(db, existingTrade.portfolioId, balanceDelta);
       }

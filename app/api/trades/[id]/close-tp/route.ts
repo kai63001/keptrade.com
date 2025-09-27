@@ -95,17 +95,14 @@ export async function POST(
     // Calculate total closed quantity and value from all existing closing events
     let totalClosedQuantity = 0;
     let totalClosedValue = 0;
-    let totalFeesFromEvents = 0;
     
     // Add existing manual closes
     if (trade.manualCloses && trade.manualCloses.length > 0) {
       for (const mc of trade.manualCloses) {
         const mcQuantity = parseFloat(mc.quantity);
         const mcPrice = parseFloat(mc.price);
-        const mcFees = parseFloat(mc.fees || '0');
         totalClosedQuantity += mcQuantity;
         totalClosedValue += mcQuantity * mcPrice;
-        totalFeesFromEvents += mcFees;
       }
     }
     
@@ -131,7 +128,7 @@ export async function POST(
     }
     
     // Calculate total realized P&L from all closing events
-    let totalRealizedPnl: number;
+    let totalRealizedPnlGross: number;
     try {
       // Use PnL calculator for accurate forex calculations
       const avgExitPrice = totalClosedValue / totalClosedQuantity;
@@ -141,15 +138,15 @@ export async function POST(
         lotSize: totalClosedQuantity,
         entryPrice: entryPrice,
         exitPrice: avgExitPrice,
-        fees: totalFeesFromEvents
+        fees: 0
       });
-      totalRealizedPnl = pnlResult.pnl;
+      totalRealizedPnlGross = pnlResult.pnl;
     } catch (error) {
       // Fallback to simple calculation if symbol not found in PnL calculator
       console.warn(`PnL calculation failed for ${trade.symbol}, using simple calculation:`, error);
       const avgExitPrice = totalClosedValue / totalClosedQuantity;
       const pnlMultiplier = trade.type === 'BUY' ? 1 : -1;
-      totalRealizedPnl = (avgExitPrice - entryPrice) * totalClosedQuantity * pnlMultiplier - totalFeesFromEvents;
+      totalRealizedPnlGross = (avgExitPrice - entryPrice) * totalClosedQuantity * pnlMultiplier;
     }
     
     // Calculate P&L for just these take profit levels (for trade entries)
@@ -250,7 +247,7 @@ export async function POST(
       const updateData = {
         status: isFullClose ? ('COMPLETED' as const) : ('PENDING' as const),
         currentQuantity: isFullClose ? '0' : remainingQuantity.toFixed(8),
-        realizedPnl: totalRealizedPnl.toFixed(2),
+        realizedPnl: totalRealizedPnlGross.toFixed(2),
         averageExitPrice: isFullClose ? averageExitPrice.toString() : trade.averageExitPrice,
         closeTime: isFullClose ? new Date(executionTime) : trade.closeTime,
         updatedAt: new Date(),
@@ -261,7 +258,9 @@ export async function POST(
         .where(eq(trades.id, tradeId));
 
       const currentRealizedPnl = parseFloat(trade.realizedPnl?.toString() || '0');
-      const balanceDelta = Number((totalRealizedPnl - currentRealizedPnl).toFixed(2));
+      const previousTotalFees = parseFloat(trade.totalFees?.toString() || '0');
+      const newTotalFees = previousTotalFees; // Take profit execution doesn't add fees
+      const balanceDelta = Number(((totalRealizedPnlGross - currentRealizedPnl) - (newTotalFees - previousTotalFees)).toFixed(2));
       if (balanceDelta !== 0) {
         await incrementPortfolioBalance(tx as BalanceExecutor, trade.portfolio.id, balanceDelta);
       }
