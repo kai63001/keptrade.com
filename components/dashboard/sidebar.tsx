@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -162,6 +162,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              locale={locale}
               aria-current={isActive ? "page" : undefined}
             >
               <div

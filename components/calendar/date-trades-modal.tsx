@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Calendar, TrendingUp, TrendingDown, BarChart3, AlertCircle, ArrowUpDown, Search } from 'lucide-react';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import {

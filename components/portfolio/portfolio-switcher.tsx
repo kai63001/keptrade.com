@@ -18,8 +18,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ChevronDown, Plus, Check } from 'lucide-react';
 import { Portfolio } from '@/lib/db/schema';
-import { useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useRouter } from '@/i18n/navigation';
 import { getPortfolioColorHex } from '@/lib/portfolio-colors';
 import { formatCurrency } from '@/lib/currency-format';
 
@@ -30,8 +29,7 @@ export function PortfolioSwitcher() {
   const switchPortfolio = useSwitchPortfolio();
   const refreshPortfolios = useRefreshPortfolios();
   const router = useRouter();
-  const locale = useLocale();
-  const createPortfolioPath = `/${locale}/dashboard/portfolio/create`;
+  const createPortfolioPath = '/dashboard/portfolio/create';
 
   useEffect(() => {
     if (portfolios.length === 0 && !isLoading) {

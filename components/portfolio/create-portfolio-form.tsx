@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -232,7 +232,7 @@ export function CreatePortfolioForm() {
       });
 
       toast.success(t('messages.createSuccess'));
-      router.push(`/${locale}/dashboard/portfolio`);
+      router.push('/dashboard/portfolio');
     } catch (error) {
       console.error(error);
       toast.error(t('messages.createError'));
@@ -242,7 +242,7 @@ export function CreatePortfolioForm() {
   };
 
   const handleCancel = () => {
-    router.push(`/${locale}/dashboard/portfolio`);
+    router.push('/dashboard/portfolio');
   };
 
   return (
