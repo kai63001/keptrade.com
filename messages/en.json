@@ -621,6 +621,9 @@
           "emotion": "Felt calm pre-entry but noticed hesitation when price moved quickly."
         },
         "charactersUsed": "{count} characters",
+        "characterLimit": "Up to {count} characters",
+        "charactersRemaining": "{count} characters left",
+        "charactersExceeded": "Character limit reached",
         "attachmentsTitle": "Screenshots & Reference Material",
         "attachmentsDescription": "Attach annotated charts, broker statements, or anything that will help future-you review this trade.",
         "attachmentsCta": "Upload files",

@@ -622,6 +622,9 @@
           "emotion": "ก่อนเข้าเทรดค่อนข้างนิ่ง แต่ลังเลเมื่อราคาวิ่งเร็ว"
         },
         "charactersUsed": "{count} อักขระ",
+        "characterLimit": "สูงสุด {count} อักขระ",
+        "charactersRemaining": "เหลือ {count} อักขระ",
+        "charactersExceeded": "ถึงขีดจำกัดแล้ว",
         "attachmentsTitle": "สกรีนชอตและไฟล์อ้างอิง",
         "attachmentsDescription": "แนบกราฟที่มีคำอธิบาย ใบยืนยันจากโบรกเกอร์ หรือไฟล์อื่น ๆ เพื่อใช้ทบทวนภายหลัง",
         "attachmentsCta": "อัปโหลดไฟล์",
