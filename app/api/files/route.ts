@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { files as filesTable } from '@/lib/db/schema';
-import { eq, and, inArray, desc } from 'drizzle-orm';
+import { eq, and, inArray, desc, count } from 'drizzle-orm';
 import { deleteTradeFiles } from '@/lib/storage/trade-files';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 // GET - List user's files
 export async function GET(request: NextRequest) {
@@ -42,19 +43,18 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    // Get total count for pagination
-    const totalFiles = await db.query.files.findMany({
-      where: whereCondition,
-      columns: { id: true },
-    });
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(filesTable)
+      .where(whereCondition);
 
     return NextResponse.json({
       files: userFiles,
       pagination: {
-        total: totalFiles.length,
+        total,
         limit,
         offset,
-        hasMore: totalFiles.length > offset + limit,
+        hasMore: total > offset + limit,
       },
     });
 
@@ -74,6 +74,14 @@ export async function DELETE(request: NextRequest) {
 
     if (!clerkUser) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const RATE_LIMIT_WINDOW = 60_000;
+    const RATE_LIMIT_MAX = 20;
+    if (!checkRateLimit(clerkUser.id, 'files:delete', RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)) {
+      return NextResponse.json({
+        error: 'Too many delete requests. Please wait and try again.',
+      }, { status: 429 });
     }
 
     const body = await request.json();

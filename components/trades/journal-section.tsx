@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { JOURNAL_FIELD_LIMITS } from "@/lib/constants/journal";
 
 export type JournalField = "journalEntry" | "quickNotes" | "lessonsLearned" | "whatWentWell" | "whatToImprove";
 
@@ -43,14 +44,6 @@ const quickTemplatesFallback = [
 ];
 
 const QUICK_TEMPLATE_KEYS = ["discipline", "setup", "emotion"] as const;
-
-const fieldLimits: Record<JournalField, number> = {
-  journalEntry: 240,
-  quickNotes: 150,
-  lessonsLearned: 200,
-  whatWentWell: 200,
-  whatToImprove: 200,
-};
 
 const fieldMeta: Array<{
   key: JournalField;
@@ -105,7 +98,7 @@ export function JournalSection({
 
   const renderTextarea = (key: JournalField, Icon: React.ComponentType<{ className?: string }>, rows: number) => {
     const value = values[key] || "";
-    const limit = fieldLimits[key];
+    const limit = JOURNAL_FIELD_LIMITS[key];
     const remaining = Math.max(0, limit - value.length);
     const nearingLimit = remaining <= Math.max(25, Math.floor(limit * 0.1));
     return (
@@ -199,7 +192,7 @@ export function JournalSection({
                   size="sm"
                   className="text-xs"
                   onClick={() => {
-                    const limit = fieldLimits.quickNotes;
+                    const limit = JOURNAL_FIELD_LIMITS.quickNotes;
                     const prefix = values.quickNotes ? `${values.quickNotes}${values.quickNotes.endsWith('\n') ? '' : '\n'}` : '';
                     const combined = `${prefix}${template}`.slice(0, limit);
                     onFieldChange("quickNotes", combined);
