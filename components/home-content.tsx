@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import Link from "next/link";
+import Script from "next/script";
 import {
   TrendingDown,
   BarChart3,
@@ -32,12 +33,44 @@ import { pricingPlans } from "@/lib/pricing-plans";
 
 export function HomeContent() {
   const t = useTranslations();
+  const locale = useLocale();
   const [isYearly, setIsYearly] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.keptrade.com';
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Keptrade',
+    inLanguage: locale,
+    url: `${siteUrl}/${locale}`,
+    description: t('hero.subtitle'),
+    publisher: {
+      '@type': 'Organization',
+      name: 'Keptrade',
+      url: siteUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/window.svg`
+      }
+    },
+    potentialAction: {
+      '@type': 'Action',
+      name: t('hero.startFreeTrial'),
+      target: `${siteUrl}/${locale}/sign-up`
+    }
+  };
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white">
       <div className="absolute inset-0 bg-gradient-to-b from-neutral-900 to-neutral-950 -z-10" />
+      <Script
+        id="keptrade-ld-json"
+        type="application/ld+json"
+        strategy="afterInteractive"
+      >
+        {JSON.stringify(structuredData)}
+      </Script>
       {/* Header */}
       <header className="border-b border-neutral-800 bg-black/90 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
