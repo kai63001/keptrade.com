@@ -1,14 +1,13 @@
 'use client';
 
 import * as React from 'react';
-import { CalendarIcon, Plus, Trash2, Upload, Clock, DollarSign } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2, Clock, DollarSign } from 'lucide-react';
 import { useDateTimeInput, useConvertDateTime } from '@/hooks/useDateTimeInput';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -35,7 +34,9 @@ import { EmotionTracker } from './emotion-tracker';
 import { PlaybookRuleChecklist } from './playbook-rule-checklist';
 import { type SymbolData } from '@/lib/data/symbols';
 import { type Playbook } from '@/lib/db/schema';
-import { Crown } from 'lucide-react';
+import { JournalField, JournalSection } from './journal-section';
+
+type TranslationValues = Record<string, string | number | Date>;
 
 interface RuleCompletionData {
   ruleId: string;
@@ -228,19 +229,46 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
   };
 
   // Handle image upload
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesSelected = React.useCallback((files: File[]) => {
     if (!canUploadImages && !planLoading) {
       showUpgradeForFeature('image-upload');
       return;
     }
-    const files = Array.from(event.target.files || []);
-    setUploadedImages([...uploadedImages, ...files]);
-  };
+    if (files.length === 0) return;
+    setUploadedImages((prev) => [...prev, ...files]);
+  }, [canUploadImages, planLoading, showUpgradeForFeature]);
 
   // Remove uploaded image
   const removeImage = (index: number) => {
-    setUploadedImages(uploadedImages.filter((_, i) => i !== index));
+    setUploadedImages((prev) => prev.filter((_, i) => i !== index));
   };
+
+  const handleJournalFieldChange = (field: JournalField, value: string) => {
+    switch (field) {
+      case 'journalEntry':
+        setJournalEntry(value);
+        break;
+      case 'quickNotes':
+        setQuickNotes(value);
+        break;
+      case 'lessonsLearned':
+        setLessonsLearned(value);
+        break;
+      case 'whatWentWell':
+        setWhatWentWell(value);
+        break;
+      case 'whatToImprove':
+        setWhatToImprove(value);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const tJournal = React.useCallback(
+    (key: string, values?: TranslationValues) => t(key, values),
+    [t]
+  );
 
   // Convert rule completion data from component format to API format
   const convertRuleCompletionDataForAPI = (playbookIds: string[], ruleData: RuleCompletionData[]) => {
@@ -1237,190 +1265,25 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
             </div>
           )}
 
-          {/* Journal Section */}
           {activeSection === 'journal' && (
-            <div className="space-y-6">
-
-              {/* Journal Entry */}
-              <div className="space-y-3">
-                <Label htmlFor="journalEntry" className="text-sm font-medium">
-                  {t('journal.journalEntry')}
-                </Label>
-                <Textarea
-                  id="journalEntry"
-                  placeholder={t('journal.journalEntryPlaceholder') || 'Write a detailed journal entry about this trade...'}
-                  value={journalEntry}
-                  onChange={(e) => setJournalEntry(e.target.value)}
-                  rows={4}
-                  className="w-full"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('journal.journalEntryDescription')}
-                </p>
-              </div>
-
-              {/* Quick Notes */}
-              <div className="space-y-3">
-                <Label htmlFor="quickNotes" className="text-sm font-medium">
-                  {t('journal.quickNotes')}
-                </Label>
-                <Textarea
-                  id="quickNotes"
-                  placeholder={t('journal.quickNotesPlaceholder') || 'Quick observations or reminders...'}
-                  value={quickNotes}
-                  onChange={(e) => setQuickNotes(e.target.value)}
-                  rows={2}
-                  className="w-full"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('journal.quickNotesDescription')}
-                </p>
-              </div>
-
-              {/* Lessons Learned */}
-              <div className="space-y-3">
-                <Label htmlFor="lessonsLearned" className="text-sm font-medium">
-                  {t('journal.lessonsLearned')}
-                </Label>
-                <Textarea
-                  id="lessonsLearned"
-                  placeholder={t('journal.lessonsLearnedPlaceholder') || 'What did you learn from this trade?'}
-                  value={lessonsLearned}
-                  onChange={(e) => setLessonsLearned(e.target.value)}
-                  rows={3}
-                  className="w-full"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('journal.lessonsLearnedDescription')}
-                </p>
-              </div>
-
-              {/* What Went Well */}
-              <div className="space-y-3">
-                <Label htmlFor="whatWentWell" className="text-sm font-medium">
-                  {t('journal.whatWentWell')}
-                </Label>
-                <Textarea
-                  id="whatWentWell"
-                  placeholder={t('journal.whatWentWellPlaceholder') || 'What aspects of this trade were successful?'}
-                  value={whatWentWell}
-                  onChange={(e) => setWhatWentWell(e.target.value)}
-                  rows={3}
-                  className="w-full"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('journal.whatWentWellDescription')}
-                </p>
-              </div>
-
-              {/* What To Improve */}
-              <div className="space-y-3">
-                <Label htmlFor="whatToImprove" className="text-sm font-medium">
-                  {t('journal.whatToImprove')}
-                </Label>
-                <Textarea
-                  id="whatToImprove"
-                  placeholder={t('journal.whatToImprovePlaceholder') || 'What could be improved for future trades?'}
-                  value={whatToImprove}
-                  onChange={(e) => setWhatToImprove(e.target.value)}
-                  rows={3}
-                  className="w-full"
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('journal.whatToImproveDescription')}
-                </p>
-              </div>
-
-              {/* Image Upload */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium">{t('journal.screenshotsCharts')}</Label>
-                  {!canUploadImages && !planLoading && (
-                    <div className="flex items-center gap-1">
-                      <Crown className="h-4 w-4 text-amber-600" />
-                      <span className="text-xs text-amber-600 font-medium">STARTER+</span>
-                    </div>
-                  )}
-                </div>
-                <div
-                  className={cn(
-                    "border-2 border-dashed rounded-lg p-6 transition-colors",
-                    canUploadImages
-                      ? "border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-600 cursor-pointer"
-                      : "border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 cursor-not-allowed"
-                  )}
-                  onClick={() => {
-                    if (!canUploadImages && !planLoading) {
-                      showUpgradeForFeature('image-upload');
-                    }
-                  }}
-                >
-                  <div className="text-center">
-                    <Upload className={cn(
-                      "mx-auto h-8 w-8 mb-3",
-                      canUploadImages ? "text-neutral-400" : "text-neutral-300 dark:text-neutral-600"
-                    )} />
-                    <div>
-                      <label
-                        htmlFor="file-upload"
-                        className={cn(
-                          "cursor-pointer",
-                          !canUploadImages && !planLoading && "cursor-not-allowed"
-                        )}
-                      >
-                        <span className={cn(
-                          "text-sm font-medium",
-                          canUploadImages
-                            ? "text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300"
-                            : "text-neutral-500 dark:text-neutral-400"
-                        )}>
-                          {t('journal.clickToUpload')}
-                        </span>
-                        <p className={cn(
-                          "text-xs mt-1",
-                          canUploadImages
-                            ? "text-muted-foreground"
-                            : "text-neutral-400 dark:text-neutral-500"
-                        )}>
-                          {t('journal.uploadFormat')}
-                        </p>
-                        <input
-                          id="file-upload"
-                          name="file-upload"
-                          type="file"
-                          multiple
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={handleImageUpload}
-                          disabled={!canUploadImages && !planLoading}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                {uploadedImages.length > 0 && (
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {uploadedImages.map((file, index) => (
-                      <div key={index} className="relative group">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={URL.createObjectURL(file)}
-                          alt={`Upload ${index + 1}`}
-                          className="w-full h-20 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
-                        />
-                        <button
-                          onClick={() => removeImage(index)}
-                          className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <JournalSection
+              mode="create"
+              values={{
+                journalEntry,
+                quickNotes,
+                lessonsLearned,
+                whatWentWell,
+                whatToImprove,
+              }}
+              onFieldChange={handleJournalFieldChange}
+              t={tJournal}
+              canUploadImages={Boolean(canUploadImages)}
+              loadingPlan={planLoading}
+              uploadedImages={uploadedImages}
+              onAddImages={handleFilesSelected}
+              onRemoveUploadedImage={removeImage}
+              onRequestUpgrade={() => showUpgradeForFeature('image-upload')}
+            />
           )}
 
           {/* Action Buttons */}
