@@ -288,7 +288,7 @@ export async function GET(request: NextRequest) {
       .limit(10);
 
     // 4. Daily Performance - Simplified approach
-    const chartStartDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const chartStartDate = startDate ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const recentTrades = await db
       .select()
       .from(trades)
@@ -392,7 +392,7 @@ export async function GET(request: NextRequest) {
       .groupBy(trades.type);
 
     // 7. Monthly Summary - Simplified with JavaScript processing
-    const monthlyStartDate = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+    const monthlyStartDate = startDate ?? new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
     const yearlyTrades = await db
       .select()
       .from(trades)
@@ -515,10 +515,7 @@ export async function GET(request: NextRequest) {
 
     const grossProfit = Number(pnlTotals?.grossProfit) || 0;
     const grossLoss = Number(pnlTotals?.grossLoss) || 0;
-    const totalFees = Number(pnlTotals?.totalFees) || 0;
-    const netProfit = grossProfit - totalFees;
-    const netLoss = grossLoss - totalFees;
-    const profitFactor = netLoss < 0 ? netProfit / Math.abs(netLoss) : 0;
+    const profitFactor = grossLoss < 0 ? grossProfit / Math.abs(grossLoss) : 0;
     const avgWinValue = Number(riskMetrics.avgWin) || 0;
     const avgLossValue = Number(riskMetrics.avgLoss) || 0;
     const winLossRatio = avgLossValue !== 0 ? Math.abs(avgWinValue / avgLossValue) : 0;
@@ -689,14 +686,14 @@ export async function GET(request: NextRequest) {
         daily: dailyPerformance.map(d => ({
           date: d.date,
           totalTrades: Number(d.totalTrades),
-          realizedPnl: Number(d.totalPnl) || 0,
+          totalPnl: Number(d.totalPnl) || 0,
           wins: Number(d.wins),
           losses: Number(d.losses)
         })),
         monthly: monthlySummary.map(m => ({
           month: m.month,
           totalTrades: Number(m.totalTrades),
-          realizedPnl: Number(m.totalPnl) || 0,
+          totalPnl: Number(m.totalPnl) || 0,
           winRate: Number(m.winRate) || 0
         }))
       },

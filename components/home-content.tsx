@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import Link from "next/link";
@@ -89,13 +89,15 @@ export function HomeContent() {
 
       <Dialog open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <DialogContent className="sm:max-w-sm overflow-hidden border-neutral-800 bg-neutral-950 p-0">
-          <DialogHeader className="px-4 py-3 border-b border-neutral-800">
-            <DialogTitle className="flex items-center gap-3 text-base">
-              <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center">
-                <BarChart3 className="w-5 h-5 text-black" />
-              </div>
-              Keptrade
-            </DialogTitle>
+          <DialogHeader className="px-4 py-3 border-b border-neutral-800 text-left">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="flex items-center gap-3 text-base">
+                <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5 text-black" />
+                </div>
+                Keptrade
+              </DialogTitle>
+            </div>
           </DialogHeader>
           <nav className="flex flex-col gap-2 px-4 py-4 text-base">
             <Link
