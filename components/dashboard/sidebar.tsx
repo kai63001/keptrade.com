@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Target,
   Files,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserButton } from "@clerk/nextjs";
@@ -56,6 +57,11 @@ const getMenuItems = () => [
     titleKey: "sidebar.files",
     icon: Files,
     href: "/dashboard/files",
+  },
+  {
+    titleKey: "sidebar.sync",
+    icon: RefreshCw,
+    href: "/dashboard/sync",
   },
   // {
   //   titleKey: 'sidebar.calendar',
