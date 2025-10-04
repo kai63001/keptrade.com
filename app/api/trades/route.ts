@@ -1,13 +1,15 @@
 import { currentUser } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
 import { trades, portfolios, users, tradeEntries, takeProfitLevels, tradePsychology, tradePlaybooks, manualCloses as manualClosesTable, userPreferences, tradeJournal } from '@/lib/db/schema';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, asc, sql, ilike, count, inArray } from 'drizzle-orm';
 import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breakeven';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { uploadTradeScreenshots } from '@/lib/storage/trade-files';
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
 import { canCreateTrade, canUseAdvancedTradeFeatures, canUsePsychologyTracking, canUseTakeProfits } from '@/lib/utils/trade-validation';
 import { validateImageFiles } from '@/lib/utils/image-validation';
+import { JOURNAL_FIELD_LIMITS } from '@/lib/constants/journal';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 // Interfaces for request data
 interface TakeProfitRequest {
@@ -134,130 +136,217 @@ export async function GET(request: Request) {
     const breakevenSettings = normalizeBreakevenSettings(preferences);
 
     // Get all trades for the portfolio with related data
-    const userTrades = await db.query.trades.findMany({
-      where: eq(trades.portfolioId, portfolioId),
-      orderBy: [desc(trades.createdAt)],
-      with: {
-        entries: true,
-        takeProfitLevels: true,
-        manualCloses: true,
-        psychology: true,
-        journal: true,
-        files: true,
-        tradePlaybooks: {
-          with: {
-            playbook: true,
-          },
-        },
-      }
-    });
-
-    const enrichedTrades = userTrades.map(trade => {
-      const realized = Number(trade.realizedPnl || '0');
-      const fees = Number(trade.totalFees || '0');
-      const netPnl = realized - fees;
-      const isClosed = trade.status === 'COMPLETED' || trade.status === 'CANCELLED' || trade.status === 'PARTIAL';
-      const hasManualCloses = trade.manualCloses && trade.manualCloses.length > 0;
-      const hasHitTakeProfits = trade.takeProfitLevels && trade.takeProfitLevels.some(tp => tp.isHit);
-      const hasStopLoss = trade.status === 'CANCELLED';
-      
-      // Check for multiple closing events
-      const closingEventCount = [hasManualCloses, hasHitTakeProfits, hasStopLoss].filter(Boolean).length;
-      const hasMultipleEvents = closingEventCount > 1;
-
-      let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE' = 'PENDING';
-
-      if (!isClosed) {
-        derivedStatus = 'PENDING';
-      } else {
-        const breakevenMatch = isBreakevenTrade(
-          netPnl,
-          {
-            initialQuantity: trade.initialQuantity,
-            averageEntryPrice: trade.averageEntryPrice,
-          },
-          breakevenSettings
-        );
-
-        if (breakevenMatch) {
-          derivedStatus = 'BREAKEVEN';
-        } else if (hasMultipleEvents) {
-          // If trade has multiple closing events, use MULTIPLE status
-          derivedStatus = 'MULTIPLE';
-        } else if (trade.status === 'CANCELLED') {
-          derivedStatus = 'SL';
-        } else if (hasManualCloses && !hasHitTakeProfits) {
-          derivedStatus = 'MANUAL';
-        } else if (hasHitTakeProfits && !hasManualCloses) {
-          derivedStatus = 'TP';
-        } else if (netPnl > 0) {
-          derivedStatus = 'TP';
-        } else if (netPnl < 0) {
-          derivedStatus = 'SL';
-        } else {
-          derivedStatus = 'MANUAL';
-        }
-      }
-
-      return {
-        ...trade,
-        derivedStatus,
-        netPnl,
-        hasMultipleEvents,
-      };
-    });
-
-    let filteredTrades = enrichedTrades;
+    const conditions = [eq(trades.portfolioId, portfolioId)];
 
     if (typeFilter !== 'ALL') {
-      filteredTrades = filteredTrades.filter(trade => trade.type === typeFilter);
-    }
-
-    if (statusFilter !== 'ALL') {
-      filteredTrades = filteredTrades.filter(trade => trade.derivedStatus === statusFilter);
+      conditions.push(eq(trades.type, typeFilter as 'BUY' | 'SELL'));
     }
 
     if (searchQuery) {
-      filteredTrades = filteredTrades.filter(trade => {
-        const symbolMatch = trade.symbol?.toLowerCase().includes(searchQuery);
-        return symbolMatch;
-      });
+      conditions.push(ilike(trades.symbol, `%${searchQuery.toUpperCase()}%`));
     }
 
-    filteredTrades.sort((a, b) => {
-      let aVal: number | string = 0;
-      let bVal: number | string = 0;
+    const baseWhere = conditions.length > 1 ? and(...conditions) : conditions[0];
 
+    const totalBaseCountResult = await db
+      .select({ count: count() })
+      .from(trades)
+      .where(baseWhere);
+    const totalBaseCount = Number(totalBaseCountResult[0]?.count ?? 0);
+
+    const sortExpressions = (() => {
       switch (sortField) {
         case 'symbol':
-          aVal = a.symbol || '';
-          bVal = b.symbol || '';
-          break;
-        case 'pnl':
-          aVal = a.netPnl;
-          bVal = b.netPnl;
-          break;
+          return [sortOrder === 'asc' ? asc(trades.symbol) : desc(trades.symbol)];
+        case 'pnl': {
+          const expression = sql`(COALESCE(${trades.realizedPnl}, '0')::numeric - COALESCE(${trades.totalFees}, '0')::numeric)`;
+          return [sortOrder === 'asc' ? sql`${expression} ASC` : sql`${expression} DESC`, desc(trades.createdAt)];
+        }
         case 'quantity':
-          aVal = Number.parseFloat(a.initialQuantity || '0');
-          bVal = Number.parseFloat(b.initialQuantity || '0');
-          break;
+          return [sortOrder === 'asc' ? asc(trades.initialQuantity) : desc(trades.initialQuantity)];
         case 'openTime':
         default:
-          aVal = new Date(a.openTime).getTime();
-          bVal = new Date(b.openTime).getTime();
-          break;
+          return [sortOrder === 'asc' ? asc(trades.openTime) : desc(trades.openTime)];
+      }
+    })();
+
+    const batchSize = Math.max(perPage * 3, 25);
+
+    let offset = 0;
+    let matchingCount = 0;
+    const allSummaries: Array<{
+      id: string;
+      netPnl: number;
+      derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE';
+      hasMultipleEvents: boolean;
+      base: {
+        symbol: string;
+        type: 'BUY' | 'SELL';
+        status: 'PENDING' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED';
+        initialQuantity: string;
+        averageEntryPrice: string | null;
+        averageExitPrice: string | null;
+        totalFees: string | null;
+        realizedPnl: string | null;
+        unrealizedPnl: string | null;
+        openTime: Date;
+        closeTime: Date | null;
+      };
+    }> = [];
+
+    while (offset < totalBaseCount) {
+      const batch = await db
+        .select({
+          id: trades.id,
+          symbol: trades.symbol,
+          type: trades.type,
+          status: trades.status,
+          initialQuantity: trades.initialQuantity,
+          averageEntryPrice: trades.averageEntryPrice,
+          averageExitPrice: trades.averageExitPrice,
+          totalFees: trades.totalFees,
+          realizedPnl: trades.realizedPnl,
+          unrealizedPnl: trades.unrealizedPnl,
+          openTime: trades.openTime,
+          closeTime: trades.closeTime,
+          manualClosesCount: sql<number>`(
+            SELECT COUNT(*) FROM manual_closes
+            WHERE manual_closes.trade_id = ${trades.id}
+          )`,
+          hitTakeProfitCount: sql<number>`(
+            SELECT COUNT(*) FROM take_profit_levels
+            WHERE take_profit_levels.trade_id = ${trades.id}
+              AND take_profit_levels.is_hit = true
+          )`,
+        })
+        .from(trades)
+        .where(baseWhere)
+        .orderBy(...sortExpressions)
+        .limit(batchSize)
+        .offset(offset);
+
+      if (batch.length === 0) {
+        break;
       }
 
-      if (aVal < bVal) return sortOrder === 'asc' ? -1 : 1;
-      if (aVal > bVal) return sortOrder === 'asc' ? 1 : -1;
-      return 0;
-    });
+      for (const record of batch) {
+        const realized = Number(record.realizedPnl || '0');
+        const fees = Number(record.totalFees || '0');
+        const netPnl = realized - fees;
+        const isClosed = record.status === 'COMPLETED' || record.status === 'CANCELLED' || record.status === 'PARTIAL';
+        const hasManualCloses = Number(record.manualClosesCount || 0) > 0;
+        const hasHitTakeProfits = Number(record.hitTakeProfitCount || 0) > 0;
+        const hasStopLoss = record.status === 'CANCELLED';
+        const closingEventCount = [hasManualCloses, hasHitTakeProfits, hasStopLoss].filter(Boolean).length;
+        const hasMultipleEvents = closingEventCount > 1;
 
-    const totalItems = filteredTrades.length;
+        let derivedStatus: 'PENDING' | 'TP' | 'SL' | 'MANUAL' | 'BREAKEVEN' | 'MULTIPLE' = 'PENDING';
+
+        if (!isClosed) {
+          derivedStatus = 'PENDING';
+        } else {
+          const breakevenMatch = isBreakevenTrade(
+            netPnl,
+            {
+              initialQuantity: record.initialQuantity,
+              averageEntryPrice: record.averageEntryPrice,
+            },
+            breakevenSettings
+          );
+
+          if (breakevenMatch) {
+            derivedStatus = 'BREAKEVEN';
+          } else if (hasMultipleEvents) {
+            derivedStatus = 'MULTIPLE';
+          } else if (record.status === 'CANCELLED') {
+            derivedStatus = 'SL';
+          } else if (hasManualCloses && !hasHitTakeProfits) {
+            derivedStatus = 'MANUAL';
+          } else if (hasHitTakeProfits && !hasManualCloses) {
+            derivedStatus = 'TP';
+          } else if (netPnl > 0) {
+            derivedStatus = 'TP';
+          } else if (netPnl < 0) {
+            derivedStatus = 'SL';
+          } else {
+            derivedStatus = 'MANUAL';
+          }
+        }
+
+        const statusMatches = statusFilter === 'ALL' || derivedStatus === statusFilter;
+        if (!statusMatches) {
+          continue;
+        }
+
+        matchingCount += 1;
+        allSummaries.push({
+          id: record.id,
+          netPnl,
+          derivedStatus,
+          hasMultipleEvents,
+          base: {
+            symbol: record.symbol,
+            type: record.type,
+            status: record.status,
+            initialQuantity: record.initialQuantity,
+            averageEntryPrice: record.averageEntryPrice,
+            averageExitPrice: record.averageExitPrice,
+            totalFees: record.totalFees,
+            realizedPnl: record.realizedPnl,
+            unrealizedPnl: record.unrealizedPnl,
+            openTime: record.openTime,
+            closeTime: record.closeTime,
+          },
+        });
+      }
+
+      offset += batchSize;
+    }
+
+    const totalItems = matchingCount;
     const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
     const currentPage = Math.min(page, totalPages);
     const startIndex = (currentPage - 1) * perPage;
-    const paginatedTrades = filteredTrades.slice(startIndex, startIndex + perPage);
+    const pageSummaries = allSummaries.slice(startIndex, startIndex + perPage);
+
+    const pageIds = pageSummaries.map((summary) => summary.id);
+    let paginatedTrades: unknown[] = [];
+
+    if (pageIds.length > 0) {
+      const details = await db.query.trades.findMany({
+        where: inArray(trades.id, pageIds),
+        with: {
+          entries: true,
+          takeProfitLevels: true,
+          manualCloses: true,
+          psychology: true,
+          journal: true,
+          files: true,
+          tradePlaybooks: {
+            with: {
+              playbook: true,
+            },
+          },
+        },
+      });
+
+      const detailMap = new Map(details.map((detail) => [detail.id, detail]));
+      paginatedTrades = pageSummaries
+        .map((summary) => {
+          const detail = detailMap.get(summary.id);
+          if (!detail) return null;
+          return {
+            ...detail,
+            ...summary.base,
+            derivedStatus: summary.derivedStatus,
+            netPnl: summary.netPnl,
+            hasMultipleEvents: summary.hasMultipleEvents,
+          };
+        })
+        .filter((value): value is NonNullable<typeof value> => value !== null);
+    } else {
+      paginatedTrades = [];
+    }
 
     return Response.json({
       success: true,
@@ -285,6 +374,14 @@ export async function POST(request: Request) {
 
     if (!clerkUser) {
       return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const RATE_LIMIT_WINDOW = 60_000; // 1 minute
+    const RATE_LIMIT_MAX = 30;
+    if (!checkRateLimit(clerkUser.id, 'trade:create', RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)) {
+      return Response.json({
+        error: 'Too many trade creations. Please slow down and try again shortly.',
+      }, { status: 429 });
     }
 
     const contentType = request.headers.get('content-type') ?? '';
@@ -342,23 +439,120 @@ export async function POST(request: Request) {
       journal,
     } = (payload ?? {}) as Partial<TradeCreationPayload>;
 
+    const validationErrors: string[] = [];
+
+    const sanitizeString = (value: unknown, label: string, options?: { maxLength?: number; allowEmpty?: boolean }) => {
+      if (typeof value !== 'string') {
+        return '';
+      }
+      const trimmed = value.trim();
+      if (!options?.allowEmpty && trimmed.length === 0) {
+        return '';
+      }
+      if (options?.maxLength && trimmed.length > options.maxLength) {
+        validationErrors.push(`${label} must be ${options.maxLength} characters or fewer.`);
+        return trimmed.slice(0, options.maxLength);
+      }
+      return trimmed;
+    };
+
+    const sanitizeJournalField = (value: unknown, key: keyof typeof JOURNAL_FIELD_LIMITS) => {
+      const trimmed = typeof value === 'string' ? value.trim() : '';
+      if (!trimmed) {
+        return null;
+      }
+      const limit = JOURNAL_FIELD_LIMITS[key];
+      if (trimmed.length > limit) {
+        validationErrors.push(`Journal field "${key}" exceeds ${limit} characters.`);
+        return trimmed.slice(0, limit);
+      }
+      return trimmed;
+    };
+
+    const clampConfidence = (value: unknown) => {
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        return Math.min(Math.max(Math.round(value), 0), 10);
+      }
+      if (typeof value === 'string') {
+        const parsed = Number.parseInt(value, 10);
+        if (Number.isFinite(parsed)) {
+          return Math.min(Math.max(parsed, 0), 10);
+        }
+      }
+      return null;
+    };
+
+    const parseDecimal = (raw: unknown, label: string, { min = 0, max = 1_000_000_000, allowZero = false }: { min?: number; max?: number; allowZero?: boolean }) => {
+      if (raw === undefined || raw === null || raw === '') {
+        return null;
+      }
+      const valueNumber = typeof raw === 'number' ? raw : parseFloat(String(raw));
+      if (!Number.isFinite(valueNumber)) {
+        validationErrors.push(`${label} must be a valid number.`);
+        return null;
+      }
+      if ((!allowZero && valueNumber <= min) || (allowZero && valueNumber < min)) {
+        validationErrors.push(`${label} must be greater than ${allowZero ? 'or equal to ' : ''}${min}.`);
+      }
+      if (Math.abs(valueNumber) > max) {
+        validationErrors.push(`${label} is too large.`);
+      }
+      return valueNumber;
+    };
+
     if (!portfolioId || !symbol || !type || !quantity || !entryPrice) {
       return Response.json({
         error: 'Missing required fields: portfolioId, symbol, type, quantity, entryPrice',
       }, { status: 400 });
     }
 
-    // Validate totalFees if provided
-    let normalizedFee = '0';
-    if (totalFees) {
-      const feeNumber = parseFloat(totalFees);
-      if (isNaN(feeNumber) || feeNumber < 0) {
-        return Response.json({
-          error: 'Total fees must be a valid positive number or zero',
-        }, { status: 400 });
-      }
-      normalizedFee = feeNumber.toFixed(2);
+    const normalizedSymbol = sanitizeString(symbol, 'Symbol', { maxLength: 32 });
+    if (!normalizedSymbol) {
+      validationErrors.push('Symbol is required.');
     }
+    const normalizedType = type.toUpperCase();
+
+    if (normalizedType !== 'BUY' && normalizedType !== 'SELL') {
+      validationErrors.push('Trade type must be BUY or SELL.');
+    }
+
+    const quantityNumber = parseDecimal(quantity, 'Quantity', { min: 0, max: 1_000_000_000 });
+    const entryPriceNumber = parseDecimal(entryPrice, 'Entry price', { min: 0, max: 1_000_000 });
+
+    const normalizedQuantity = quantityNumber !== null ? quantityNumber.toString() : String(quantity);
+    const normalizedEntryPrice = entryPriceNumber !== null ? entryPriceNumber.toString() : String(entryPrice);
+
+    let normalizedFee = '0';
+    if (totalFees !== undefined && totalFees !== null && totalFees !== '') {
+      const feeNumber = parseDecimal(totalFees, 'Fees', { min: 0, max: 1_000_000, allowZero: true });
+      if (feeNumber !== null) {
+        normalizedFee = feeNumber.toFixed(2);
+      }
+    }
+
+    const sanitizedPsychology = psychology ? {
+      emotionBefore: sanitizeString(psychology.emotionBefore, 'Emotion before trade', { maxLength: 60, allowEmpty: true }) || null,
+      emotionAfter: sanitizeString(psychology.emotionAfter, 'Emotion after trade', { maxLength: 60, allowEmpty: true }) || null,
+      confidenceLevel: clampConfidence(psychology.confidenceLevel),
+      wasPlanned: typeof psychology.wasPlanned === 'boolean' ? psychology.wasPlanned : true,
+      followedRules: typeof psychology.followedRules === 'boolean' ? psychology.followedRules : true,
+      marketCondition: sanitizeString(psychology.marketCondition, 'Market condition', { maxLength: 120, allowEmpty: true }) || null,
+    } : undefined;
+
+    const sanitizedJournal = journal ? {
+      journalEntry: sanitizeJournalField(journal.journalEntry, 'journalEntry'),
+      quickNotes: sanitizeJournalField(journal.quickNotes, 'quickNotes'),
+      lessonsLearned: sanitizeJournalField(journal.lessonsLearned, 'lessonsLearned'),
+      whatWentWell: sanitizeJournalField(journal.whatWentWell, 'whatWentWell'),
+      whatToImprove: sanitizeJournalField(journal.whatToImprove, 'whatToImprove'),
+    } : undefined;
+
+    if (validationErrors.length > 0) {
+      return Response.json({ error: 'Validation failed', details: validationErrors }, { status: 400 });
+    }
+
+    // Validate totalFees if provided
+    // normalizedFee already set above
 
     // Check if user can create more trades this month
     const tradeValidation = await canCreateTrade();
@@ -380,6 +574,29 @@ export async function POST(request: Request) {
 
     if (!portfolio) {
       return Response.json({ error: 'Portfolio not found' }, { status: 404 });
+    }
+
+    if (typeof stopLoss === 'string') {
+      parseDecimal(stopLoss, 'Stop loss price', { min: 0, max: 1_000_000 });
+    } else if (stopLoss && typeof stopLoss === 'object' && 'price' in stopLoss && stopLoss.price) {
+      parseDecimal(stopLoss.price, 'Stop loss price', { min: 0, max: 1_000_000 });
+    }
+
+    if (Array.isArray(takeProfits)) {
+      takeProfits.forEach((tp, index) => {
+        parseDecimal(tp.price, `Take profit ${index + 1} price`, { min: 0, max: 1_000_000 });
+        parseDecimal(tp.quantity, `Take profit ${index + 1} quantity`, { min: 0, max: 1_000_000_000 });
+      });
+    }
+
+    if (Array.isArray(manualCloses)) {
+      manualCloses.forEach((mc, index) => {
+        parseDecimal(mc.price, `Manual close ${index + 1} price`, { min: 0, max: 1_000_000 });
+        parseDecimal(mc.quantity, `Manual close ${index + 1} quantity`, { min: 0, max: 1_000_000_000 });
+        if (mc.fees !== undefined && mc.fees !== null && mc.fees !== '') {
+          parseDecimal(mc.fees, `Manual close ${index + 1} fees`, { min: 0, max: 1_000_000, allowZero: true });
+        }
+      });
     }
 
     const normalizedStopLoss: StopLossInput | null =
@@ -404,12 +621,12 @@ export async function POST(request: Request) {
       : [];
 
     const normalizedManualCloses: ManualCloseInput[] = Array.isArray(manualCloses)
-      ? manualCloses.map((mc: ManualCloseRequest) => ({
+      ? manualCloses.map((mc: ManualCloseRequest, index) => ({
           price: mc.price,
           quantity: mc.quantity,
           fees: mc.fees,
           executionTime: mc.executionTime,
-          reason: mc.reason,
+          reason: sanitizeString(mc.reason, `Manual close ${index + 1} reason`, { maxLength: 200, allowEmpty: true }) || undefined,
         }))
       : [];
 
@@ -450,10 +667,10 @@ export async function POST(request: Request) {
 
     try {
       computation = prepareTradeComputation({
-        symbol,
-        type: type.toUpperCase() as 'BUY' | 'SELL',
-        quantity,
-        entryPrice,
+        symbol: normalizedSymbol,
+        type: normalizedType as 'BUY' | 'SELL',
+        quantity: normalizedQuantity,
+        entryPrice: normalizedEntryPrice,
         executionTime,
         stopLoss: normalizedStopLoss,
         takeProfits: normalizedTakeProfits,
@@ -519,15 +736,15 @@ export async function POST(request: Request) {
         );
       }
 
-      if (psychology) {
+      if (sanitizedPsychology) {
         const psychologyData = {
           tradeId: tradeRecord.id,
-          emotionBefore: psychology.emotionBefore?.trim() || null,
-          emotionAfter: psychology.emotionAfter?.trim() || null,
-          confidenceLevel: psychology.confidenceLevel ? (typeof psychology.confidenceLevel === 'number' ? psychology.confidenceLevel : parseInt(psychology.confidenceLevel.toString())) : null,
-          wasPlanned: psychology.wasPlanned ?? true,
-          followedRules: psychology.followedRules ?? true,
-          marketCondition: psychology.marketCondition?.trim() || null,
+          emotionBefore: sanitizedPsychology.emotionBefore,
+          emotionAfter: sanitizedPsychology.emotionAfter,
+          confidenceLevel: sanitizedPsychology.confidenceLevel ?? null,
+          wasPlanned: sanitizedPsychology.wasPlanned ?? true,
+          followedRules: sanitizedPsychology.followedRules ?? true,
+          marketCondition: sanitizedPsychology.marketCondition,
           createdAt: new Date(),
         };
 
@@ -553,14 +770,14 @@ export async function POST(request: Request) {
       }
 
       // Insert journal data if provided
-      if (journal && (journal.journalEntry || journal.quickNotes || journal.lessonsLearned || journal.whatWentWell || journal.whatToImprove)) {
+      if (sanitizedJournal && (sanitizedJournal.journalEntry || sanitizedJournal.quickNotes || sanitizedJournal.lessonsLearned || sanitizedJournal.whatWentWell || sanitizedJournal.whatToImprove)) {
         const journalData = {
           tradeId: tradeRecord.id,
-          journalEntry: journal.journalEntry?.trim() || null,
-          quickNotes: journal.quickNotes?.trim() || null,
-          lessonsLearned: journal.lessonsLearned?.trim() || null,
-          whatWentWell: journal.whatWentWell?.trim() || null,
-          whatToImprove: journal.whatToImprove?.trim() || null,
+          journalEntry: sanitizedJournal.journalEntry,
+          quickNotes: sanitizedJournal.quickNotes,
+          lessonsLearned: sanitizedJournal.lessonsLearned,
+          whatWentWell: sanitizedJournal.whatWentWell,
+          whatToImprove: sanitizedJournal.whatToImprove,
           createdAt: new Date(),
           updatedAt: new Date(),
         };

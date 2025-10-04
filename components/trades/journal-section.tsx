@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { JOURNAL_FIELD_LIMITS } from "@/lib/constants/journal";
 
 export type JournalField = "journalEntry" | "quickNotes" | "lessonsLearned" | "whatWentWell" | "whatToImprove";
 
@@ -97,6 +98,9 @@ export function JournalSection({
 
   const renderTextarea = (key: JournalField, Icon: React.ComponentType<{ className?: string }>, rows: number) => {
     const value = values[key] || "";
+    const limit = JOURNAL_FIELD_LIMITS[key];
+    const remaining = Math.max(0, limit - value.length);
+    const nearingLimit = remaining <= Math.max(25, Math.floor(limit * 0.1));
     return (
       <div key={key} className="space-y-2">
         <div className="flex items-center justify-between">
@@ -123,9 +127,30 @@ export function JournalSection({
             rows={rows}
             placeholder={t(`journal.${key}Placeholder`)}
             value={value}
-            onChange={(event) => onFieldChange(key, event.target.value)}
-            className="min-h-[120px] resize-y"
+            onChange={(event) => {
+              const nextValue = event.target.value.slice(0, limit);
+              onFieldChange(key, nextValue);
+            }}
+            maxLength={limit}
+            className={cn(
+              "min-h-[120px] resize-y",
+              nearingLimit && "border-amber-500/70 focus-visible:ring-amber-500/40"
+            )}
           />
+        </div>
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>{t("journal.characterLimit", { count: limit })}</span>
+          <span
+            className={cn(
+              "font-medium",
+              remaining === 0 && "text-red-500",
+              remaining > 0 && nearingLimit && "text-amber-600"
+            )}
+          >
+            {remaining > 0
+              ? t("journal.charactersRemaining", { count: remaining })
+              : t("journal.charactersExceeded")}
+          </span>
         </div>
       </div>
     );
@@ -166,12 +191,12 @@ export function JournalSection({
                   variant="secondary"
                   size="sm"
                   className="text-xs"
-                  onClick={() =>
-                    onFieldChange(
-                      "quickNotes",
-                      values.quickNotes ? `${values.quickNotes}\n${template}` : template
-                    )
-                  }
+                  onClick={() => {
+                    const limit = JOURNAL_FIELD_LIMITS.quickNotes;
+                    const prefix = values.quickNotes ? `${values.quickNotes}${values.quickNotes.endsWith('\n') ? '' : '\n'}` : '';
+                    const combined = `${prefix}${template}`.slice(0, limit);
+                    onFieldChange("quickNotes", combined);
+                  }}
                 >
                   {template}
                 </Button>

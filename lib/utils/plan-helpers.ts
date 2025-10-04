@@ -39,6 +39,11 @@ export const planHelpers = {
     return plan === 'STARTER' || plan === 'PRO';
   },
 
+  // Check if user can import trades via CSV
+  canImportTrades(plan: PlanType): boolean {
+    return plan === 'STARTER' || plan === 'PRO';
+  },
+
   // Check if user can create more playbooks
   canCreatePlaybook(plan: PlanType, currentCount: number): boolean {
     const limit = planLimits[plan].maxPlaybooks;

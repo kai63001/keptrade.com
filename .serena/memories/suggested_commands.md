@@ -1,0 +1,7 @@
+- `npm install` (or `bun install` per README) to install dependencies without touching lockfile.
+- `npm run dev` / `npm run dev:turbo` start Next.js dev server; `npm run build` and `npm run start` for production bundle and preview.
+- `npm run lint` for ESLint.
+- Drizzle workflow: `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, `npm run db:check`, plus `npm run db:push[-force]`, `npm run db:drop`, `npm run db:studio` as needed.
+- Cloudflare workflows: `npm run build:workers`, `npm run dev:workers`, `npm run deploy:preview`, `npm run deploy:prod`.
+- Utility TS scripts under `scripts/`: run via `npx tsx scripts/<name>.ts`.
+- General shell: `ls`, `rg`, `sed`, `git status`, `git diff` (Darwin environment, zsh shell).
