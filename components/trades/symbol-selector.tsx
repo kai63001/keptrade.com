@@ -188,11 +188,6 @@ export function SymbolSelector({ value, onChange }: SymbolSelectorProps) {
 
   const isSearching = searchQuery.trim().length > 0;
   const activeCategoryOption = getCategoryOption(activeCategory) ?? CATEGORY_OPTIONS[0];
-  const symbolsToDisplay = isSearching
-    ? searchResults
-    : activeCategory === 'custom'
-      ? []
-      : activeCategoryOption.symbols;
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -465,7 +460,7 @@ export function SymbolSelector({ value, onChange }: SymbolSelectorProps) {
                         Search results
                       </h3>
                       <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                        {searchResults.length} match{searchResults.length === 1 ? '' : 'es'} for "{searchQuery}"
+                        {searchResults.length} match{searchResults.length === 1 ? '' : 'es'} for &quot;{searchQuery}&quot;
                       </p>
                     </div>
 
@@ -479,7 +474,7 @@ export function SymbolSelector({ value, onChange }: SymbolSelectorProps) {
                       <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-neutral-300 p-8 text-center dark:border-neutral-700">
                         <div>
                           <p className="font-medium text-neutral-900 dark:text-white">
-                            No symbols found for "{searchQuery}"
+                            No symbols found for &quot;{searchQuery}&quot;
                           </p>
                           <p className="text-sm text-neutral-500 dark:text-neutral-400">
                             Create a custom instrument with the correct contract and tick settings.

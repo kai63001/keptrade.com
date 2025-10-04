@@ -27,7 +27,10 @@ export function PricingModal({ open, onOpenChange, currentPlan = 'free' }: Prici
   const router = useRouter();
 
   const onPlanUpgrade = (planId: PricingPlan['id']) => {
-    // Navigate to upgrade page for all plans
+    if (planId === currentPlan) {
+      onOpenChange(false);
+      return;
+    }
     router.push('/dashboard/upgrade');
     onOpenChange(false);
   };

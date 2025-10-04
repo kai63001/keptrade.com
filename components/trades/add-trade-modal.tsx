@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { CalendarIcon, Plus, Trash2, Clock, DollarSign } from 'lucide-react';
-import { useDateTimeInput, useConvertDateTime } from '@/hooks/useDateTimeInput';
+import { useDateTimeInput } from '@/hooks/useDateTimeInput';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -76,7 +76,6 @@ interface ManualClose {
 export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
   const { formatters } = useUserTimePreferencesWithFormatters();
-  const { formatForDateTimeLocal, toUtc } = useConvertDateTime();
 
   // Portfolio integration
   const activePortfolio = useActivePortfolio();
@@ -174,10 +173,10 @@ export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalPr
     }
   };
 
-  const showUpgradeForFeature = (feature: FeatureType) => {
+  const showUpgradeForFeature = React.useCallback((feature: FeatureType) => {
     setUpgradeFeature(feature);
     setShowUpgradeModal(true);
-  };
+  }, []);
 
 
   // Add new target

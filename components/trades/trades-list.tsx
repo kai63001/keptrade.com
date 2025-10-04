@@ -91,7 +91,6 @@ interface TradesListProps {
 
 export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const router = useRouter();
-  const locale = useLocale();
   
   // User timezone preferences
   const { formatters } = useUserTimePreferencesWithFormatters();
