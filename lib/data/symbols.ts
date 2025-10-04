@@ -1,7 +1,7 @@
 export interface SymbolData {
   symbol: string;
   name: string;
-  category: 'forex' | 'crypto' | 'stocks' | 'indices' | 'commodities' | 'custom';
+  category: 'forex' | 'crypto' | 'stocks' | 'indices' | 'commodities' | 'futures' | 'custom';
   contractSize: number;
   minLot: number;
   maxLot: number;
@@ -97,11 +97,35 @@ export const COMMODITIES_SYMBOLS: SymbolData[] = [
   { symbol: 'UKOIL', name: 'UK Brent Oil', category: 'commodities', contractSize: 1000, minLot: 0.01, maxLot: 500, leverage: [1, 10, 20, 33], pipSize: 0.01, spread: 0.05 },
 ];
 
+// Futures contracts (tick sizes map to pipSize for PnL calculations)
+export const FUTURES_SYMBOLS: SymbolData[] = [
+  { symbol: 'ES', name: 'E-mini S&P 500 Futures', category: 'futures', contractSize: 50, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.25 },
+  { symbol: 'MES', name: 'Micro E-mini S&P 500 Futures', category: 'futures', contractSize: 5, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.25 },
+  { symbol: 'NQ', name: 'E-mini Nasdaq 100 Futures', category: 'futures', contractSize: 20, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.5 },
+  { symbol: 'MNQ', name: 'Micro E-mini Nasdaq Futures', category: 'futures', contractSize: 2, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.5 },
+  { symbol: 'YM', name: 'E-mini Dow Jones Futures', category: 'futures', contractSize: 5, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 1, spread: 1 },
+  { symbol: 'MYM', name: 'Micro E-mini Dow Jones Futures', category: 'futures', contractSize: 0.5, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 1, spread: 1 },
+  { symbol: 'RTY', name: 'E-mini Russell 2000 Futures', category: 'futures', contractSize: 50, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.1, spread: 0.3 },
+  { symbol: 'M2K', name: 'Micro E-mini Russell 2000 Futures', category: 'futures', contractSize: 5, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.1, spread: 0.3 },
+  { symbol: '6E', name: 'Euro FX Futures', category: 'futures', contractSize: 125000, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.00005, spread: 0.0001 },
+  { symbol: '6B', name: 'British Pound Futures', category: 'futures', contractSize: 62500, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.0001, spread: 0.0002 },
+  { symbol: '6J', name: 'Japanese Yen Futures', category: 'futures', contractSize: 12500000, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.0000005, spread: 0.000001 },
+  { symbol: 'CL', name: 'Crude Oil Futures (NYMEX)', category: 'futures', contractSize: 1000, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 33], pipSize: 0.01, spread: 0.05 },
+  { symbol: 'GC', name: 'Gold Futures (COMEX)', category: 'futures', contractSize: 100, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.1, spread: 0.1 },
+  { symbol: 'SI', name: 'Silver Futures (COMEX)', category: 'futures', contractSize: 5000, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.005, spread: 0.01 },
+  { symbol: 'ZB', name: '30-Year Treasury Bond Futures', category: 'futures', contractSize: 1000, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.03125, spread: 0.03125 },
+  { symbol: 'ZN', name: '10-Year Treasury Note Futures', category: 'futures', contractSize: 1000, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.015625, spread: 0.015625 },
+  { symbol: 'ZW', name: 'Wheat Futures (CBOT)', category: 'futures', contractSize: 50, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.5 },
+  { symbol: 'ZS', name: 'Soybean Futures (CBOT)', category: 'futures', contractSize: 50, minLot: 1, maxLot: 100, leverage: [1, 5, 10, 20, 50], pipSize: 0.25, spread: 0.5 },
+  { symbol: 'HE', name: 'Lean Hog Futures (CME)', category: 'futures', contractSize: 400, minLot: 1, maxLot: 50, leverage: [1, 5, 10, 20, 50], pipSize: 0.025, spread: 0.05 },
+];
+
 // All symbols combined
 export const ALL_SYMBOLS: SymbolData[] = [
   ...FOREX_SYMBOLS,
   ...CRYPTO_SYMBOLS,
   ...INDICES_SYMBOLS,
+  ...FUTURES_SYMBOLS,
   ...COMMODITIES_SYMBOLS,
 ];
 
@@ -130,4 +154,3 @@ export const formatContractSize = (contractSize: number): string => {
   }
   return contractSize.toString();
 };
-

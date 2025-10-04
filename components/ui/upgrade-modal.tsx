@@ -112,7 +112,7 @@ const featureConfig: Record<FeatureType, FeatureInfo> = {
     description: 'Advanced trading analytics and performance insights',
     icon: <Sparkles className="w-5 h-5" />,
     benefits: ['Performance analytics', 'Win rate statistics', 'Profit/loss analysis', 'Trading pattern recognition'],
-    requiredPlan: 'PRO'
+    requiredPlan: 'STARTER'
   },
   'unlimited-portfolios': {
     title: 'Unlimited Portfolios',

@@ -82,7 +82,11 @@ export class PnLCalculator {
       pipValue = this.calculateForexPipValue(symbolData, contractValue, (entryPrice + exitPrice) / 2);
     } else if (symbolData.category === 'crypto') {
       pipValue = this.calculateCryptoPipValue(symbolData, contractValue);
-    } else if (symbolData.category === 'indices' || symbolData.category === 'commodities') {
+    } else if (
+      symbolData.category === 'indices' ||
+      symbolData.category === 'commodities' ||
+      symbolData.category === 'futures'
+    ) {
       pipValue = this.calculateIndicesCommoditiesPipValue(symbolData, contractValue);
     } else {
       // Default calculation for custom symbols
@@ -140,7 +144,7 @@ export class PnLCalculator {
   }
 
   /**
-   * Calculate pip value for indices and commodities
+   * Calculate pip value for indices, commodities, and futures contracts
    */
   private static calculateIndicesCommoditiesPipValue(symbolData: SymbolData, contractValue: number): number {
     return contractValue * symbolData.pipSize;

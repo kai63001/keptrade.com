@@ -237,18 +237,18 @@
     "title": "Dashboard",
     "welcome": "Welcome back! Here's an overview of your trading activity.",
     "sidebar": {
-    "dashboard": "Dashboard",
-    "trades": "Trades",
-    "journal": "Journal",
-    "playbooks": "Playbooks",
-    "analytics": "Analytics",
-    "portfolio": "Portfolio",
-    "files": "Files",
-    "sync": "Sync",
-    "calendar": "Calendar",
-    "notifications": "Notifications",
-    "settings": "Settings"
-  },
+      "dashboard": "Dashboard",
+      "trades": "Trades",
+      "journal": "Journal",
+      "playbooks": "Playbooks",
+      "analytics": "Analytics",
+      "portfolio": "Portfolio",
+      "files": "Files",
+      "sync": "Sync",
+      "calendar": "Calendar",
+      "notifications": "Notifications",
+      "settings": "Settings"
+    },
     "stats": {
       "totalPL": "Total P&L",
       "winRate": "Win Rate",
@@ -354,26 +354,26 @@
       },
       "actions": {
         "cancel": "Cancel",
-      "create": "Create Portfolio",
-      "creating": "Creating..."
+        "create": "Create Portfolio",
+        "creating": "Creating..."
+      },
+      "messages": {
+        "nameRequired": "Portfolio name is required",
+        "invalidAmount": "Enter a valid transaction amount greater than zero.",
+        "invalidDate": "Choose a valid transaction date and time.",
+        "createSuccess": "Portfolio created successfully",
+        "createError": "Failed to create portfolio",
+        "transactionCreateSuccess": "Transaction recorded successfully",
+        "transactionCreateError": "Failed to record transaction",
+        "transactionUpdateSuccess": "Transaction updated",
+        "transactionUpdateError": "Failed to update transaction",
+        "transactionDeleteSuccess": "Transaction removed",
+        "transactionDeleteError": "Failed to remove transaction"
+      },
+      "navigation": {
+        "back": "Back to portfolios"
+      }
     },
-    "messages": {
-      "nameRequired": "Portfolio name is required",
-      "invalidAmount": "Enter a valid transaction amount greater than zero.",
-      "invalidDate": "Choose a valid transaction date and time.",
-      "createSuccess": "Portfolio created successfully",
-      "createError": "Failed to create portfolio",
-      "transactionCreateSuccess": "Transaction recorded successfully",
-      "transactionCreateError": "Failed to record transaction",
-      "transactionUpdateSuccess": "Transaction updated",
-      "transactionUpdateError": "Failed to update transaction",
-      "transactionDeleteSuccess": "Transaction removed",
-      "transactionDeleteError": "Failed to remove transaction"
-    },
-    "navigation": {
-      "back": "Back to portfolios"
-    }
-  },
     "manage": {
       "title": "Manage Portfolios",
       "subtitle": "View and manage all your trading portfolios",
@@ -1110,6 +1110,170 @@
     "errors": {
       "noPortfolio": "No active portfolio selected. Please select a portfolio from the top left.",
       "loadFailed": "Failed to load analytics"
+    },
+    "gating": {
+      "badge": "Starter+",
+      "title": "Unlock advanced analytics",
+      "description": "Upgrade to the Starter plan to access duration analytics, best-time charts, symbol efficiency map, and deep psychology insights.",
+      "cta": "Upgrade plan",
+      "subtext": "Advanced analytics is available on Starter and Pro plans."
+    },
+    "advanced": {
+      "snapshot": {
+        "title": "Advanced Performance Snapshot",
+        "description": "High-level risk and efficiency metrics to benchmark your trading edge.",
+        "metrics": {
+          "sharpe": "Sharpe Ratio",
+          "expectancy": "Expectancy / Trade",
+          "riskReward": "Risk-Reward Ratio",
+          "profitFactor": "Profit Factor",
+          "avgWin": "Average Win",
+          "avgLoss": "Average Loss",
+          "maxDrawdown": "Max Drawdown"
+        },
+        "details": {
+          "sharpe": "Risk-adjusted performance (aim for ≥ 1.0)",
+          "expectancy": "Expected value of each trade",
+          "riskReward": "Reward per unit of risk",
+          "profitFactor": "Total gross profit vs. gross loss",
+          "avgWin": "Mean P&L when trades finish positive",
+          "avgLoss": "Mean P&L when trades finish negative",
+          "maxDrawdown": "Largest peak-to-trough drawdown"
+        }
+      },
+      "symbolEfficiency": {
+        "title": "Symbol Efficiency Map",
+        "description": "Win rate versus average P&L with bubble size showing trade volume.",
+        "tooltip": {
+          "winRate": "Win Rate",
+          "avgPnl": "Average P&L",
+          "trades": "Trades"
+        },
+        "series": "Symbols"
+      },
+      "tradeTypeRadar": {
+        "title": "Trade Type Strength",
+        "description": "Compare profitability and consistency across trade types.",
+        "axes": {
+          "pnl": "Total P&L",
+          "winRate": "Win Rate"
+        },
+        "series": {
+          "pnl": "Profitability",
+          "winRate": "Win Rate"
+        }
+      },
+      "durationScatter": {
+        "title": "Profit vs. Holding Duration",
+        "description": "See how long winning trades stay open compared to losing ones.",
+        "series": "Trades",
+        "tooltip": {
+          "duration": "Holding duration",
+          "pnl": "Net P&L"
+        }
+      },
+      "durationBuckets": {
+        "title": "Holding Duration Buckets",
+        "description": "Average net P&L and win rate by holding window.",
+        "labels": {
+          "lt1h": "< 1 hour",
+          "1to4h": "1 – 4 hours",
+          "4to12h": "4 – 12 hours",
+          "12to24h": "12 – 24 hours",
+          "1to3d": "1 – 3 days",
+          "3to7d": "3 – 7 days",
+          "gt7d": "> 7 days"
+        },
+        "series": {
+          "avgPnl": "Avg net P&L",
+          "winRate": "Win rate"
+        },
+        "metrics": {
+          "best": "Top bucket: {label}",
+          "avgPnl": "Avg P&L: {value}",
+          "winRate": "Win rate: {value}%",
+          "trades": "Trades: {value}",
+          "average": "Average duration: {value}",
+          "total": "Closed trades tracked: {value}"
+        },
+        "range": {
+          "until": "< {max}",
+          "from": "> {min}",
+          "between": "{min} – {max}"
+        }
+      },
+      "hourlyPerformance": {
+        "title": "Best Time of Day",
+        "description": "Hourly average net P&L and win rate based on trade open time.",
+        "series": {
+          "avgPnl": "Avg net P&L",
+          "winRate": "Win rate"
+        },
+        "tooltip": {
+          "trades": "Trades: {value}"
+        }
+      },
+      "bestWindows": {
+        "title": "Best Trading Windows",
+        "description": "Know when you trade best at a glance.",
+        "items": {
+          "bestHour": "Best hour",
+          "bestDay": "Best day",
+          "bestDuration": "Best holding window",
+          "avgDuration": "Average duration",
+          "fallback": "Not enough data"
+        },
+        "metrics": {
+          "avgPnl": "Avg P&L: {value}",
+          "winRate": "Win rate: {value}%",
+          "trades": "Trades: {value}"
+        },
+        "duration": {
+          "days": "{value}d",
+          "hours": "{value}h",
+          "minutes": "{value}m"
+        }
+      },
+      "equityTrend": {
+        "title": "Equity Trend & Drawdown",
+        "description": "Track cumulative equity with rolling performance and drawdown depth.",
+        "series": {
+          "cumulative": "Cumulative Equity",
+          "rolling": "7-day Rolling Avg",
+          "drawdown": "Drawdown"
+        }
+      },
+      "weekdayPerformance": {
+        "title": "Weekday Performance",
+        "description": "Average P&L, win rate, and trade counts by weekday.",
+        "days": {
+          "sun": "Sun",
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri",
+          "sat": "Sat"
+        },
+        "series": {
+          "avgPnl": "Average P&L",
+          "winRate": "Win Rate",
+          "trades": "Trades"
+        }
+      },
+      "streaks": {
+        "title": "Streak & Drawdown Summary",
+        "description": "Quick view of streaks and drawdown resilience.",
+        "metrics": {
+          "bestWinningStreak": "Best winning streak",
+          "worstLosingStreak": "Longest losing streak",
+          "maxDrawdown": "Max drawdown",
+          "longestDrawdownSpan": "Longest drawdown span"
+        },
+        "days": "{value} days",
+        "subtext": "Use streak metrics to fine-tune discipline and risk controls."
+      },
+      "noData": "Not enough data yet"
     },
     "header": {
       "title": "Trade Analytics",

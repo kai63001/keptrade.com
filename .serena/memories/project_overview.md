@@ -1,0 +1,4 @@
+- Purpose: Keptrade is a Next.js-based trading journal platform that helps traders track and analyze their trades, syncing MT4/MT5 data.
+- Key tech: Next.js app router, TypeScript/React, shadcn UI over Radix primitives, TailwindCSS, Drizzle ORM with Neon Postgres, Clerk auth, Zustand stores, Cloudflare workers deployment.
+- Structure: `app/` routes & layouts with colocated server actions, `components/` reusable UI (domain widgets and `components/ui` primitives), `hooks/`, `lib/`, `store/` for shared logic, `drizzle/` for schema/migrations/types, `messages/` & `i18n/` localization, `scripts/` for targeted TS runners, `public/` assets, `docs/` documentation.
+- Notable services: Cloudflare worker deploy via OpenNext, S3 usage through AWS SDK.

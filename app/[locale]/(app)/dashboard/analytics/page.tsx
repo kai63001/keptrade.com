@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useUser } from '@clerk/nextjs';
 import { useUserTimePreferences } from '@/hooks/useUserTimePreferences';
+import { useUserPlan } from '@/hooks/useUserPlan';
 import { formatDateOnly } from '@/lib/utils/timezone';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 import { 
   Line,
   Area,
@@ -28,7 +30,15 @@ import {
   CartesianGrid, 
   Tooltip, 
   Legend,
-  ReferenceLine
+  ReferenceLine,
+  ScatterChart,
+  Scatter,
+  ZAxis,
+  RadarChart,
+  Radar,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis
 } from 'recharts';
 import { 
   DollarSign, 
@@ -55,7 +65,13 @@ import {
   Brain,
   TrendingUp as TrendUp,
   Smile,
-  Meh
+  Meh,
+  Gauge,
+  ScatterChart as ScatterChartIcon,
+  Radar as RadarIcon,
+  Timer,
+  Clock,
+  Sparkles
 } from 'lucide-react';
 
 // Types
@@ -193,6 +209,50 @@ interface AnalyticsData {
       winRate: number;
     }>;
   };
+  temporalPerformance?: {
+    hourly: Array<{
+      hour: number;
+      totalPnl: number;
+      avgPnl: number;
+      winRate: number;
+      trades: number;
+    }>;
+    bestHour: {
+      hour: number;
+      totalPnl: number;
+      avgPnl: number;
+      winRate: number;
+      trades: number;
+    } | null;
+    durationBuckets: Array<{
+      key: string;
+      labelKey: string;
+      minHours: number;
+      maxHours: number | null;
+      totalTrades: number;
+      totalPnl: number;
+      avgPnl: number;
+      winRate: number;
+    }>;
+    bestDurationBucket: {
+      key: string;
+      labelKey: string;
+      minHours: number;
+      maxHours: number | null;
+      totalTrades: number;
+      totalPnl: number;
+      avgPnl: number;
+      winRate: number;
+    } | null;
+    durationScatter: Array<{
+      tradeId: string;
+      durationHours: number;
+      netPnl: number;
+      openTime: string;
+      closeTime: string | null;
+    }>;
+    averageDurationHours: number;
+  };
 }
 
 // Helper functions for data validation and formatting
@@ -254,6 +314,11 @@ const AnalyticsPage = () => {
   const [analyticsData, setAnalyticsData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>('');
+  const { data: userPlan, isLoading: planLoading } = useUserPlan();
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const currentPlan = userPlan?.plan ?? 'FREE';
+  const canAccessAdvancedAnalytics = userPlan?.limits?.canUseAdvancedFeatures ?? false;
+  const showPlanSkeleton = planLoading && !userPlan;
 
   // Load analytics data
   const loadAnalytics = useCallback(async () => {
@@ -366,11 +431,47 @@ const AnalyticsPage = () => {
       };
     });
 
-    // Calculate cumulative P&L
+    // Calculate cumulative P&L and rolling metrics
     let cumulative = 0;
+    const rollingWindow = 7;
+    const rollingBuffer: number[] = [];
+    let rollingSum = 0;
     dailyChart.forEach(d => {
       cumulative += d.totalPnl;
       d.cumulative = cumulative;
+
+      rollingBuffer.push(d.totalPnl);
+      rollingSum += d.totalPnl;
+      if (rollingBuffer.length > rollingWindow) {
+        const removed = rollingBuffer.shift();
+        if (typeof removed === 'number') {
+          rollingSum -= removed;
+        }
+      }
+      d.rollingAvg = rollingBuffer.length > 0 ? rollingSum / rollingBuffer.length : 0;
+    });
+
+    let peakEquity = Number.NEGATIVE_INFINITY;
+    let drawdownSpan = 0;
+    let longestDrawdownSpan = 0;
+    let maxDrawdownDepth = 0;
+    const equityCurve = dailyChart.map(entry => {
+      peakEquity = Math.max(peakEquity, entry.cumulative);
+      const drawdown = entry.cumulative - peakEquity;
+      if (drawdown < 0) {
+        drawdownSpan += 1;
+        longestDrawdownSpan = Math.max(longestDrawdownSpan, drawdownSpan);
+        maxDrawdownDepth = Math.min(maxDrawdownDepth, drawdown);
+      } else {
+        drawdownSpan = 0;
+      }
+
+      return {
+        date: entry.date,
+        cumulative: entry.cumulative,
+        rollingAvg: entry.rollingAvg,
+        drawdown
+      };
     });
 
     // Process monthly data
@@ -421,11 +522,127 @@ const AnalyticsPage = () => {
     const defaultDay = { date: t('insights.noData'), totalPnl: 0, totalTrades: 0 };
     const bestDay = dailyChart.reduce((best, day) => day.totalPnl > best.totalPnl ? day : best, dailyChart[0] || defaultDay);
     const worstDay = dailyChart.reduce((worst, day) => day.totalPnl < worst.totalPnl ? day : worst, dailyChart[0] || defaultDay);
-    
+
+    // Weekday performance (Starter+ heatmap)
+    const weekdayKeys: Array<'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'> = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const weekdayAccumulator = weekdayKeys.map(() => ({ totalPnl: 0, trades: 0, wins: 0 }));
+    dailyChart.forEach(day => {
+      const date = day.date ? new Date(day.date) : null;
+      if (!date || Number.isNaN(date.getTime())) return;
+      const index = date.getDay();
+      const bucket = weekdayAccumulator[index];
+      bucket.totalPnl += day.totalPnl;
+      bucket.trades += day.totalTrades;
+      bucket.wins += day.wins;
+    });
+    const weekdayPerformance = weekdayAccumulator.map((bucket, index) => {
+      const trades = bucket.trades;
+      const avgPnl = trades > 0 ? bucket.totalPnl / trades : 0;
+      const winRatePct = trades > 0 ? (bucket.wins * 100) / trades : 0;
+      return {
+        label: t(`advanced.weekdayPerformance.days.${weekdayKeys[index]}`),
+        key: weekdayKeys[index],
+        totalPnl: bucket.totalPnl,
+        avgPnl,
+        winRate: winRatePct,
+        trades
+      };
+    });
+
+    // Streak calculations
+    let currentWinStreak = 0;
+    let currentLossStreak = 0;
+    let bestWinStreak = 0;
+    let bestLossStreak = 0;
+    dailyChart.forEach(day => {
+      if (day.totalPnl > 0) {
+        currentWinStreak += 1;
+        bestWinStreak = Math.max(bestWinStreak, currentWinStreak);
+        currentLossStreak = 0;
+      } else if (day.totalPnl < 0) {
+        currentLossStreak += 1;
+        bestLossStreak = Math.max(bestLossStreak, currentLossStreak);
+        currentWinStreak = 0;
+      } else {
+        currentWinStreak = 0;
+        currentLossStreak = 0;
+      }
+    });
+
+    const streaks = {
+      bestWinningStreak: bestWinStreak,
+      worstLosingStreak: bestLossStreak,
+      maxDrawdown: maxDrawdownDepth,
+      longestDrawdownSpan
+    };
+
+    const temporalPerformance = analyticsData.temporalPerformance || {
+      hourly: [],
+      bestHour: null,
+      durationBuckets: [],
+      bestDurationBucket: null,
+      durationScatter: [],
+      averageDurationHours: 0,
+    };
+
+    const safeHourlyPerformance = (temporalPerformance.hourly ?? []).map(hour => ({
+      hour: safeNumber(hour.hour),
+      totalPnl: safeNumber(hour.totalPnl),
+      avgPnl: safeNumber(hour.avgPnl),
+      winRate: safeNumber(hour.winRate),
+      trades: safeNumber(hour.trades),
+    }));
+
+    const bestHour = temporalPerformance.bestHour && safeNumber(temporalPerformance.bestHour.trades) > 0 ? {
+      hour: safeNumber(temporalPerformance.bestHour.hour),
+      totalPnl: safeNumber(temporalPerformance.bestHour.totalPnl),
+      avgPnl: safeNumber(temporalPerformance.bestHour.avgPnl),
+      winRate: safeNumber(temporalPerformance.bestHour.winRate),
+      trades: safeNumber(temporalPerformance.bestHour.trades),
+    } : null;
+
+    const safeDurationBuckets = (temporalPerformance.durationBuckets ?? []).map(bucket => ({
+      key: bucket.key,
+      labelKey: bucket.labelKey,
+      minHours: safeNumber(bucket.minHours),
+      maxHours: bucket.maxHours === null ? null : safeNumber(bucket.maxHours),
+      totalTrades: safeNumber(bucket.totalTrades),
+      totalPnl: safeNumber(bucket.totalPnl),
+      avgPnl: safeNumber(bucket.avgPnl),
+      winRate: safeNumber(bucket.winRate),
+    }));
+
+    const bestDurationBucket = temporalPerformance.bestDurationBucket && safeNumber(temporalPerformance.bestDurationBucket.totalTrades) > 0 ? {
+      key: temporalPerformance.bestDurationBucket.key,
+      labelKey: temporalPerformance.bestDurationBucket.labelKey,
+      minHours: safeNumber(temporalPerformance.bestDurationBucket.minHours),
+      maxHours: temporalPerformance.bestDurationBucket.maxHours === null ? null : safeNumber(temporalPerformance.bestDurationBucket.maxHours),
+      totalTrades: safeNumber(temporalPerformance.bestDurationBucket.totalTrades),
+      totalPnl: safeNumber(temporalPerformance.bestDurationBucket.totalPnl),
+      avgPnl: safeNumber(temporalPerformance.bestDurationBucket.avgPnl),
+      winRate: safeNumber(temporalPerformance.bestDurationBucket.winRate),
+    } : null;
+
+    const safeDurationScatter = (temporalPerformance.durationScatter ?? []).map(point => ({
+      tradeId: point.tradeId,
+      durationHours: safeNumber(point.durationHours),
+      netPnl: safeNumber(point.netPnl),
+      openTime: point.openTime,
+      closeTime: point.closeTime ?? null,
+    }));
+
+    const averageDurationHours = safeNumber(temporalPerformance.averageDurationHours);
+
+    const bestWeekday = weekdayPerformance.reduce<(typeof weekdayPerformance)[number] | null>((best, current) => {
+      if (!best) return current;
+      if (current.avgPnl > best.avgPnl) return current;
+      return best;
+    }, null);
+
     // Monthly consistency score
     const monthlyConsistency = monthlyChart.length > 0 ? 
       monthlyChart.filter(m => m.totalPnl > 0).length / monthlyChart.length * 100 : 0;
-    
+
     // Process playbook performance data
     const safePlaybookPerformance = playbookPerformance.map(p => ({
       playbookId: p.playbookId,
@@ -568,6 +785,22 @@ const AnalyticsPage = () => {
         losses,
         breakeven,
         totalTradesExecuted
+      },
+      advanced: {
+        equityCurve,
+        weekdayPerformance,
+        streaks,
+        duration: {
+          buckets: safeDurationBuckets,
+          scatter: safeDurationScatter,
+          bestBucket: bestDurationBucket,
+          averageDurationHours
+        },
+        hourly: {
+          performance: safeHourlyPerformance,
+          bestHour
+        },
+        bestWeekday
       }
     };
   }, [analyticsData, calculateSharpeRatio, t, preferences]);
@@ -674,6 +907,224 @@ const AnalyticsPage = () => {
     }),
     [t]
   );
+
+  const advancedSnapshotMetrics = useMemo(() => {
+    if (!analyticsMetrics) return [];
+
+    const sharpe = safeNumber(analyticsMetrics.overview.sharpeRatio);
+    const riskReward = safeNumber(analyticsMetrics.overview.riskRewardRatio);
+    const profitFactorValue = safeNumber(analyticsMetrics.overview.profitFactor);
+    const expectancyValue = safeNumber(analyticsMetrics.overview.expectancy);
+    const avgWinValue = safeNumber(analyticsMetrics.risk.avgWin);
+    const avgLossValue = safeNumber(analyticsMetrics.risk.avgLoss);
+    const maxDrawdownValue = safeNumber(analyticsMetrics.risk.maxDrawdown);
+
+    return [
+      {
+        key: 'sharpe',
+        label: t('advanced.snapshot.metrics.sharpe'),
+        description: t('advanced.snapshot.details.sharpe'),
+        display: Number.isFinite(sharpe) ? sharpe.toFixed(2) : '0.00',
+        tone: sharpe >= 1 ? 'positive' : 'neutral',
+        icon: Gauge
+      },
+      {
+        key: 'expectancy',
+        label: t('advanced.snapshot.metrics.expectancy'),
+        description: t('advanced.snapshot.details.expectancy'),
+        display: formatCurrency(expectancyValue),
+        tone: expectancyValue >= 0 ? 'positive' : 'negative',
+        icon: TrendUp
+      },
+      {
+        key: 'riskReward',
+        label: t('advanced.snapshot.metrics.riskReward'),
+        description: t('advanced.snapshot.details.riskReward'),
+        display: Number.isFinite(riskReward) ? riskReward.toFixed(2) : '0.00',
+        tone: riskReward >= 1 ? 'positive' : 'neutral',
+        icon: Target
+      },
+      {
+        key: 'profitFactor',
+        label: t('advanced.snapshot.metrics.profitFactor'),
+        description: t('advanced.snapshot.details.profitFactor'),
+        display: Number.isFinite(profitFactorValue) ? profitFactorValue.toFixed(2) : '0.00',
+        tone: profitFactorValue >= 1.3 ? 'positive' : profitFactorValue >= 1 ? 'neutral' : 'negative',
+        icon: BarChart3
+      },
+      {
+        key: 'avgWin',
+        label: t('advanced.snapshot.metrics.avgWin'),
+        description: t('advanced.snapshot.details.avgWin'),
+        display: formatCurrency(avgWinValue),
+        tone: avgWinValue >= 0 ? 'positive' : 'neutral',
+        icon: ArrowUpRight
+      },
+      {
+        key: 'avgLoss',
+        label: t('advanced.snapshot.metrics.avgLoss'),
+        description: t('advanced.snapshot.details.avgLoss'),
+        display: formatCurrency(avgLossValue),
+        tone: avgLossValue < 0 ? 'negative' : 'neutral',
+        icon: ArrowDownRight
+      },
+      {
+        key: 'maxDrawdown',
+        label: t('advanced.snapshot.metrics.maxDrawdown'),
+        description: t('advanced.snapshot.details.maxDrawdown'),
+        display: formatCurrency(maxDrawdownValue),
+        tone: maxDrawdownValue < 0 ? 'negative' : 'neutral',
+        icon: Shield
+      }
+    ];
+  }, [analyticsMetrics, formatCurrency, t]);
+
+  const durationAnalytics = analyticsMetrics?.advanced?.duration;
+  const durationScatterData = durationAnalytics?.scatter ?? [];
+  const durationBucketData = durationAnalytics?.buckets ?? [];
+  const bestDurationBucket = durationAnalytics?.bestBucket ?? null;
+  const averageDurationHours = durationAnalytics?.averageDurationHours ?? 0;
+
+  const hourlyAnalytics = analyticsMetrics?.advanced?.hourly;
+  const hourlyPerformanceData = hourlyAnalytics?.performance ?? [];
+  const bestHour = hourlyAnalytics?.bestHour ?? null;
+
+  const bestWeekday = analyticsMetrics?.advanced?.bestWeekday ?? null;
+
+  const formatHourLabel = useCallback((hour: number) => {
+    const clampedHour = Math.max(0, Math.min(23, Math.round(hour)));
+    const date = new Date(Date.UTC(2020, 0, 1, clampedHour, 0, 0));
+    try {
+      return new Intl.DateTimeFormat(locale, {
+        hour: 'numeric',
+        timeZone: preferences.timezone,
+        hour12: preferences.timeFormat !== '24h',
+      }).format(date);
+    } catch (error) {
+      console.error('formatHourLabel error', error);
+      return `${clampedHour}:00`;
+    }
+  }, [locale, preferences.timezone, preferences.timeFormat]);
+
+  const formatDurationValue = useCallback((hours: number) => {
+    if (!Number.isFinite(hours) || hours <= 0) {
+      return t('advanced.noData');
+    }
+
+    const totalMinutes = Math.round(hours * 60);
+    const days = Math.floor(totalMinutes / 1440);
+    const hoursPart = Math.floor((totalMinutes % 1440) / 60);
+    const minutesPart = totalMinutes % 60;
+
+    const parts: string[] = [];
+    if (days) {
+      parts.push(t('advanced.bestWindows.duration.days', { value: days }));
+    }
+    if (hoursPart) {
+      parts.push(t('advanced.bestWindows.duration.hours', { value: hoursPart }));
+    }
+    if (!days && minutesPart) {
+      parts.push(t('advanced.bestWindows.duration.minutes', { value: minutesPart }));
+    }
+
+    return parts.length ? parts.join(' ') : t('advanced.bestWindows.duration.minutes', { value: 0 });
+  }, [t]);
+
+  const formatDurationRange = useCallback((bucket: { minHours: number; maxHours: number | null }) => {
+    const minLabel = formatDurationValue(bucket.minHours);
+    if (bucket.maxHours === null) {
+      return t('advanced.durationBuckets.range.from', { min: minLabel });
+    }
+    const maxLabel = formatDurationValue(bucket.maxHours);
+    if (bucket.minHours === 0) {
+      return t('advanced.durationBuckets.range.until', { max: maxLabel });
+    }
+    return t('advanced.durationBuckets.range.between', { min: minLabel, max: maxLabel });
+  }, [formatDurationValue, t]);
+
+  const durationBucketChartData = useMemo(() =>
+    durationBucketData.map(bucket => ({
+      ...bucket,
+      label: t(`advanced.durationBuckets.labels.${bucket.labelKey}`),
+    })),
+  [durationBucketData, t]);
+
+  const hasDurationBucketData = durationBucketChartData.length > 0;
+
+  const totalDurationTrades = useMemo(
+    () => durationBucketData.reduce((sum, bucket) => sum + bucket.totalTrades, 0),
+    [durationBucketData]
+  );
+
+  const durationScatterChartData = useMemo(() =>
+    durationScatterData.map(point => ({
+      ...point,
+      color: point.netPnl >= 0 ? '#22c55e' : '#ef4444',
+      durationLabel: formatDurationValue(point.durationHours),
+    })),
+  [durationScatterData, formatDurationValue]);
+
+  const hasDurationScatterData = durationScatterChartData.length > 0;
+
+  const hourlyPerformanceChartData = useMemo(() =>
+    hourlyPerformanceData
+      .filter(item => item.trades > 0)
+      .sort((a, b) => a.hour - b.hour)
+      .map(item => ({
+        ...item,
+        label: formatHourLabel(item.hour),
+        color: item.avgPnl >= 0 ? '#22c55e' : '#ef4444',
+      })),
+  [hourlyPerformanceData, formatHourLabel]);
+
+  const hasHourlyPerformanceData = hourlyPerformanceChartData.length > 0;
+
+  const bestHourLabel = bestHour ? formatHourLabel(bestHour.hour) : null;
+  const bestDurationLabel = bestDurationBucket ? formatDurationRange(bestDurationBucket) : null;
+  const averageDurationLabel = averageDurationHours > 0 ? formatDurationValue(averageDurationHours) : null;
+  const bestWeekdayLabel = bestWeekday ? bestWeekday.label : null;
+
+  const symbolEfficiencyData = useMemo(() => {
+    if (!analyticsMetrics) return [];
+
+    return analyticsMetrics.charts.symbolPerformance
+      .filter(symbol => symbol.totalTrades > 0)
+      .slice(0, 15)
+      .map(symbol => ({
+        symbol: symbol.symbol,
+        winRate: safeNumber(symbol.winRate),
+        avgPnl: safeNumber(symbol.avgPnl),
+        totalTrades: safeNumber(symbol.totalTrades),
+        totalPnl: safeNumber(symbol.totalPnl)
+      }));
+  }, [analyticsMetrics]);
+
+  const tradeTypeRadarData = useMemo(() => {
+    if (!analyticsMetrics) return [];
+
+    const base = analyticsMetrics.charts.tradeTypeData.map(item => ({
+      type: item.type,
+      totalPnl: safeNumber(item.totalPnl),
+      winRate: safeNumber(item.winRate)
+    }));
+
+    const maxAbsPnl = base.reduce((max, item) => Math.max(max, Math.abs(item.totalPnl)), 0);
+
+    return base.map(item => ({
+      type: item.type,
+      pnlScore: maxAbsPnl > 0 ? Math.round((item.totalPnl / maxAbsPnl) * 100) : 0,
+      winRate: Math.max(0, Math.min(100, item.winRate)),
+      rawPnl: item.totalPnl
+    }));
+  }, [analyticsMetrics]);
+
+  const hasSymbolEfficiencyData = symbolEfficiencyData.length > 0;
+  const hasTradeTypeData = tradeTypeRadarData.length > 0;
+  const equityTrendData = analyticsMetrics?.advanced?.equityCurve ?? [];
+  const weekdayPerformanceData = analyticsMetrics?.advanced?.weekdayPerformance ?? [];
+  const streakSummary = analyticsMetrics?.advanced?.streaks;
+  const hasEquityTrendData = equityTrendData.length > 0;
+  const hasWeekdayPerformanceData = weekdayPerformanceData.length > 0;
 
   if (!user) {
     return (
@@ -1765,6 +2216,713 @@ const AnalyticsPage = () => {
             </>
           )}
 
+          {/* Advanced Analytics (Starter+) */}
+          <div className="space-y-6">
+            {showPlanSkeleton ? (
+              <Card>
+                <CardHeader>
+                  <Skeleton className="h-5 w-32" />
+                  <Skeleton className="h-4 w-48 mt-2" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-10 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </CardContent>
+              </Card>
+            ) : canAccessAdvancedAnalytics ? (
+              <>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Gauge className="h-5 w-5" />
+                      {t('advanced.snapshot.title')}
+                    </CardTitle>
+                    <CardDescription>{t('advanced.snapshot.description')}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {advancedSnapshotMetrics.map(metric => {
+                        const Icon = metric.icon;
+                        const toneClass = metric.tone === 'positive'
+                          ? 'text-green-600 dark:text-green-400'
+                          : metric.tone === 'negative'
+                            ? 'text-red-600 dark:text-red-400'
+                            : 'text-neutral-900 dark:text-neutral-50';
+
+                        return (
+                          <div
+                            key={metric.key}
+                            className="flex items-start gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 p-4 shadow-sm"
+                          >
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-950/40">
+                              <Icon className="h-5 w-5 text-blue-600 dark:text-blue-300" />
+                            </div>
+                            <div className="flex-1 space-y-1">
+                              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                {metric.label}
+                              </p>
+                              <p className={`text-xl font-semibold leading-none ${toneClass}`}>
+                                {metric.display}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {metric.description}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <ScatterChartIcon className="h-5 w-5" />
+                        {t('advanced.symbolEfficiency.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.symbolEfficiency.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasSymbolEfficiencyData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ScatterChart>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis
+                              type="number"
+                              dataKey="winRate"
+                              name="winRate"
+                              domain={[0, 100]}
+                              tickFormatter={value => `${safeNumber(value).toFixed(0)}%`}
+                            />
+                            <YAxis
+                              type="number"
+                              dataKey="avgPnl"
+                              name="avgPnl"
+                              tickFormatter={value => formatCurrency(value)}
+                            />
+                            <ZAxis type="number" dataKey="totalTrades" range={[60, 220]} name="totalTrades" />
+                            <Tooltip
+                              cursor={{ strokeDasharray: '3 3' }}
+                              formatter={(value, name, entry) => {
+                                if (name === 'avgPnl') {
+                                  return [formatCurrency(value), t('advanced.symbolEfficiency.tooltip.avgPnl')];
+                                }
+                                if (name === 'winRate') {
+                                  return [`${safeNumber(value).toFixed(1)}%`, t('advanced.symbolEfficiency.tooltip.winRate')];
+                                }
+                                if (name === 'totalTrades') {
+                                  return [formatNumber(value), t('advanced.symbolEfficiency.tooltip.trades')];
+                                }
+                                return [value, name];
+                              }}
+                              labelFormatter={(_label, payload) => payload?.[0]?.payload.symbol ?? ''}
+                            />
+                            <Legend />
+                            <Scatter
+                              name={t('advanced.symbolEfficiency.series')}
+                              data={symbolEfficiencyData}
+                              fill="#6366f1"
+                              fillOpacity={0.75}
+                            />
+                          </ScatterChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">{t('advanced.noData')}</div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <RadarIcon className="h-5 w-5" />
+                        {t('advanced.tradeTypeRadar.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.tradeTypeRadar.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasTradeTypeData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <RadarChart data={tradeTypeRadarData} outerRadius="80%">
+                            <PolarGrid stroke="#e5e7eb" />
+                            <PolarAngleAxis dataKey="type" tick={{ fill: '#6b7280', fontSize: 12 }} />
+                            <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#9ca3af', fontSize: 10 }} />
+                            <Tooltip
+                              formatter={(value, name, entry) => {
+                                if (name === 'winRate') {
+                                  return [`${safeNumber(value).toFixed(1)}%`, t('advanced.tradeTypeRadar.axes.winRate')];
+                                }
+                                if (name === 'pnlScore') {
+                                  return [formatCurrency(entry?.payload?.rawPnl ?? 0), t('advanced.tradeTypeRadar.axes.pnl')];
+                                }
+                                return [value, name];
+                              }}
+                            />
+                            <Legend />
+                            <Radar
+                              name={t('advanced.tradeTypeRadar.series.pnl')}
+                              dataKey="pnlScore"
+                              stroke="#6366f1"
+                              fill="#6366f1"
+                              fillOpacity={0.2}
+                            />
+                            <Radar
+                              name={t('advanced.tradeTypeRadar.series.winRate')}
+                              dataKey="winRate"
+                              stroke="#34d399"
+                              fill="#34d399"
+                              fillOpacity={0.15}
+                            />
+                          </RadarChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">{t('advanced.noData')}</div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-3">
+                  <Card className="xl:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Timer className="h-5 w-5" />
+                        {t('advanced.durationScatter.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.durationScatter.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasDurationScatterData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ScatterChart>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis
+                              type="number"
+                              dataKey="durationHours"
+                              name="duration"
+                              tickFormatter={value => formatDurationValue(Number(value))}
+                              stroke="#666"
+                              fontSize={12}
+                            />
+                            <YAxis
+                              type="number"
+                              dataKey="netPnl"
+                              name="netPnl"
+                              tickFormatter={value => formatCurrency(value)}
+                              stroke="#666"
+                              fontSize={12}
+                            />
+                            <Tooltip
+                              cursor={{ strokeDasharray: '3 3' }}
+                              formatter={(value: number, name: string) => {
+                                if (name === 'netPnl') {
+                                  return [formatCurrency(value), t('advanced.durationScatter.tooltip.pnl')];
+                                }
+                                if (name === 'durationHours') {
+                                  return [formatDurationValue(Number(value)), t('advanced.durationScatter.tooltip.duration')];
+                                }
+                                return [value, name];
+                              }}
+                              labelFormatter={(_label, payload) => {
+                                const duration = Array.isArray(payload) && payload[0]?.payload
+                                  ? payload[0].payload.durationHours
+                                  : 0;
+                                return formatDurationValue(Number(duration));
+                              }}
+                            />
+                            <Legend />
+                            <Scatter
+                              data={durationScatterChartData}
+                              fill="#22c55e"
+                              name={t('advanced.durationScatter.series')}
+                            >
+                              {durationScatterChartData.map((point, index) => (
+                                <Cell key={`duration-point-${point.tradeId}-${index}`} fill={point.color} />
+                              ))}
+                            </Scatter>
+                          </ScatterChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">
+                          {t('advanced.noData')}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5" />
+                        {t('advanced.durationBuckets.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.durationBuckets.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasDurationBucketData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ComposedChart data={durationBucketChartData}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis dataKey="label" stroke="#666" fontSize={12} />
+                            <YAxis
+                              yAxisId="left"
+                              stroke="#0f172a"
+                              fontSize={12}
+                              tickFormatter={value => formatCurrency(value)}
+                            />
+                            <YAxis
+                              yAxisId="right"
+                              orientation="right"
+                              stroke="#2563eb"
+                              domain={[0, 100]}
+                              fontSize={12}
+                              tickFormatter={value => `${safeNumber(value).toFixed(0)}%`}
+                            />
+                            <Tooltip
+                              formatter={(value: number, name: string) => {
+                                if (name === 'avgPnl') {
+                                  return [formatCurrency(value), t('advanced.durationBuckets.series.avgPnl')];
+                                }
+                                if (name === 'winRate') {
+                                  return [`${safeNumber(value).toFixed(1)}%`, t('advanced.durationBuckets.series.winRate')];
+                                }
+                                return [value, name];
+                              }}
+                              labelFormatter={(label, payload) => {
+                                const trades = payload?.[0]?.payload?.totalTrades ?? 0;
+                                return `${label as string} • ${t('advanced.durationBuckets.metrics.trades', { value: formatNumber(trades) })}`;
+                              }}
+                            />
+                            <Legend />
+                            <Bar yAxisId="left" dataKey="avgPnl" name={t('advanced.durationBuckets.series.avgPnl')}>
+                              {durationBucketChartData.map((bucket, index) => (
+                                <Cell
+                                  key={`duration-bucket-${bucket.key}-${index}`}
+                                  fill={bucket.avgPnl >= 0 ? '#22c55e' : '#ef4444'}
+                                />
+                              ))}
+                            </Bar>
+                            <Line
+                              yAxisId="right"
+                              type="monotone"
+                              dataKey="winRate"
+                              stroke="#2563eb"
+                              strokeWidth={2}
+                              dot={false}
+                              name={t('advanced.durationBuckets.series.winRate')}
+                            />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">
+                          {t('advanced.noData')}
+                        </div>
+                      )}
+
+                      <div className="mt-4 space-y-2 text-sm">
+                        {bestDurationBucket ? (
+                          <div>
+                            <p className="font-medium">
+                              {t('advanced.durationBuckets.metrics.best', {
+                                label: t(`advanced.durationBuckets.labels.${bestDurationBucket.labelKey}`)
+                              })}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {t('advanced.durationBuckets.metrics.avgPnl', { value: formatCurrency(bestDurationBucket.avgPnl) })}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {t('advanced.durationBuckets.metrics.winRate', { value: bestDurationBucket.winRate.toFixed(1) })}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {t('advanced.durationBuckets.metrics.trades', { value: formatNumber(bestDurationBucket.totalTrades) })}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDurationRange(bestDurationBucket)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-muted-foreground text-sm">
+                            {t('advanced.bestWindows.items.fallback')}
+                          </p>
+                        )}
+                        {averageDurationLabel && (
+                          <p className="text-xs text-muted-foreground">
+                            {t('advanced.durationBuckets.metrics.average', { value: averageDurationLabel })}
+                          </p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {t('advanced.durationBuckets.metrics.total', { value: formatNumber(totalDurationTrades) })}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-3">
+                  <Card className="xl:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Clock className="h-5 w-5" />
+                        {t('advanced.hourlyPerformance.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.hourlyPerformance.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasHourlyPerformanceData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ComposedChart data={hourlyPerformanceChartData}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis dataKey="label" stroke="#666" fontSize={12} />
+                            <YAxis
+                              yAxisId="left"
+                              stroke="#0f172a"
+                              fontSize={12}
+                              tickFormatter={value => formatCurrency(value)}
+                            />
+                            <YAxis
+                              yAxisId="right"
+                              orientation="right"
+                              stroke="#2563eb"
+                              domain={[0, 100]}
+                              fontSize={12}
+                              tickFormatter={value => `${safeNumber(value).toFixed(0)}%`}
+                            />
+                            <Tooltip
+                              formatter={(value: number, name: string) => {
+                                if (name === 'avgPnl') {
+                                  return [formatCurrency(value), t('advanced.hourlyPerformance.series.avgPnl')];
+                                }
+                                if (name === 'winRate') {
+                                  return [`${safeNumber(value).toFixed(1)}%`, t('advanced.hourlyPerformance.series.winRate')];
+                                }
+                                return [value, name];
+                              }}
+                              labelFormatter={(label, payload) => {
+                                const trades = payload?.[0]?.payload?.trades ?? 0;
+                                return `${label as string} • ${t('advanced.hourlyPerformance.tooltip.trades', { value: formatNumber(trades) })}`;
+                              }}
+                            />
+                            <Legend />
+                            <Bar yAxisId="left" dataKey="avgPnl" name={t('advanced.hourlyPerformance.series.avgPnl')}>
+                              {hourlyPerformanceChartData.map((item, index) => (
+                                <Cell key={`hour-${item.hour}-${index}`} fill={item.color} />
+                              ))}
+                            </Bar>
+                            <Line
+                              yAxisId="right"
+                              type="monotone"
+                              dataKey="winRate"
+                              stroke="#2563eb"
+                              strokeWidth={2}
+                              dot={false}
+                              name={t('advanced.hourlyPerformance.series.winRate')}
+                            />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">
+                          {t('advanced.noData')}
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Sparkles className="h-5 w-5" />
+                        {t('advanced.bestWindows.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.bestWindows.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4 text-sm">
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {t('advanced.bestWindows.items.bestHour')}
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {bestHourLabel ?? t('advanced.bestWindows.items.fallback')}
+                        </p>
+                        {bestHour ? (
+                          <p className="text-xs text-muted-foreground">
+                            {t('advanced.bestWindows.metrics.avgPnl', { value: formatCurrency(bestHour.avgPnl) })}
+                            {' • '}
+                            {t('advanced.bestWindows.metrics.winRate', { value: bestHour.winRate.toFixed(1) })}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {t('advanced.bestWindows.items.bestDay')}
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {bestWeekdayLabel ?? t('advanced.bestWindows.items.fallback')}
+                        </p>
+                        {bestWeekday ? (
+                          <p className="text-xs text-muted-foreground">
+                            {t('advanced.bestWindows.metrics.avgPnl', { value: formatCurrency(bestWeekday.avgPnl) })}
+                            {' • '}
+                            {t('advanced.bestWindows.metrics.winRate', { value: bestWeekday.winRate.toFixed(1) })}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {t('advanced.bestWindows.items.bestDuration')}
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {bestDurationLabel ?? t('advanced.bestWindows.items.fallback')}
+                        </p>
+                        {bestDurationBucket ? (
+                          <p className="text-xs text-muted-foreground">
+                            {t('advanced.bestWindows.metrics.avgPnl', { value: formatCurrency(bestDurationBucket.avgPnl) })}
+                            {' • '}
+                            {t('advanced.bestWindows.metrics.winRate', { value: bestDurationBucket.winRate.toFixed(1) })}
+                          </p>
+                        ) : null}
+                      </div>
+
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                          {t('advanced.bestWindows.items.avgDuration')}
+                        </p>
+                        <p className="text-lg font-semibold">
+                          {averageDurationLabel ?? t('advanced.bestWindows.items.fallback')}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t('advanced.bestWindows.metrics.trades', { value: formatNumber(totalDurationTrades) })}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="grid gap-6 xl:grid-cols-3">
+                  <Card className="xl:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5" />
+                        {t('advanced.equityTrend.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.equityTrend.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasEquityTrendData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ComposedChart data={equityTrendData}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis dataKey="date" stroke="#666" fontSize={12} />
+                            <YAxis yAxisId="left" stroke="#4338ca" fontSize={12} />
+                            <YAxis
+                              yAxisId="right"
+                              orientation="right"
+                              stroke="#f97316"
+                              domain={[dataMin => (typeof dataMin === 'number' ? dataMin : 'auto'), 0]}
+                              fontSize={12}
+                            />
+                            <Tooltip
+                              formatter={(value, name, entry) => {
+                                if (entry?.dataKey === 'cumulative') {
+                                  return [formatCurrency(value), t('advanced.equityTrend.series.cumulative')];
+                                }
+                                if (entry?.dataKey === 'rollingAvg') {
+                                  return [formatCurrency(value), t('advanced.equityTrend.series.rolling')];
+                                }
+                                if (entry?.dataKey === 'drawdown') {
+                                  return [formatCurrency(value), t('advanced.equityTrend.series.drawdown')];
+                                }
+                                return [value, name];
+                              }}
+                            />
+                            <Legend />
+                            <Line
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="cumulative"
+                              stroke="#4338ca"
+                              strokeWidth={3}
+                              dot={false}
+                              name={t('advanced.equityTrend.series.cumulative')}
+                            />
+                            <Line
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="rollingAvg"
+                              stroke="#22c55e"
+                              strokeDasharray="5 5"
+                              strokeWidth={2}
+                              dot={false}
+                              name={t('advanced.equityTrend.series.rolling')}
+                            />
+                            <Area
+                              yAxisId="right"
+                              type="monotone"
+                              dataKey="drawdown"
+                              stroke="#f97316"
+                              fill="#f97316"
+                              fillOpacity={0.15}
+                              name={t('advanced.equityTrend.series.drawdown')}
+                            />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">{t('advanced.noData')}</div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Calendar className="h-5 w-5" />
+                        {t('advanced.weekdayPerformance.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.weekdayPerformance.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {hasWeekdayPerformanceData ? (
+                        <ResponsiveContainer width="100%" height={320}>
+                          <ComposedChart data={weekdayPerformanceData}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                            <XAxis dataKey="label" stroke="#666" fontSize={12} />
+                            <YAxis
+                              yAxisId="left"
+                              stroke="#0f172a"
+                              fontSize={12}
+                              tickFormatter={value => formatCurrency(value)}
+                            />
+                            <YAxis
+                              yAxisId="right"
+                              orientation="right"
+                              stroke="#15803d"
+                              domain={[0, 100]}
+                              fontSize={12}
+                              tickFormatter={value => `${safeNumber(value).toFixed(0)}%`}
+                            />
+                            <Tooltip
+                              formatter={(value, name, entry) => {
+                                if (entry?.dataKey === 'avgPnl') {
+                                  return [formatCurrency(value), t('advanced.weekdayPerformance.series.avgPnl')];
+                                }
+                                if (entry?.dataKey === 'winRate') {
+                                  return [`${safeNumber(value).toFixed(1)}%`, t('advanced.weekdayPerformance.series.winRate')];
+                                }
+                                if (entry?.dataKey === 'trades') {
+                                  return [formatNumber(value), t('advanced.weekdayPerformance.series.trades')];
+                                }
+                                return [value, name];
+                              }}
+                            />
+                            <Legend />
+                            <Bar
+                              yAxisId="left"
+                              dataKey="avgPnl"
+                              fill="#0ea5e9"
+                              name={t('advanced.weekdayPerformance.series.avgPnl')}
+                            />
+                            <Line
+                              yAxisId="right"
+                              type="monotone"
+                              dataKey="winRate"
+                              stroke="#22c55e"
+                              strokeWidth={2}
+                              dot={false}
+                              name={t('advanced.weekdayPerformance.series.winRate')}
+                            />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">{t('advanced.noData')}</div>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Shield className="h-5 w-5" />
+                        {t('advanced.streaks.title')}
+                      </CardTitle>
+                      <CardDescription>{t('advanced.streaks.description')}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {streakSummary ? (
+                        <div className="space-y-4">
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('advanced.streaks.metrics.bestWinningStreak')}</p>
+                            <p className="text-lg font-semibold text-green-600">
+                              {streakSummary.bestWinningStreak > 0
+                                ? t('advanced.streaks.days', { value: streakSummary.bestWinningStreak })
+                                : t('advanced.noData')}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('advanced.streaks.metrics.worstLosingStreak')}</p>
+                            <p className="text-lg font-semibold text-red-600">
+                              {streakSummary.worstLosingStreak > 0
+                                ? t('advanced.streaks.days', { value: streakSummary.worstLosingStreak })
+                                : t('advanced.noData')}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('advanced.streaks.metrics.maxDrawdown')}</p>
+                            <p className="text-lg font-semibold text-red-500">
+                              {formatCurrency(streakSummary.maxDrawdown)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs uppercase tracking-wide text-muted-foreground">{t('advanced.streaks.metrics.longestDrawdownSpan')}</p>
+                            <p className="text-lg font-semibold">
+                              {streakSummary.longestDrawdownSpan > 0
+                                ? t('advanced.streaks.days', { value: streakSummary.longestDrawdownSpan })
+                                : t('advanced.noData')}
+                            </p>
+                          </div>
+                          <p className="text-xs text-muted-foreground border-t pt-2">
+                            {t('advanced.streaks.subtext')}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="py-12 text-center text-sm text-muted-foreground">{t('advanced.noData')}</div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </div>
+
+              </>
+            ) : (
+              <Card className="max-w-2xl mx-auto text-center">
+                <CardHeader className="space-y-3">
+                  <div className="flex justify-center">
+                    <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                      {t('gating.badge')}
+                    </Badge>
+                  </div>
+                  <CardTitle className="text-2xl font-semibold">
+                    {t('gating.title')}
+                  </CardTitle>
+                  <CardDescription>
+                    {t('gating.description')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center gap-3">
+                  <Button onClick={() => setUpgradeModalOpen(true)} className="gap-2">
+                    <BarChart3 className="h-4 w-4" />
+                    {t('gating.cta')}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    {t('gating.subtext')}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
           {/* Comprehensive Analytics Summary */}
           <Card className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-900 dark:to-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-700">
             <CardHeader>
@@ -1867,6 +3025,13 @@ const AnalyticsPage = () => {
           </Card>
         </div>
       )}
+
+      <UpgradeModal
+        open={upgradeModalOpen}
+        onOpenChange={setUpgradeModalOpen}
+        feature="advanced-analytics"
+        currentPlan={currentPlan}
+      />
     </div>
   );
 };
