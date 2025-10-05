@@ -4,7 +4,7 @@ import createIntlMiddleware from 'next-intl/middleware';
 const intlMiddleware = createIntlMiddleware({
   locales: ['en', 'th'],
   defaultLocale: 'en',
-  localePrefix: 'always'
+  localePrefix: 'as-needed' // Only show /th, not /en
 });
 
 const isPublicRoute = createRouteMatcher([

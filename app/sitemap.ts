@@ -11,7 +11,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Static pages
   const staticPages = locales.flatMap((locale) =>
     staticPaths.map((path) => {
-      const urlPath = path ? `/${locale}/${path}` : `/${locale}`;
+      // Don't include /en prefix for default locale
+      const localePrefix = locale === 'en' ? '' : `/${locale}`;
+      const urlPath = path ? `${localePrefix}/${path}` : localePrefix || '/';
       return {
         url: `${siteUrl}${urlPath}`,
         lastModified,
@@ -24,12 +26,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Blog posts
   const blogPosts = getAllPosts();
   const blogPages = locales.flatMap((locale) =>
-    blogPosts.map((post) => ({
-      url: `${siteUrl}/${locale}/blog/${post.slug}`,
-      lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt),
-      changeFrequency: 'weekly' as const,
-      priority: post.featured ? 0.9 : 0.7,
-    }))
+    blogPosts.map((post) => {
+      // Don't include /en prefix for default locale
+      const localePrefix = locale === 'en' ? '' : `/${locale}`;
+      return {
+        url: `${siteUrl}${localePrefix}/blog/${post.slug}`,
+        lastModified: post.updatedAt ? new Date(post.updatedAt) : new Date(post.publishedAt),
+        changeFrequency: 'weekly' as const,
+        priority: post.featured ? 0.9 : 0.7,
+      };
+    })
   );
 
   return [...staticPages, ...blogPages];
