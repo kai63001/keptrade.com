@@ -17,6 +17,9 @@ const isPublicRoute = createRouteMatcher([
   '/th/sign-in(.*)',
   '/en/sign-up(.*)',
   '/th/sign-up(.*)',
+  '/blog(.*)',
+  '/en/blog(.*)',
+  '/th/blog(.*)',
   '/api/user/sync(.*)'
 ]);
 
