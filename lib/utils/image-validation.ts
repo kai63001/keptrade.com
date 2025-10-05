@@ -171,7 +171,7 @@ export async function validateImageFile(file: File): Promise<{
           };
         }
 
-      } catch (sharpError) {
+      } catch {
         return {
           isValid: false,
           mimeType: expectedMimeType,
@@ -197,7 +197,7 @@ export async function validateImageFile(file: File): Promise<{
       mimeType: expectedMimeType,
     };
 
-  } catch (error) {
+  } catch {
     return {
       isValid: false,
       mimeType: '',

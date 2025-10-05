@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { trades, manualCloses, takeProfitLevels, tradeEntries } from '@/lib/db/schema';
+import { trades, tradeEntries } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';

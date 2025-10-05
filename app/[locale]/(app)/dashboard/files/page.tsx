@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState, useEffect, useCallback } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -23,8 +21,7 @@ import {
   File,
   Trash2,
   Search,
-  Download,
-  Image,
+  Image as ImageIcon,
   FileText,
   RefreshCw,
   HardDrive,
@@ -56,7 +53,6 @@ interface FilesResponse {
 
 export default function FilesPage() {
   const { user } = useUser();
-  const t = useTranslations();
   const [files, setFiles] = useState<FileData[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
@@ -69,7 +65,7 @@ export default function FilesPage() {
     hasMore: false,
   });
 
-  const fetchFiles = async (offset = 0, search = '') => {
+  const fetchFiles = useCallback(async (offset = 0) => {
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -77,11 +73,6 @@ export default function FilesPage() {
         offset: offset.toString(),
       });
       
-      if (search) {
-        // Note: This would require backend search implementation
-        // For now, we'll filter on frontend
-      }
-
       const response = await fetch(`/api/files?${params}`);
       if (!response.ok) throw new Error('Failed to fetch files');
 
@@ -100,7 +91,7 @@ export default function FilesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [pagination.limit]);
 
   const handleDeleteFiles = async () => {
     if (selectedFiles.size === 0) return;
@@ -173,7 +164,7 @@ export default function FilesPage() {
 
   const getFileIcon = (fileType: string) => {
     if (fileType.startsWith('image/')) {
-      return <Image className="h-4 w-4" />;
+      return <ImageIcon className="h-4 w-4" />;
     }
     return <FileText className="h-4 w-4" />;
   };
@@ -189,7 +180,7 @@ export default function FilesPage() {
     if (user) {
       fetchFiles();
     }
-  }, [user]);
+  }, [user, fetchFiles]);
 
   if (!user) {
     return (
@@ -214,7 +205,7 @@ export default function FilesPage() {
           </p>
         </div>
         <Button
-          onClick={() => fetchFiles(0, searchQuery)}
+          onClick={() => fetchFiles(0)}
           variant="outline"
           size="sm"
           disabled={loading}
@@ -373,7 +364,7 @@ export default function FilesPage() {
       {pagination.hasMore && (
         <div className="text-center">
           <Button
-            onClick={() => fetchFiles(pagination.offset + pagination.limit, searchQuery)}
+            onClick={() => fetchFiles(pagination.offset + pagination.limit)}
             variant="outline"
             disabled={loading}
           >

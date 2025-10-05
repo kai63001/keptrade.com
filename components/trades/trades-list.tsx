@@ -3,7 +3,6 @@
 import * as React from 'react';
 import { useState, useCallback } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { useLocale } from 'next-intl';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import {
   Filter,
@@ -226,11 +225,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   };
 
 
-  const handleCloseTrade = (tradeId: string) => {
-    setSelectedTradeId(tradeId);
-    setCloseModalOpen(true);
-  };
-
   const handleModalClose = () => {
     setSelectedTradeId(null);
     setCloseModalOpen(false);
@@ -412,19 +406,6 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
-                          
-                          {/* {trade.status === 'PENDING' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleCloseTrade(trade.id);
-                              }}
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          )} */}
                         </div>
                       </TableCell>
                     </TableRow>

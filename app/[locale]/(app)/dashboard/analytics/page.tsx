@@ -255,6 +255,17 @@ interface AnalyticsData {
   };
 }
 
+type DailyChartPoint = {
+  date: string;
+  totalPnl: number;
+  totalTrades: number;
+  wins: number;
+  losses: number;
+  cumulative: number;
+  winRate: number;
+  rollingAvg: number;
+};
+
 // Helper functions for data validation and formatting
 const safeNumber = (value: unknown): number => {
   const num = Number(value);
@@ -418,7 +429,7 @@ const AnalyticsPage = () => {
     const winRate = safeNumber(overview.winRate);
 
     // Process daily performance data with cumulative calculation
-    const dailyChart = (performance.daily || []).map((d, index) => {
+    const dailyChart: DailyChartPoint[] = (performance.daily || []).map((d, index) => {
       const pnl = safeNumber(d.totalPnl);
       return {
         date: d.date ? formatDateOnly(new Date(d.date), preferences) : t('charts.daily.defaultLabel', { index: index + 1 }),
@@ -427,7 +438,8 @@ const AnalyticsPage = () => {
         wins: safeNumber(d.wins),
         losses: safeNumber(d.losses),
         cumulative: 0, // Will be calculated below
-        winRate: d.totalTrades > 0 ? Math.round((d.wins * 100) / d.totalTrades) : 0
+        winRate: d.totalTrades > 0 ? Math.round((d.wins * 100) / d.totalTrades) : 0,
+        rollingAvg: 0,
       };
     });
 
@@ -979,15 +991,31 @@ const AnalyticsPage = () => {
     ];
   }, [analyticsMetrics, formatCurrency, t]);
 
-  const durationAnalytics = analyticsMetrics?.advanced?.duration;
-  const durationScatterData = durationAnalytics?.scatter ?? [];
-  const durationBucketData = durationAnalytics?.buckets ?? [];
-  const bestDurationBucket = durationAnalytics?.bestBucket ?? null;
-  const averageDurationHours = durationAnalytics?.averageDurationHours ?? 0;
+  const durationAnalytics = useMemo(() => {
+    const duration = analyticsMetrics?.advanced?.duration;
+    return {
+      scatter: duration?.scatter ?? [],
+      buckets: duration?.buckets ?? [],
+      bestBucket: duration?.bestBucket ?? null,
+      averageDurationHours: duration?.averageDurationHours ?? 0,
+    };
+  }, [analyticsMetrics]);
 
-  const hourlyAnalytics = analyticsMetrics?.advanced?.hourly;
-  const hourlyPerformanceData = hourlyAnalytics?.performance ?? [];
-  const bestHour = hourlyAnalytics?.bestHour ?? null;
+  const durationScatterData = durationAnalytics.scatter;
+  const durationBucketData = durationAnalytics.buckets;
+  const bestDurationBucket = durationAnalytics.bestBucket;
+  const averageDurationHours = durationAnalytics.averageDurationHours;
+
+  const hourlyAnalytics = useMemo(() => {
+    const hourly = analyticsMetrics?.advanced?.hourly;
+    return {
+      performance: hourly?.performance ?? [],
+      bestHour: hourly?.bestHour ?? null,
+    };
+  }, [analyticsMetrics]);
+
+  const hourlyPerformanceData = hourlyAnalytics.performance;
+  const bestHour = hourlyAnalytics.bestHour;
 
   const bestWeekday = analyticsMetrics?.advanced?.bestWeekday ?? null;
 
@@ -1057,11 +1085,13 @@ const AnalyticsPage = () => {
   );
 
   const durationScatterChartData = useMemo(() =>
-    durationScatterData.map(point => ({
-      ...point,
-      color: point.netPnl >= 0 ? '#22c55e' : '#ef4444',
-      durationLabel: formatDurationValue(point.durationHours),
-    })),
+    durationScatterData
+      .map(point => ({
+        ...point,
+        color: point.netPnl >= 0 ? '#22c55e' : '#ef4444',
+        durationLabel: formatDurationValue(point.durationHours),
+      }))
+      .sort((a, b) => a.durationHours - b.durationHours),
   [durationScatterData, formatDurationValue]);
 
   const hasDurationScatterData = durationScatterChartData.length > 0;

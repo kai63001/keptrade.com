@@ -67,10 +67,9 @@ function PaymentForm() {
   );
 }
 
-function UpgradePlan({ planId, billingPeriod = 'monthly', onSuccess }: {
+function UpgradePlan({ planId, billingPeriod = 'monthly' }: {
   planId: 'cplan_336IDwoNMRxqs7OtoF4LFsHLGsP' | 'cplan_31kClG7UIjCmlSVG3PcYThsy9YO';
   billingPeriod?: 'monthly' | 'yearly';
-  onSuccess?: () => void;
 }) {
   // Map Clerk plan IDs to our internal plan IDs
   const internalPlanId = planId === 'cplan_336IDwoNMRxqs7OtoF4LFsHLGsP' ? 'starter' : 'pro';
@@ -105,7 +104,7 @@ function UpgradePlan({ planId, billingPeriod = 'monthly', onSuccess }: {
         </ul>
         <CheckoutButton planId={planId} planPeriod={billingPeriod === 'monthly' ? 'month' : 'annual'}>
           Upgrade Now
-      </CheckoutButton>
+        </CheckoutButton>
       </CardContent>
     </Card>
   );
@@ -116,12 +115,6 @@ export function ClerkBillingPortal({ isOpen, onClose, currentPlan = 'free' }: Cl
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
 
   if (!isOpen) return null;
-
-  const handleUpgradeSuccess = () => {
-    toast.success('Upgrade successful! Welcome to your new plan.');
-    setSelectedPlan(null);
-    onClose();
-  };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -235,7 +228,6 @@ export function ClerkBillingPortal({ isOpen, onClose, currentPlan = 'free' }: Cl
               <UpgradePlan
                 planId={selectedPlan}
                 billingPeriod={billingPeriod}
-                onSuccess={handleUpgradeSuccess}
               />
             </div>
           )}
