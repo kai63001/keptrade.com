@@ -31,6 +31,15 @@ import {
 } from "lucide-react";
 import { pricingPlans } from "@/lib/pricing-plans";
 
+/**
+ * Render the localized, responsive multipane marketing homepage for Keptrade.
+ *
+ * The component includes header and mobile navigation (Dialog), hero, problem,
+ * features, statistics, testimonials, pricing with a monthly/yearly toggle,
+ * final CTA, footer, and injects locale-aware JSON-LD structured data.
+ *
+ * @returns A JSX element containing the complete homepage layout
+ */
 export function HomeContent() {
   const t = useTranslations();
   const locale = useLocale();

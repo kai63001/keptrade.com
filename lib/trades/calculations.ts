@@ -106,6 +106,25 @@ function parseDate(value: string | Date | null | undefined, errorMessage: string
   return parsed;
 }
 
+/**
+ * Normalize a trade input and compute derived trade state, realized/unrealized P&L, and normalized entries.
+ *
+ * @param input - TradeComputationInput containing symbol, type, quantity, entry price and optional stop loss, take profits, manual closes, execution time, and total fees
+ * @returns A TradeComputationResult with parsed numeric fields, normalized symbol, tradeValues summary (status, quantities, average prices, P&L, close time), realizedPnlNumber, arrays of normalized take profit levels and manual closes, exit entries, and the initial entry record
+ * @throws {TradeValidationError} When input validation fails, for example:
+ * - 'Invalid total fees'
+ * - 'Symbol is required'
+ * - 'Invalid trade type'
+ * - 'Invalid quantity'
+ * - 'Invalid entry price'
+ * - 'Invalid execution time'
+ * - 'Invalid stop loss'
+ * - 'Invalid stop loss hit time'
+ * - 'Invalid take profit hit time'
+ * - 'Invalid take profit actual price'
+ * - 'Invalid manual close fees'
+ * - 'Invalid manual close execution time'
+ */
 export function prepareTradeComputation(input: TradeComputationInput): TradeComputationResult {
   const normalizedSymbol = input.symbol.trim().toUpperCase();
   

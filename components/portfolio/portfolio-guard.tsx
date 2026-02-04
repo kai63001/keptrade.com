@@ -9,6 +9,14 @@ interface PortfolioGuardProps {
   children: React.ReactNode;
 }
 
+/**
+ * Guards protected routes by ensuring the user is authenticated and has at least one portfolio before rendering `children`.
+ *
+ * Continuously checks authentication and synchronizes user data, shows loading UI while setup runs, redirects authenticated users without portfolios to the portfolio creation page, and renders `children` once checks complete.
+ *
+ * @param children - The content to render when the guard allows access
+ * @returns The `children` when user and portfolio checks pass; otherwise a loading or redirecting UI while checks are in progress
+ */
 export default function PortfolioGuard({ children }: PortfolioGuardProps) {
   const { isLoaded, user } = useUser();
   const pathname = usePathname();

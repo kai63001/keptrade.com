@@ -1,5 +1,10 @@
 import Link from 'next/link';
 
+/**
+ * Renders a full-page 404 (Not Found) UI with a message and a link back to the dashboard.
+ *
+ * @returns A React element containing the 404 heading, explanatory text, and a navigation link to "/".
+ */
 export default function NotFound() {
   return (
     <html>

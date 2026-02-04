@@ -52,6 +52,19 @@ interface DateTradesModalProps {
   selectedDate?: Date;
 }
 
+/**
+ * Render a modal that displays trades for a given date with search, filters, sorting, and navigation to trade details.
+ *
+ * The modal fetches trades for `selectedDate`, shows a daily summary (total trades, total P&L, win rate, avg P&L),
+ * and presents trades in a responsive table (desktop) or card list (mobile). Includes UI controls for searching by symbol,
+ * filtering by type/status, sorting, retrying failed fetches, and clearing filters. Clicking a trade navigates to its detail
+ * page and closes the modal.
+ *
+ * @param open - Whether the modal is open
+ * @param onOpenChange - Callback invoked with the new open state; used to close the modal when navigating
+ * @param selectedDate - The date for which to load and display trades; if absent, the modal shows an empty state
+ * @returns The rendered DateTradesModal dialog element
+ */
 export function DateTradesModal({ open, onOpenChange, selectedDate }: DateTradesModalProps) {
   const router = useRouter();
   const { formatters } = useUserTimePreferencesWithFormatters();

@@ -73,6 +73,19 @@ interface ManualClose {
 }
 
 
+/**
+ * Modal component that renders a multi-section form for creating a trade and submitting it to the server.
+ *
+ * The modal includes sections for symbol/type selection, order details (entry, quantity, execution time, fees),
+ * stop loss, take-profit targets, manual closes, playbook rule compliance, psychology/emotion tracking, and a journal
+ * with optional image uploads. It validates input, converts internal structures to the API payload, posts a
+ * multipart/form-data request to /api/trades, and resets state on success.
+ *
+ * @param open - Whether the modal is visible
+ * @param onOpenChange - Callback invoked when the modal open state should change
+ * @param onSuccess - Optional callback invoked after a trade is successfully created
+ * @returns The modal JSX element containing the trade creation form
+ */
 export function AddTradeModal({ open, onOpenChange, onSuccess }: AddTradeModalProps) {
   const t = useTranslations('trades.modal');
   const { formatters } = useUserTimePreferencesWithFormatters();

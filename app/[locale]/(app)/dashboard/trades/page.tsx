@@ -20,6 +20,13 @@ interface TradeStats {
   winRate: number;
 }
 
+/**
+ * Render the Trades page UI, showing portfolio-specific trade statistics, action buttons, trades list, and related modals.
+ *
+ * Displays quick stat cards, an Import CSV and Add Trade action, and controls AddTradeModal, ImportTradesModal, and UpgradeModal. Fetches and refreshes trade statistics when the active portfolio changes or after trade actions.
+ *
+ * @returns The Trades page React element.
+ */
 export default function TradesPage() {
   // const t = useTranslations('trades'); // Unused for now
   const [addTradeModalOpen, setAddTradeModalOpen] = useState(false);

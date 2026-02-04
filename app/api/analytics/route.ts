@@ -87,6 +87,19 @@ function getDateRange(timeframe: string): { startDate: Date | null; endDate: Dat
   return { startDate, endDate };
 }
 
+/**
+ * Handle GET requests for portfolio analytics and return compiled analytics for the authenticated user.
+ *
+ * Processes the request's query parameters (`portfolioId`, optional `timeframe`), validates authentication and rate limits,
+ * aggregates trades and related data across multiple dimensions (overview, performance, status, symbols, risk, playbooks,
+ * emotional and temporal analyses), and returns a consolidated analytics payload.
+ *
+ * @param request - The incoming NextRequest containing query parameters (`portfolioId` required, `timeframe` optional).
+ * @returns A NextResponse with a JSON analytics payload on success (structured sections such as `overview`, `performance`,
+ * `riskMetrics`, `playbookPerformance`, `emotionalAnalysis`, and `temporalPerformance`). On failure returns JSON with an
+ * `error` message and an appropriate HTTP status (401 Unauthorized, 400 Bad Request, 404 Not Found, 429 Rate Limit,
+ * or 500 Internal Server Error).
+ */
 export async function GET(request: NextRequest) {
   try {
     const clerkUser = await currentUser();

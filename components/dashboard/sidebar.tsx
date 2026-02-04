@@ -80,6 +80,15 @@ const getMenuItems = () => [
   },
 ];
 
+/**
+ * Render the dashboard sidebar containing navigation links, an account area, and an upgrade prompt.
+ *
+ * The component tracks a collapsed state to toggle compact/expanded layout, normalizes the current
+ * pathname to determine and highlight the active navigation item, and exposes controls for user
+ * account management and subscription status.
+ *
+ * @returns The sidebar React element ready to be mounted in a dashboard layout
+ */
 export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();

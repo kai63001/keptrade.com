@@ -22,6 +22,14 @@ interface PricingModalProps {
   currentPlan?: PricingPlan['id'];
 }
 
+/**
+ * Renders a pricing modal that displays available plans, toggles billing cycle, and lets users select an upgrade.
+ *
+ * @param open - Whether the modal is visible
+ * @param onOpenChange - Callback invoked when the modal's open state should change
+ * @param currentPlan - ID of the currently active plan (defaults to `'free'`)
+ * @returns The Pricing modal React element
+ */
 export function PricingModal({ open, onOpenChange, currentPlan = 'free' }: PricingModalProps) {
   const [isYearly, setIsYearly] = useState(false);
   const router = useRouter();

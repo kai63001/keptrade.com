@@ -179,7 +179,18 @@ interface TradeDetail {
 
 
 
-// Component to display rule completions in a readable format
+/**
+ * Render a human-readable list of rule completion statuses for a playbook.
+ *
+ * Parses the `ruleCompletions` JSON and resolves readable rule names from `playbook.tradingRules`,
+ * then renders each rule with a completion icon and localized completion text. If `ruleCompletions`
+ * contains no entries an empty-state message is shown. If parsing fails an error message is rendered.
+ *
+ * @param ruleCompletions - A JSON string mapping rule IDs to booleans (e.g., `{"rule-1": true}`).
+ * @param playbook - Playbook metadata used to resolve rule names; `tradingRules` is a JSON string
+ *                   describing grouped rules and `name` is used as part of resolution fallbacks.
+ * @returns A JSX element showing the list of rule completions, an empty message, or an error message.
+ */
 function RuleCompletionDisplay({ 
   ruleCompletions, 
   playbook 
@@ -280,6 +291,26 @@ function RuleCompletionDisplay({
   }
 }
 
+/**
+ * Renders the trade detail page for a single trade and manages its data, UI state, and user interactions.
+ *
+ * Shows an overview, entries, journal, playbooks, and psychology tabs; a right-hand snapshot/sidebar; and controls
+ * to edit, close, delete, and manage playbooks and attachments. Handles fetching and refreshing trade and playbook
+ * data, parsing and persisting playbook rule completions, attachment previewing, and modal workflows.
+ *
+ * Side effects:
+ * - Fetches trade detail and playbook lists from the server.
+ * - Sends updates for playbook associations and deletions to the server.
+ * - Displays toast notifications and navigates back on successful delete.
+ *
+ * Interacts with these API endpoints (client-side):
+ * - GET /api/trades/{tradeId}
+ * - GET /api/playbooks
+ * - PUT /api/trades/{tradeId}/playbooks
+ * - DELETE /api/trades/{tradeId}
+ *
+ * @returns The rendered trade detail React element.
+ */
 export default function TradeDetailPage() {
   const params = useParams();
   const router = useRouter();

@@ -7,6 +7,15 @@ import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
 
+/**
+ * Handle a POST request to close a trade at its stop loss, record the exit, and update related portfolio and trade state.
+ *
+ * Validates authentication and input, computes gross realized P&L including prior closes, creates an EXIT trade entry for the remaining quantity at the provided stop loss price, updates the trade to `CANCELLED` with final exit price/time and realized P&L, and adjusts the portfolio balance if necessary.
+ *
+ * @param request - Next.js request whose JSON body must include `stopLossPrice` and may include `executionTime`.
+ * @param context - Route context with `params` that resolves to an object containing `id` (the trade ID).
+ * @returns On success: JSON containing `success: true`, `message`, `pnl` (string), `exitPrice` (number), and `executionTime` (ISO string). On failure: JSON containing `error` and an appropriate HTTP status code (401, 403, 400, 404, or 500).
+ */
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

@@ -83,6 +83,13 @@ function createId() {
   return Math.random().toString(36).slice(2);
 }
 
+/**
+ * Render the portfolio creation form with fields for details, color, account type, currency, and a transaction list.
+ *
+ * The component manages transaction creation/editing via an inline dialog, enforces portfolio limits (showing an upgrade modal when needed), validates inputs, submits the payload to create a portfolio, and navigates back to the portfolio list on cancel or successful creation.
+ *
+ * @returns A React element representing the portfolio creation UI and its dialogs.
+ */
 export function CreatePortfolioForm() {
   const t = useTranslations('portfolio.create');
   const tAccountTypes = useTranslations('portfolio.accountTypes');

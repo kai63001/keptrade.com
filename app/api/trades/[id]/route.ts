@@ -65,7 +65,21 @@ interface TradeUpdatePayload {
   journal?: JournalUpdatePayload | null;
 }
 
-// GET - Get specific trade with all related data
+/**
+ * Fetches a trade by ID, returns the trade with related records and computed metadata.
+ *
+ * Retrieves the trade owned by the authenticated user, computes `netPnl` and a `derivedStatus`
+ * (one of `PENDING`, `TP`, `SL`, `MANUAL`, `BREAKEVEN`, `MULTIPLE`), and returns the trade with
+ * its related data (portfolio, entries, takeProfitLevels, manualCloses, psychology, journal, files,
+ * and playbooks).
+ *
+ * @param request - The incoming HTTP request
+ * @param params - An object providing a promise that resolves to `{ id: string }` identifying the trade
+ * @returns A JSON response containing either:
+ *  - `{ success: true, trade: <trade object augmented with derivedStatus and netPnl> }` on success, or
+ *  - an error object with an appropriate HTTP status for authentication, authorization, rate limiting,
+ *    not-found, or server errors (401, 403, 404, 429, 500).
+ */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -188,7 +202,14 @@ export async function GET(
   }
 }
 
-// PUT - Update trade
+/**
+ * Handle HTTP PUT to update an existing trade by ID.
+ *
+ * Validates and sanitizes the incoming payload (JSON or multipart/form-data with optional screenshots), optionally runs trade computations when core trade fields change, persists updates to the trade and its related records (entries, take-profit levels, manual closes, psychology, journal, files), manages file removals and uploads, and adjusts the portfolio balance when needed.
+ *
+ * @param request - The incoming HTTP request containing the update payload or multipart form data with screenshots.
+ * @param params - Route params promise resolving to an object with `id` (the trade ID to update).
+ * @returns A Response containing `{ success: true, message, trade }` on success; on failure a JSON error object and an appropriate HTTP status.
 export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -800,7 +821,17 @@ export async function DELETE(
   }
 }
 
-// PATCH - Update psychology and journal data for a specific trade
+/**
+ * Update psychology and/or journal data for a specific trade.
+ *
+ * Validates authentication, enforces a per-user rate limit, verifies trade ownership,
+ * and (for psychology) enforces feature access. Normalizes input fields and upserts
+ * the trade's psychology and/or journal records accordingly.
+ *
+ * @param request - The incoming HTTP Request containing a JSON body with optional `psychology` and `journal` payloads.
+ * @param params - Route parameters; must include `id` (the trade ID to update).
+ * @returns A JSON Response indicating success with a message, or an error object with an appropriate HTTP status code on failure.
+ */
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }

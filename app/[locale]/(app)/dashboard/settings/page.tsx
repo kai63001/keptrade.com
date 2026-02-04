@@ -78,6 +78,13 @@ interface UserSettings {
   breakevenTo: number;
 }
 
+/**
+ * Render the Settings page UI for viewing and modifying user preferences across account, trade, time/date, appearance, notifications, and trading preferences.
+ *
+ * The component loads the current user settings, exposes controls to edit preferences (timezone, date/time format, theme, notification toggles, weekend/backup options, breakeven range/type, etc.), validates inputs, and persists changes via the time-preferences hook and the user settings API.
+ *
+ * @returns The JSX element for the settings page UI.
+ */
 export default function SettingsPage() {
   const { user, isLoaded } = useUser();
   const t = useTranslations("dashboardSettings");

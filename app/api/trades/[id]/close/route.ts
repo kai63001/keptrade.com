@@ -6,6 +6,12 @@ import { eq } from 'drizzle-orm';
 import { incrementPortfolioBalance } from '@/lib/portfolio-balance';
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
+/**
+ * Handle a manual close request for a pending trade: validates input and ownership, records the manual close and a trade entry, recalculates realized P&L and fees, updates the trade and portfolio balance, and returns the result.
+ *
+ * @param request - Incoming HTTP request containing JSON body with `price`, `quantity`, optional `fees`, `executionTime`, `reason`, and `notes`
+ * @param context - Route context with `params` promise that resolves to an object containing the route `id` (trade ID)
+ * @returns On success, a JSON object with `success: true`, a `message` indicating full or partial closure, `manualClose` including the calculated `pnl`, and `remainingQuantity`. On failure, a JSON object with an `error` message and an appropriate HTTP status code (e.g., 400, 401, 403, 404, 500).
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

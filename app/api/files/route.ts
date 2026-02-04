@@ -6,7 +6,15 @@ import { eq, and, inArray, desc, count } from 'drizzle-orm';
 import { deleteTradeFiles } from '@/lib/storage/trade-files';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
 
-// GET - List user's files
+/**
+ * List files belonging to the authenticated user with pagination and optional trade filtering.
+ *
+ * @param request - Incoming request whose query parameters may include `limit` (max 100, default 50), `offset` (default 0), and optional `tradeId` to filter files by trade.
+ * @returns A JSON HTTP response containing:
+ * - `files`: an array of file records (id, fileName, originalName, fileSize, fileType, tradeId, createdAt)
+ * - `pagination`: an object with `total`, `limit`, `offset`, and `hasMore` (true if more results exist)
+ * Returns a 401 JSON response when the user is not authenticated and a 500 JSON response on server errors.
+ */
 export async function GET(request: NextRequest) {
   try {
     const clerkUser = await currentUser();
@@ -67,7 +75,18 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// DELETE - Delete files
+/**
+ * Handle DELETE requests to remove authenticated user's files.
+ *
+ * Verifies the requester is authenticated, enforces a per-user rate limit for file deletions,
+ * validates the provided file ID list, confirms ownership of each file, and deletes them.
+ * Deletion includes removing database records, deleting objects from cloud storage, and
+ * decrementing the user's storage usage.
+ *
+ * @param request - The incoming Next.js request containing a JSON body with `fileIds: string[]`
+ * @returns A JSON response: on success, contains `success`, `message`, and `deletedFiles` (number);
+ *          on error, contains an `error` message and an appropriate HTTP status code.
+ */
 export async function DELETE(request: NextRequest) {
   try {
     const clerkUser = await currentUser();

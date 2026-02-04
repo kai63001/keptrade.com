@@ -9,6 +9,14 @@ interface SubscriptionManageButtonProps {
   collapsed?: boolean;
 }
 
+/**
+ * Renders a subscription management button that links to the upgrade page for paid users.
+ *
+ * When the current user is on the free plan or the component is collapsed, nothing is rendered.
+ *
+ * @param collapsed - If true, hides the button regardless of the user's plan
+ * @returns A React element containing a link and button for managing or upgrading the subscription, or `null` when hidden
+ */
 export function SubscriptionManageButton({ collapsed = false }: SubscriptionManageButtonProps) {
   const [planData, setPlanData] = useState({
     isFreePlan: true,

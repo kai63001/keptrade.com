@@ -74,7 +74,19 @@ interface TradeCreationPayload {
   journal?: JournalPayload;
 }
 
-// GET - List all trades for user's active portfolio
+/**
+ * Return a paginated list of trades for the authenticated user's portfolio.
+ *
+ * Processes query parameters (portfolioId, page, perPage, status, type, search, sortField, sortOrder),
+ * computes derived status and net PnL per trade, applies filtering/sorting/pagination, and returns
+ * enriched trade records with related data.
+ *
+ * @param request - Incoming HTTP request whose URL search params control filtering, sorting, and pagination.
+ * @returns An HTTP Response with a JSON body containing:
+ *          - `success`: `true` on success,
+ *          - `trades`: array of trade objects (includes derivedStatus, netPnl, hasMultipleEvents and related entities),
+ *          - `pagination`: object with `page`, `perPage`, `totalPages`, and `totalItems`.
+ */
 export async function GET(request: Request) {
   try {
     const clerkUser = await currentUser();
@@ -367,7 +379,14 @@ export async function GET(request: Request) {
   }
 }
 
-// POST - Create new trade
+/**
+ * Handle HTTP POST requests to create a new trade for the authenticated user.
+ *
+ * Validates and normalizes payload (supports JSON and multipart/form-data with optional screenshots), enforces rate limits and feature gating, computes trade values, persists the trade and related records in a transaction, optionally uploads screenshots (with storage quota checks), and returns the created trade and pagination metadata where applicable.
+ *
+ * @param request - The incoming HTTP Request containing the trade payload and optional files
+ * @returns A Response containing `{ success: true, message: 'Trade created successfully', trade }` on success, or an error object and an appropriate HTTP status code on failure
+ */
 export async function POST(request: Request) {
   try {
     const clerkUser = await currentUser();

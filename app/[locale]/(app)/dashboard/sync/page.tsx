@@ -4,6 +4,11 @@ import { RefreshCw, Zap, TrendingUp, Shield, Clock } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
+/**
+ * Renders the MT4/MT5 Sync dashboard page UI, presenting a "coming soon" feature card, feature highlights, a three-step workflow, and a CSV import support section.
+ *
+ * @returns The React element for the MT4/MT5 Sync dashboard page.
+ */
 export default function SyncPage() {
   return (
     <div className="p-6 space-y-6">

@@ -49,6 +49,13 @@ type TransactionDialogState = {
   note: string;
 };
 
+/**
+ * Render the portfolio transactions panel with a transaction list, net deposit and balance metadata, and a dialog to create new transactions.
+ *
+ * The component fetches and displays transactions for the active portfolio, shows loading and empty states, formats dates and currency using the current locale, provides controls to open a create-transaction dialog (with type, amount, date, title, and note), validates and submits new transactions, and surfaces success/error feedback.
+ *
+ * @returns The JSX element representing the portfolio transactions panel.
+ */
 export function PortfolioTransactionsPanel() {
   const locale = useLocale();
   const activePortfolio = useActivePortfolio();

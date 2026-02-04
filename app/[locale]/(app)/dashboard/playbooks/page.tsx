@@ -56,6 +56,16 @@ interface Playbook {
   updatedAt: string;
 }
 
+/**
+ * Renders the Playbooks management page with search, statistics, and per-playbook actions.
+ *
+ * Displays a list of playbooks (including inactive), provides a search input to filter by name or description,
+ * shows derived statistics (total, active, total usage, average win rate), and exposes actions for each playbook:
+ * edit, activate/deactivate, and delete. Fetches playbooks from the API, handles loading and empty states,
+ * and updates the list after mutating operations.
+ *
+ * @returns The React element for the Playbooks management page.
+ */
 export default function PlaybooksPage() {
   const t = useTranslations('playbook');
   

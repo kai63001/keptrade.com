@@ -25,6 +25,15 @@ function formatBalance(amount: string, currency: string) {
   return formatCurrency(amount, currency);
 }
 
+/**
+ * Render the portfolio management page with a list of portfolios and controls to create, switch, manage, and delete them.
+ *
+ * The page displays an empty state when no portfolios exist, a responsive grid of portfolio cards when present,
+ * and the PortfolioTransactionsPanel. Each card shows portfolio details (name, account type, balance, creation date),
+ * indicates the active portfolio, and exposes actions for managing or deleting the portfolio.
+ *
+ * @returns A React element representing the portfolio management UI
+ */
 export default function PortfolioPage() {
   const t = useTranslations('portfolio.manage');
   const createT = useTranslations('portfolio.create');
