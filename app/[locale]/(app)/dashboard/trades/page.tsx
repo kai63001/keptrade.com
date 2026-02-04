@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, BarChart3, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { Plus, Upload, BarChart3, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { TradesList } from '@/components/trades/trades-list';
 import { AddTradeModal } from '@/components/trades/add-trade-modal';
 import { useActivePortfolio } from '@/store/portfolio-store';
+import { ImportTradesModal } from '@/components/trades/import-trades-modal';
+import { useUserPlan } from '@/hooks/useUserPlan';
+import { UpgradeModal } from '@/components/ui/upgrade-modal';
 
 // Quick stats interface
 interface TradeStats {
@@ -20,6 +23,8 @@ interface TradeStats {
 export default function TradesPage() {
   // const t = useTranslations('trades'); // Unused for now
   const [addTradeModalOpen, setAddTradeModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [stats, setStats] = useState<TradeStats>({
     totalTrades: 0,
     activeTrades: 0,
@@ -29,6 +34,18 @@ export default function TradesPage() {
   });
   const [statsLoading, setStatsLoading] = useState(true);
   const activePortfolio = useActivePortfolio();
+  const { data: userPlan } = useUserPlan();
+
+  const planName = userPlan?.plan?.toUpperCase() ?? 'FREE';
+  const canImportCsv = planName === 'STARTER' || planName === 'PRO';
+
+  const handleImportClick = () => {
+    if (canImportCsv) {
+      setImportModalOpen(true);
+    } else {
+      setUpgradeModalOpen(true);
+    }
+  };
 
   // Fetch trade statistics
   const fetchStats = useCallback(async () => {
@@ -88,10 +105,20 @@ export default function TradesPage() {
           )}
         </div>
         
-        <Button onClick={() => setAddTradeModalOpen(true)} className="gap-2">
-          <Plus className="w-4 h-4" />
-          Add Trade
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleImportClick}
+            className="gap-2"
+          >
+            <Upload className="w-4 h-4" />
+            Import CSV
+          </Button>
+          <Button onClick={() => setAddTradeModalOpen(true)} className="gap-2">
+            <Plus className="w-4 h-4" />
+            Add Trade
+          </Button>
+        </div>
       </div>
 
       {/* Quick Stats Cards */}
@@ -178,6 +205,19 @@ export default function TradesPage() {
           setAddTradeModalOpen(false);
           fetchStats(); // Refresh stats after adding a trade
         }}
+      />
+
+      <ImportTradesModal
+        open={importModalOpen}
+        onOpenChange={setImportModalOpen}
+        onSuccess={fetchStats}
+      />
+
+      <UpgradeModal
+        open={upgradeModalOpen}
+        onOpenChange={setUpgradeModalOpen}
+        feature="csv-import"
+        currentPlan={planName}
       />
     </div>
   );

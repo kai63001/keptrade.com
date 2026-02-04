@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckCircle, X, ArrowRight, Zap } from "lucide-react";
 import { pricingPlans, type PricingPlan } from "@/lib/pricing-plans";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 
 interface PricingModalProps {
   open: boolean;

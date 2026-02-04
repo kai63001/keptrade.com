@@ -3,15 +3,16 @@
 import * as React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { EmotionTracker } from './emotion-tracker';
 import { toast } from 'sonner';
-import { Upload, Trash2, Crown } from 'lucide-react';
+import { Crown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useUserPlan } from '@/hooks/useUserPlan';
+import { JournalField, JournalSection } from './journal-section';
+
+type TranslationValues = Record<string, string | number | Date>;
 
 interface TradeData {
   id: string;
@@ -121,18 +122,18 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   }, [open, tradeId, loadTradeData]);
 
   // Handle image upload
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFilesSelected = React.useCallback((files: File[]) => {
     if (!canUploadImages) {
       setShowUpgradeModal(true);
       return;
     }
-    const files = Array.from(event.target.files || []);
-    setUploadedImages([...uploadedImages, ...files]);
-  };
+    if (files.length === 0) return;
+    setUploadedImages((prev) => [...prev, ...files]);
+  }, [canUploadImages]);
 
   // Remove uploaded image
   const removeImage = (index: number) => {
-    setUploadedImages(uploadedImages.filter((_, i) => i !== index));
+    setUploadedImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   // Remove existing image
@@ -151,6 +152,33 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
   const restoreImage = (fileId: string) => {
     setFilesToRemove(filesToRemove.filter(id => id !== fileId));
   };
+
+  const handleJournalFieldChange = (field: JournalField, value: string) => {
+    switch (field) {
+      case 'journalEntry':
+        setJournalEntry(value);
+        break;
+      case 'quickNotes':
+        setQuickNotes(value);
+        break;
+      case 'lessonsLearned':
+        setLessonsLearned(value);
+        break;
+      case 'whatWentWell':
+        setWhatWentWell(value);
+        break;
+      case 'whatToImprove':
+        setWhatToImprove(value);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const tJournal = React.useCallback(
+    (key: string, values?: TranslationValues) => t(`trades.modal.${key}`, values),
+    [t]
+  );
 
   const handleSave = async () => {
     try {
@@ -318,252 +346,28 @@ export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditT
           </TabsContent>
 
           <TabsContent value="journal" className="space-y-6">
-            {/* Journal Entry */}
-            <div className="space-y-3">
-              <Label htmlFor="journalEntry">{t('trades.modal.journal.journalEntry')}</Label>
-              <Textarea
-                id="journalEntry"
-                placeholder={t('trades.modal.journal.journalEntryPlaceholder')}
-                value={journalEntry}
-                onChange={(e) => setJournalEntry(e.target.value)}
-                rows={4}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('trades.modal.journal.journalEntryDescription')}
-              </p>
-            </div>
-
-            {/* Quick Notes */}
-            <div className="space-y-3">
-              <Label htmlFor="quickNotes">{t('trades.modal.journal.quickNotes')}</Label>
-              <Textarea
-                id="quickNotes"
-                placeholder={t('trades.modal.journal.quickNotesPlaceholder')}
-                value={quickNotes}
-                onChange={(e) => setQuickNotes(e.target.value)}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('trades.modal.journal.quickNotesDescription')}
-              </p>
-            </div>
-
-            {/* Lessons Learned */}
-            <div className="space-y-3">
-              <Label htmlFor="lessonsLearned">{t('trades.modal.journal.lessonsLearned')}</Label>
-              <Textarea
-                id="lessonsLearned"
-                placeholder={t('trades.modal.journal.lessonsLearnedPlaceholder')}
-                value={lessonsLearned}
-                onChange={(e) => setLessonsLearned(e.target.value)}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('trades.modal.journal.lessonsLearnedDescription')}
-              </p>
-            </div>
-
-            {/* What Went Well */}
-            <div className="space-y-3">
-              <Label htmlFor="whatWentWell">{t('trades.modal.journal.whatWentWell')}</Label>
-              <Textarea
-                id="whatWentWell"
-                placeholder={t('trades.modal.journal.whatWentWellPlaceholder')}
-                value={whatWentWell}
-                onChange={(e) => setWhatWentWell(e.target.value)}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('trades.modal.journal.whatWentWellDescription')}
-              </p>
-            </div>
-
-            {/* What To Improve */}
-            <div className="space-y-3">
-              <Label htmlFor="whatToImprove">{t('trades.modal.journal.whatToImprove')}</Label>
-              <Textarea
-                id="whatToImprove"
-                placeholder={t('trades.modal.journal.whatToImprovePlaceholder')}
-                value={whatToImprove}
-                onChange={(e) => setWhatToImprove(e.target.value)}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('trades.modal.journal.whatToImproveDescription')}
-              </p>
-            </div>
-
-            {/* Screenshots & Charts */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">{t('trades.modal.journal.screenshotsCharts')}</Label>
-                {!canUploadImages && !planLoading && (
-                  <div className="flex items-center space-x-1 text-amber-600">
-                    <Crown className="w-4 h-4" />
-                    <span className="text-xs font-medium">{t('common.premium')}</span>
-                  </div>
-                )}
-              </div>
-              <div
-                className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
-                  canUploadImages
-                    ? 'border-neutral-300 dark:border-neutral-700 hover:border-neutral-400 dark:hover:border-neutral-600'
-                    : 'border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50 cursor-not-allowed'
-                }`}
-                onClick={() => {
-                  if (!canUploadImages && !planLoading) {
-                    setShowUpgradeModal(true);
-                  }
-                }}
-              >
-                <div className="text-center">
-                  <Upload className={`mx-auto h-8 w-8 mb-3 ${
-                    canUploadImages ? 'text-neutral-400' : 'text-neutral-500'
-                  }`} />
-                  <div>
-                    <label
-                      htmlFor="file-upload"
-                      className={`cursor-pointer ${
-                        !canUploadImages ? 'pointer-events-none' : ''
-                      }`}
-                      onClick={(e) => {
-                        if (!canUploadImages) {
-                          e.preventDefault();
-                          e.stopPropagation();
-                        }
-                      }}
-                    >
-                      <span className={`text-sm font-medium ${
-                        canUploadImages
-                          ? 'text-neutral-900 dark:text-white hover:text-neutral-700 dark:hover:text-neutral-300'
-                          : 'text-neutral-500'
-                      }`}>
-                        {t('trades.modal.journal.clickToUpload')}
-                      </span>
-                      <p className={`text-xs mt-1 ${
-                        canUploadImages ? 'text-muted-foreground' : 'text-neutral-500'
-                      }`}>
-                        {t('trades.modal.journal.uploadFormat')}
-                      </p>
-                      {!canUploadImages && !planLoading && (
-                        <div className="flex items-center justify-center space-x-1 text-amber-600 mt-2">
-                          <Crown className="w-4 h-4" />
-                          <span className="text-xs font-medium">{t('common.upgradeToUpload')}</span>
-                        </div>
-                      )}
-                      <input
-                        id="file-upload"
-                        name="file-upload"
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={handleImageUpload}
-                        disabled={!canUploadImages}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {/* Existing Images */}
-            {trade?.files && trade.files.length > 0 && (
-              <div className="space-y-4">
-                <Label className="text-sm font-medium">{t('trades.edit.images.title')}</Label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {trade.files
-                    .filter(file => !filesToRemove.includes(file.id))
-                    .map((file) => (
-                    <div key={file.id} className="relative group">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={file.fileUrl}
-                        alt={file.originalName}
-                        className="w-full h-24 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
-                      />
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          removeExistingImage(file.id);
-                        }}
-                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 shadow-sm cursor-pointer z-10"
-                        title={t('trades.edit.images.delete')}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Images Marked for Deletion */}
-            {filesToRemove.length > 0 && (
-              <div className="space-y-4">
-                <Label className="text-sm font-medium text-red-600">Images to be Deleted</Label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {trade?.files?.filter(file => filesToRemove.includes(file.id))
-                    .map((file) => (
-                    <div key={file.id} className="relative group">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={file.fileUrl}
-                        alt={file.originalName}
-                        className="w-full h-24 object-cover rounded-lg border-2 border-red-300 opacity-60"
-                      />
-                      <button
-                        onClick={() => restoreImage(file.id)}
-                        className="absolute -top-2 -right-2 bg-green-500 hover:bg-green-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                        title="Restore image"
-                      >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                      </button>
-                      <div className="absolute inset-0 bg-red-500/20 rounded-lg" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* New Images to Upload */}
-            {uploadedImages.length > 0 && (
-              <div className="space-y-4">
-                <Label className="text-sm font-medium">{t('trades.edit.images.addImages')}</Label>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {uploadedImages.map((file, index) => (
-                    <div key={index} className="relative group">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={URL.createObjectURL(file)}
-                        alt={`Upload ${index + 1}`}
-                        className="w-full h-24 object-cover rounded-lg border border-neutral-200 dark:border-neutral-700"
-                      />
-                      <button
-                        onClick={() => removeImage(index)}
-                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                        title={t('trades.edit.images.delete')}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 rounded-lg transition-colors" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* No Images State */}
-            {(!trade?.files || trade.files.length === 0) && uploadedImages.length === 0 && (
-              <div className="text-center py-4">
-                <div className="text-muted-foreground">
-                  {t('trades.edit.images.noImages')}
-                </div>
-              </div>
-            )}
+            <JournalSection
+              mode="edit"
+              values={{
+                journalEntry,
+                quickNotes,
+                lessonsLearned,
+                whatWentWell,
+                whatToImprove,
+              }}
+              onFieldChange={handleJournalFieldChange}
+              t={tJournal}
+              canUploadImages={Boolean(canUploadImages)}
+              loadingPlan={planLoading}
+              uploadedImages={uploadedImages}
+              onAddImages={handleFilesSelected}
+              onRemoveUploadedImage={removeImage}
+              onRequestUpgrade={() => setShowUpgradeModal(true)}
+              existingFiles={trade?.files ?? []}
+              filesMarkedForRemoval={filesToRemove}
+              onRemoveExistingFile={removeExistingImage}
+              onRestoreExistingFile={restoreImage}
+            />
           </TabsContent>
         </Tabs>
 

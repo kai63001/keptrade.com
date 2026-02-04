@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { Link } from '@/i18n/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Plus, Loader2 } from 'lucide-react';
@@ -353,7 +353,7 @@ export function PortfolioTransactionsPanel() {
             asChild={!!activePortfolio}
           >
             {activePortfolio ? (
-              <Link href={`/${locale}/dashboard/portfolio/${activePortfolio.id}/transactions`}>
+              <Link href={`/dashboard/portfolio/${activePortfolio.id}/transactions`}>
                 {tPanel('manageButton')}
               </Link>
             ) : (

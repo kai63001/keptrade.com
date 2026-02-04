@@ -237,17 +237,18 @@
     "title": "Dashboard",
     "welcome": "Welcome back! Here's an overview of your trading activity.",
     "sidebar": {
-    "dashboard": "Dashboard",
-    "trades": "Trades",
-    "journal": "Journal",
-    "playbooks": "Playbooks",
-    "analytics": "Analytics",
-    "portfolio": "Portfolio",
-    "files": "Files",
-    "calendar": "Calendar",
-    "notifications": "Notifications",
-    "settings": "Settings"
-  },
+      "dashboard": "Dashboard",
+      "trades": "Trades",
+      "journal": "Journal",
+      "playbooks": "Playbooks",
+      "analytics": "Analytics",
+      "portfolio": "Portfolio",
+      "files": "Files",
+      "sync": "Sync",
+      "calendar": "Calendar",
+      "notifications": "Notifications",
+      "settings": "Settings"
+    },
     "stats": {
       "totalPL": "Total P&L",
       "winRate": "Win Rate",
@@ -353,26 +354,26 @@
       },
       "actions": {
         "cancel": "Cancel",
-      "create": "Create Portfolio",
-      "creating": "Creating..."
+        "create": "Create Portfolio",
+        "creating": "Creating..."
+      },
+      "messages": {
+        "nameRequired": "Portfolio name is required",
+        "invalidAmount": "Enter a valid transaction amount greater than zero.",
+        "invalidDate": "Choose a valid transaction date and time.",
+        "createSuccess": "Portfolio created successfully",
+        "createError": "Failed to create portfolio",
+        "transactionCreateSuccess": "Transaction recorded successfully",
+        "transactionCreateError": "Failed to record transaction",
+        "transactionUpdateSuccess": "Transaction updated",
+        "transactionUpdateError": "Failed to update transaction",
+        "transactionDeleteSuccess": "Transaction removed",
+        "transactionDeleteError": "Failed to remove transaction"
+      },
+      "navigation": {
+        "back": "Back to portfolios"
+      }
     },
-    "messages": {
-      "nameRequired": "Portfolio name is required",
-      "invalidAmount": "Enter a valid transaction amount greater than zero.",
-      "invalidDate": "Choose a valid transaction date and time.",
-      "createSuccess": "Portfolio created successfully",
-      "createError": "Failed to create portfolio",
-      "transactionCreateSuccess": "Transaction recorded successfully",
-      "transactionCreateError": "Failed to record transaction",
-      "transactionUpdateSuccess": "Transaction updated",
-      "transactionUpdateError": "Failed to update transaction",
-      "transactionDeleteSuccess": "Transaction removed",
-      "transactionDeleteError": "Failed to remove transaction"
-    },
-    "navigation": {
-      "back": "Back to portfolios"
-    }
-  },
     "manage": {
       "title": "Manage Portfolios",
       "subtitle": "View and manage all your trading portfolios",
@@ -611,6 +612,30 @@
         "screenshotsCharts": "Screenshots & Charts",
         "clickToUpload": "Click to upload screenshots",
         "uploadFormat": "PNG, JPG up to 10MB each",
+        "sectionIntroTitle": "Capture the story behind this trade",
+        "sectionIntroDescription": "Document your thinking, emotions, and outcomes so you can turn one-offs into repeatable playbooks.",
+        "quickTemplatesTitle": "Need a spark?",
+        "quickTemplatesDescription": "Drop one of these prompts to get started.",
+        "quickTemplates": {
+          "discipline": "Respected the playbook rules but execution timing was a touch late.",
+          "setup": "Setup aligned with higher time-frame context; managed risk per trade as planned.",
+          "emotion": "Felt calm pre-entry but noticed hesitation when price moved quickly."
+        },
+        "charactersUsed": "{count} characters",
+        "characterLimit": "Up to {count} characters",
+        "charactersRemaining": "{count} characters left",
+        "charactersExceeded": "Character limit reached",
+        "attachmentsTitle": "Screenshots & Reference Material",
+        "attachmentsDescription": "Attach annotated charts, broker statements, or anything that will help future-you review this trade.",
+        "attachmentsCta": "Upload files",
+        "attachmentsUpgrade": "Upgrade to add annotated charts",
+        "currentAttachmentsLabel": "Existing attachments",
+        "currentAttachmentsDescription": "Files currently linked to this trade",
+        "pendingUploadsLabel": "Pending uploads",
+        "pendingUploadsDescription": "These files will be added when you save.",
+        "restoreAttachment": "Restore attachment",
+        "removeAttachment": "Remove attachment",
+        "attachmentsEmpty": "No attachments yet — add your first reference image above.",
         "journalEntry": "Journal Entry",
         "journalEntryPlaceholder": "Write a detailed journal entry about this trade...",
         "quickNotes": "Quick Notes",
@@ -670,6 +695,248 @@
         "imageUploadError": "Failed to upload image",
         "imageDeleteSuccess": "Image deleted successfully",
         "imageDeleteError": "Failed to delete image"
+      }
+    },
+    "detail": {
+      "title": "Trade Details",
+      "actions": {
+        "back": "Back",
+        "editTrade": "Edit Trade",
+        "closeTrade": "Close Trade",
+        "deleteTrade": "Delete Trade"
+      },
+      "closeMenu": {
+        "manual": "Manual Close",
+        "tp": "Take Profit Hit",
+        "sl": "Stop Loss Hit"
+      },
+      "header": {
+        "tradeLabel": "{symbol} Trade",
+        "opened": "Opened {date}",
+        "closed": "Closed {date}",
+        "targetsHit": "{hit}/{total} targets hit",
+        "manualCloses": "{count} manual closes"
+      },
+      "tabs": {
+        "overview": "Overview",
+        "entries": "Entries",
+        "journal": "Journal",
+        "playbooks": "Playbooks",
+        "psychology": "Psychology"
+      },
+      "errors": {
+        "fetchDetails": "Failed to fetch trade details",
+        "fetchDetailsWithStatus": "Failed to fetch trade details: {status}",
+        "updatePlaybooks": "Failed to update playbooks",
+        "deleteTrade": "Failed to delete trade"
+      },
+      "toast": {
+        "playbooksUpdateSuccess": "Playbooks updated successfully!",
+        "deleteSuccess": "Trade deleted successfully!"
+      },
+      "confirmDelete": "Are you sure you want to delete the {symbol} trade? This action cannot be undone.",
+      "status": {
+        "pending": "Pending",
+        "tpHit": "TP Hit",
+        "slHit": "SL Hit",
+        "manualClose": "Manual Close",
+        "breakeven": "≈ Breakeven",
+        "multipleEvents": "Multiple Events",
+        "fallback": "{status}"
+      },
+      "pnl": {
+        "netLabel": "Net P&L",
+        "realizedLabel": "Realized P&L",
+        "unrealizedLabel": "Unrealized P&L",
+        "feesLabel": "Fees"
+      },
+      "common": {
+        "notAvailable": "N/A",
+        "notSet": "Not set",
+        "emDash": "—"
+      },
+      "duration": {
+        "open": "Position open",
+        "lessThanMinute": "<1m"
+      },
+      "ruleCompletion": {
+        "empty": "No rules completed",
+        "fallbackName": "Rule {id}",
+        "completed": "Completed",
+        "notCompleted": "Not completed",
+        "unknownError": "Unknown error",
+        "error": "Error displaying rule completions: {message}"
+      },
+      "overview": {
+        "position": {
+          "title": "Position Details",
+          "description": "Core metrics describing the current state of the trade",
+          "labels": {
+            "symbol": "Symbol",
+            "type": "Type",
+            "initialQuantity": "Initial Quantity",
+            "currentQuantity": "Current Quantity",
+            "averageEntry": "Average Entry",
+            "averageExit": "Average Exit",
+            "stopLoss": "Stop Loss",
+            "totalFees": "Total Fees"
+          }
+        },
+        "attachments": {
+          "title": "Attachments",
+          "fallbackName": "Attachment",
+          "empty": "No attachments added for this trade yet.",
+          "previewUnavailable": "Preview unavailable",
+          "openInNewTab": "Open full image"
+        },
+        "takeProfit": {
+          "title": "Take Profit Levels",
+          "levelLabel": "TP {level}",
+          "quantity": "Quantity: {quantity}",
+          "hit": "Hit at {price}",
+          "pending": "Pending"
+        },
+        "manualCloses": {
+          "title": "Manual Closes",
+          "badge": "MC {index}",
+          "quantity": "Quantity: {quantity}",
+          "closed": "Closed",
+          "pnl": "P&L: {value}"
+        },
+        "performance": {
+          "title": "Performance Snapshot",
+          "description": "Breakdown of realized, unrealized, and net results",
+          "labels": {
+            "realized": "Realized P&L",
+            "unrealized": "Unrealized P&L",
+            "fees": "Fees"
+          }
+        }
+      },
+      "entries": {
+        "title": "Trade Entry & Exit History",
+        "types": {
+          "entry": "Entry",
+          "exit": "Exit"
+        },
+        "fees": "Fees: {value}",
+        "empty": "No trade entries recorded"
+      },
+      "journal": {
+        "narrative": {
+          "title": "Trade Narrative",
+          "description": "Capture execution context, decision points, and the story behind the setup",
+          "empty": "No long-form narrative yet—add your thoughts to keep iterating on this play."
+        },
+        "lessons": {
+          "title": "Lessons Captured"
+        },
+        "quickNotes": {
+          "title": "Quick Notes",
+          "description": "Pin the quick reminders you want top-of-mind before your next trade"
+        },
+        "focus": {
+          "title": "Focus Areas",
+          "description": "Celebrate what worked and spotlight the next iteration",
+          "items": {
+            "whatWentWell": "What Went Well",
+            "whatToImprove": "What To Improve"
+          }
+        },
+        "empty": {
+          "title": "No Journal Entry",
+          "description": "Add your thoughts, analysis, and lessons learned from this trade.",
+          "cta": "Add Journal Entry"
+        }
+      },
+      "playbooks": {
+        "title": "Associated Playbooks",
+        "actions": {
+          "save": "Save Changes",
+          "cancel": "Cancel",
+          "edit": "Edit Playbooks",
+          "add": "Add Playbooks"
+        },
+        "empty": "No playbooks associated with this trade",
+        "status": {
+          "compliant": "Compliant",
+          "nonCompliant": "Non-Compliant",
+          "successRate": "{value}% Win Rate",
+          "noData": "No Data"
+        },
+        "compliance": {
+          "notesLabel": "Compliance Notes",
+          "ruleCompletionsLabel": "Rule Completions"
+        }
+      },
+      "psychology": {
+        "discipline": {
+          "wasPlanned": {
+            "label": "Trading Plan",
+            "positiveCopy": "Executed the trade as planned",
+            "negativeCopy": "Deviated from the trading plan",
+            "badgePositive": "Planned",
+            "badgeNegative": "Unplanned"
+          },
+          "followedRules": {
+            "label": "Rule Compliance",
+            "positiveCopy": "Stayed disciplined with your ruleset",
+            "negativeCopy": "Rules were bent or broken this time",
+            "badgePositive": "Followed",
+            "badgeNegative": "Missed"
+          }
+        },
+        "confidence": {
+          "high": "Felt firmly aligned with your read of the market.",
+          "medium": "Balanced conviction—note what boosted or undermined it.",
+          "low": "Confidence was thin—dig into the triggers before the next session."
+        },
+        "mindset": {
+          "title": "Mindset Snapshot",
+          "description": "Check in on conviction and discipline cues from this execution",
+          "confidenceLabel": "Confidence"
+        },
+        "emotions": {
+          "title": "Emotional Timeline",
+          "description": "Track how the setup influenced your state before and after execution",
+          "beforeLabel": "Before Trade",
+          "beforeDescription": "Anchor your pre-trade mindset to the prep routine that set it.",
+          "afterLabel": "After Trade",
+          "afterDescription": "Capture how the outcome shifted your state for future pattern-matching."
+        },
+        "market": {
+          "title": "Market Context",
+          "description": "Pair your mindset with the environment you were trading in",
+          "help": "Use this to spot how certain conditions impact your psychology."
+        },
+        "empty": {
+          "title": "No Psychology Data",
+          "description": "Track your emotional state and trading discipline for better analysis.",
+          "cta": "Add Psychology Data"
+        }
+      },
+      "sidebar": {
+        "snapshot": {
+          "title": "Trade Snapshot",
+          "description": "Quick view of P&L and lifecycle details",
+          "labels": {
+            "status": "Status",
+            "duration": "Duration",
+            "opened": "Opened",
+            "closed": "Closed"
+          }
+        },
+        "risk": {
+          "title": "Risk & Positioning",
+          "targetsHit": "Targets Hit",
+          "noTargets": "No targets"
+        },
+        "playbooks": {
+          "title": "Playbook Overview",
+          "linked": "Linked Playbooks",
+          "compliant": "Fully Compliant",
+          "manageButton": "Manage Playbooks"
+        }
       }
     }
   },
@@ -843,6 +1110,170 @@
     "errors": {
       "noPortfolio": "No active portfolio selected. Please select a portfolio from the top left.",
       "loadFailed": "Failed to load analytics"
+    },
+    "gating": {
+      "badge": "Starter+",
+      "title": "Unlock advanced analytics",
+      "description": "Upgrade to the Starter plan to access duration analytics, best-time charts, symbol efficiency map, and deep psychology insights.",
+      "cta": "Upgrade plan",
+      "subtext": "Advanced analytics is available on Starter and Pro plans."
+    },
+    "advanced": {
+      "snapshot": {
+        "title": "Advanced Performance Snapshot",
+        "description": "High-level risk and efficiency metrics to benchmark your trading edge.",
+        "metrics": {
+          "sharpe": "Sharpe Ratio",
+          "expectancy": "Expectancy / Trade",
+          "riskReward": "Risk-Reward Ratio",
+          "profitFactor": "Profit Factor",
+          "avgWin": "Average Win",
+          "avgLoss": "Average Loss",
+          "maxDrawdown": "Max Drawdown"
+        },
+        "details": {
+          "sharpe": "Risk-adjusted performance (aim for ≥ 1.0)",
+          "expectancy": "Expected value of each trade",
+          "riskReward": "Reward per unit of risk",
+          "profitFactor": "Total gross profit vs. gross loss",
+          "avgWin": "Mean P&L when trades finish positive",
+          "avgLoss": "Mean P&L when trades finish negative",
+          "maxDrawdown": "Largest peak-to-trough drawdown"
+        }
+      },
+      "symbolEfficiency": {
+        "title": "Symbol Efficiency Map",
+        "description": "Win rate versus average P&L with bubble size showing trade volume.",
+        "tooltip": {
+          "winRate": "Win Rate",
+          "avgPnl": "Average P&L",
+          "trades": "Trades"
+        },
+        "series": "Symbols"
+      },
+      "tradeTypeRadar": {
+        "title": "Trade Type Strength",
+        "description": "Compare profitability and consistency across trade types.",
+        "axes": {
+          "pnl": "Total P&L",
+          "winRate": "Win Rate"
+        },
+        "series": {
+          "pnl": "Profitability",
+          "winRate": "Win Rate"
+        }
+      },
+      "durationScatter": {
+        "title": "Profit vs. Holding Duration",
+        "description": "See how long winning trades stay open compared to losing ones.",
+        "series": "Trades",
+        "tooltip": {
+          "duration": "Holding duration",
+          "pnl": "Net P&L"
+        }
+      },
+      "durationBuckets": {
+        "title": "Holding Duration Buckets",
+        "description": "Average net P&L and win rate by holding window.",
+        "labels": {
+          "lt1h": "< 1 hour",
+          "1to4h": "1 – 4 hours",
+          "4to12h": "4 – 12 hours",
+          "12to24h": "12 – 24 hours",
+          "1to3d": "1 – 3 days",
+          "3to7d": "3 – 7 days",
+          "gt7d": "> 7 days"
+        },
+        "series": {
+          "avgPnl": "Avg net P&L",
+          "winRate": "Win rate"
+        },
+        "metrics": {
+          "best": "Top bucket: {label}",
+          "avgPnl": "Avg P&L: {value}",
+          "winRate": "Win rate: {value}%",
+          "trades": "Trades: {value}",
+          "average": "Average duration: {value}",
+          "total": "Closed trades tracked: {value}"
+        },
+        "range": {
+          "until": "< {max}",
+          "from": "> {min}",
+          "between": "{min} – {max}"
+        }
+      },
+      "hourlyPerformance": {
+        "title": "Best Time of Day",
+        "description": "Hourly average net P&L and win rate based on trade open time.",
+        "series": {
+          "avgPnl": "Avg net P&L",
+          "winRate": "Win rate"
+        },
+        "tooltip": {
+          "trades": "Trades: {value}"
+        }
+      },
+      "bestWindows": {
+        "title": "Best Trading Windows",
+        "description": "Know when you trade best at a glance.",
+        "items": {
+          "bestHour": "Best hour",
+          "bestDay": "Best day",
+          "bestDuration": "Best holding window",
+          "avgDuration": "Average duration",
+          "fallback": "Not enough data"
+        },
+        "metrics": {
+          "avgPnl": "Avg P&L: {value}",
+          "winRate": "Win rate: {value}%",
+          "trades": "Trades: {value}"
+        },
+        "duration": {
+          "days": "{value}d",
+          "hours": "{value}h",
+          "minutes": "{value}m"
+        }
+      },
+      "equityTrend": {
+        "title": "Equity Trend & Drawdown",
+        "description": "Track cumulative equity with rolling performance and drawdown depth.",
+        "series": {
+          "cumulative": "Cumulative Equity",
+          "rolling": "7-day Rolling Avg",
+          "drawdown": "Drawdown"
+        }
+      },
+      "weekdayPerformance": {
+        "title": "Weekday Performance",
+        "description": "Average P&L, win rate, and trade counts by weekday.",
+        "days": {
+          "sun": "Sun",
+          "mon": "Mon",
+          "tue": "Tue",
+          "wed": "Wed",
+          "thu": "Thu",
+          "fri": "Fri",
+          "sat": "Sat"
+        },
+        "series": {
+          "avgPnl": "Average P&L",
+          "winRate": "Win Rate",
+          "trades": "Trades"
+        }
+      },
+      "streaks": {
+        "title": "Streak & Drawdown Summary",
+        "description": "Quick view of streaks and drawdown resilience.",
+        "metrics": {
+          "bestWinningStreak": "Best winning streak",
+          "worstLosingStreak": "Longest losing streak",
+          "maxDrawdown": "Max drawdown",
+          "longestDrawdownSpan": "Longest drawdown span"
+        },
+        "days": "{value} days",
+        "subtext": "Use streak metrics to fine-tune discipline and risk controls."
+      },
+      "noData": "Not enough data yet"
     },
     "header": {
       "title": "Trade Analytics",

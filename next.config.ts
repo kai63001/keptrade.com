@@ -12,8 +12,8 @@ const nextConfig: NextConfig = {
     formats: ['image/webp', 'image/avif'],
   },
   
-  // Output configuration for Workers
-  output: 'standalone', // Enable standalone output for better Workers compatibility
+  // // Output configuration for Workers
+  // output: 'standalone', // Enable standalone output for better Workers compatibility
   
   // Compression settings
   compress: true,

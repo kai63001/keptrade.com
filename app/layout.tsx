@@ -1,7 +1,54 @@
+import type { Metadata, Viewport } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from 'sonner';
 import "./globals.css";
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.keptrade.com';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'Keptrade – Intelligent Trading Journal & Analytics Platform',
+    template: '%s | Keptrade'
+  },
+  description: 'Keptrade helps active traders journal every position, analyse performance, and make smarter decisions with real-time insights.',
+  keywords: [
+    'trading journal',
+    'trade analytics',
+    'portfolio tracking',
+    'performance insights',
+    'Keptrade'
+  ],
+  alternates: {
+    canonical: siteUrl
+  },
+  openGraph: {
+    type: 'website',
+    url: siteUrl,
+    siteName: 'Keptrade',
+    title: 'Keptrade – Intelligent Trading Journal & Analytics Platform',
+    description: 'Take control of your trading outcomes with structured journaling, detailed analytics, and actionable insights.',
+    images: [
+      {
+        url: `${siteUrl}/window.svg`,
+        width: 1200,
+        height: 630,
+        alt: 'Keptrade trading analytics dashboard'
+      }
+    ]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Keptrade – Intelligent Trading Journal & Analytics Platform',
+    description: 'Track, analyse, and improve your trading performance with Keptrade.',
+    images: [`${siteUrl}/window.svg`]
+  }
+};
+
+export const viewport: Viewport = {
+  themeColor: '#000000'
+};
 
 export default function RootLayout({
   children,
@@ -9,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
         <ClerkProvider>
           <ThemeProvider

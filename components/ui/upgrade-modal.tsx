@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 
 export type FeatureType =
   | 'image-upload'
@@ -25,7 +25,8 @@ export type FeatureType =
   | 'real-time-data'
   | 'full-entry-features'
   | 'advanced-analytics'
-  | 'unlimited-portfolios';
+  | 'unlimited-portfolios'
+  | 'csv-import';
 
 export interface FeatureInfo {
   title: string;
@@ -111,7 +112,7 @@ const featureConfig: Record<FeatureType, FeatureInfo> = {
     description: 'Advanced trading analytics and performance insights',
     icon: <Sparkles className="w-5 h-5" />,
     benefits: ['Performance analytics', 'Win rate statistics', 'Profit/loss analysis', 'Trading pattern recognition'],
-    requiredPlan: 'PRO'
+    requiredPlan: 'STARTER'
   },
   'unlimited-portfolios': {
     title: 'Unlimited Portfolios',
@@ -119,6 +120,13 @@ const featureConfig: Record<FeatureType, FeatureInfo> = {
     icon: <Crown className="w-5 h-5" />,
     benefits: ['Unlimited portfolios', 'Portfolio diversification', 'Performance tracking by portfolio', 'Organized trading structure'],
     requiredPlan: 'PRO'
+  },
+  'csv-import': {
+    title: 'CSV Import',
+    description: 'Import trades from MT4/MT5 CSV files (up to 500 rows)',
+    icon: <Zap className="w-5 h-5" />,
+    benefits: ['Import from MT4/MT5', 'Bulk trade import (500 rows)', 'Automatic format detection', 'Fast portfolio setup'],
+    requiredPlan: 'STARTER'
   }
 };
 

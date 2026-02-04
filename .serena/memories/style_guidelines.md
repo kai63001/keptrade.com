@@ -1,0 +1,5 @@
+- TypeScript-first, functional React components; components exported in PascalCase, files named in kebab-case.
+- Two-space indentation, single-quote imports, Tailwind for styling; reuse helpers from `lib/utils`.
+- Keep server actions near their owning route; avoid duplicating helpers outside shared directories.
+- Add succinct comments only when needed; keep ASCII; ensure localization resources under `messages/`, `i18n/`.
+- Database schema changes must include matching migrations in `drizzle/` and committed SQL.

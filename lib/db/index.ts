@@ -139,6 +139,7 @@ export const planLimits = {
       'image_upload',
       'multi_entry',
       'manual_close',
+      'csv_import',
     ],
   },
   PRO: {
@@ -152,6 +153,7 @@ export const planLimits = {
       'unlimited_portfolios',
       'advanced_analytics',
       'priority_support',
+      'csv_import',
     ],
   },
 } as const;

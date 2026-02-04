@@ -1,19 +1,39 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-`app/` hosts Next.js route groups and layouts; colocate server actions with the route that owns them. `components/` contains reusable UI, with primitives under `components/ui` and feature widgets grouped by domain. Shared logic lives in `lib/` (services, data helpers, utilities) and `hooks/`, while Zustand stores are in `store/`. Database schema files, migrations, and generated types stay under `drizzle/`. Localization resources live in `messages/` and `i18n/`. Keep one-off operational scripts inside `scripts/`, documentation in `docs/`, and static assets in `public/`.
+- `app/`: Next.js routes, layouts, and server actions colocated with their owners.
+- `components/`: Reusable UI; primitives under `components/ui`, domain widgets grouped by feature.
+- `hooks/`, `lib/`, `store/`: Shared logic, utilities, and Zustand stores.
+- `drizzle/`: Database schema, migrations, generated types; keep schema edits and migrations together.
+- `messages/`, `i18n/`: Localization resources.
+- `scripts/`: One-off operational or verification scripts (run with `npx tsx`).
+- `public/`: Static assets; `docs/`: Project documentation.
 
 ## Build, Test, and Development Commands
-Install dependencies with `npm install` to preserve the lockfile. Run the local app via `npm run dev`, ship builds with `npm run build`, and verify the production bundle through `npm run start`. Lint before every commit using `npm run lint`. Database workflows use Drizzle Kit: `npm run db:generate` after schema edits, `npm run db:migrate` for applying migrations, `npm run db:seed` for populating fixtures, and `npm run db:check` to validate pending changes. Use `npm run db:studio` when you need an interactive schema view.
+- `npm install`: Install dependencies without regenerating the lockfile.
+- `npm run dev`: Start the Next.js dev server.
+- `npm run build`: Produce the production bundle.
+- `npm run start`: Preview the production build.
+- `npm run lint`: Run ESLint; fix reported issues before commits.
+- Drizzle workflow: `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, `npm run db:check`.
 
 ## Coding Style & Naming Conventions
-Write TypeScript first. Prefer functional React components and colocated helper hooks. Match the existing two-space indentation and single-quote imports. File names remain kebab-case (`portfolio-overview.tsx`), exported components stay PascalCase, and utilities or stores use camelCase. Lean on Tailwind classes for styling, pulling shared patterns from `lib/utils` rather than crafting new concatenation helpers.
+- Language: TypeScript-first with functional React components.
+- Formatting: Two-space indentation, single-quote imports, Tailwind for styling (reuse helpers from `lib/utils`).
+- Files: Kebab-case (e.g., `trade-history-table.tsx`); components export PascalCase; utilities use camelCase.
+- Keep server actions near their route; avoid duplicating helper functions outside shared dirs.
 
 ## Testing Guidelines
-Automated coverage currently relies on targeted TS scripts in `scripts/` (examples: `npx tsx scripts/test-trade-creation.ts`, `npx tsx scripts/test-db-connection.ts`). Extend these scripts or add new ones for critical flows. Document how to execute them in your PR description and include expected outputs. Always rerun linting and any impacted database commands after schema or data-service changes.
+- Tests live in `scripts/` as targeted TS runners (`npx tsx scripts/test-trade-creation.ts`).
+- Extend existing scripts or document new ones when covering critical flows.
+- Re-run `npm run lint` and relevant Drizzle commands after schema or data-service changes.
 
 ## Commit & Pull Request Guidelines
-Follow the conventional commit format visible in history: `type(scope): short summary` (`feat(analytics): add win-rate chart`). Keep commits scoped and separate schema updates from UI tweaks. PRs should explain the problem, highlight the solution, call out UI changes with screenshots, and list required env or migration steps. Link tickets or docs when available and confirm that linting and database checks have passed.
+- Commit format: `type(scope): summary` (e.g., `feat(analytics): add win-rate chart`).
+- Keep commits focused; separate schema updates from UI changes.
+- PR description should include problem statement, solution summary, screenshots for UI, env or migration notes, and lint/DB check confirmations.
 
-## Database & Environment Notes
-Environment variables belong in `.env.local`; reflect non-secret additions in `.env.example`. Guard Clerk and Neon credentials carefully. Coordinate on migrations by announcing them in PR descriptions and verifying `npm run db:generate` output is committed.
+## Security & Configuration Tips
+- Store secrets in `.env.local`; document non-secret additions in `.env.example`.
+- Guard Clerk, Neon, and other credentials; never commit real keys.
+- Announce database migrations in PRs and ensure generated SQL is committed.

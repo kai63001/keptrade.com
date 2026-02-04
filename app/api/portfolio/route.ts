@@ -4,6 +4,7 @@ import { portfolios, portfolioTransactions } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { getUserPlanType } from '@/lib/utils/plan-validation';
 import { planLimits } from '@/lib/db';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 // GET - List all user portfolios
 export async function GET() {
@@ -39,6 +40,14 @@ export async function POST(request: Request) {
 
     if (!clerkUser) {
       return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const RATE_LIMIT_WINDOW = 60_000;
+    const RATE_LIMIT_MAX = 10;
+    if (!checkRateLimit(clerkUser.id, 'portfolio:create', RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)) {
+      return Response.json({
+        error: 'Too many portfolio creations in a short period. Please try again shortly.',
+      }, { status: 429 });
     }
 
     const body = await request.json();

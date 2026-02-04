@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { useState, useCallback } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
+import { useLocale } from 'next-intl';
 import { useUserTimePreferencesWithFormatters } from '@/hooks/useUserTimePreferences';
 import {
   Filter,
@@ -90,8 +91,7 @@ interface TradesListProps {
 
 export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const router = useRouter();
-  const pathname = usePathname();
-  const locale = pathname.split('/')[1]; // Extract locale from pathname
+  const locale = useLocale();
   
   // User timezone preferences
   const { formatters } = useUserTimePreferencesWithFormatters();
@@ -223,7 +223,7 @@ export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
 
   // Handle trade actions
   const handleViewTrade = (tradeId: string) => {
-    router.push(`/${locale}/dashboard/trades/${tradeId}`);
+    router.push(`/dashboard/trades/${tradeId}`);
   };
 
 

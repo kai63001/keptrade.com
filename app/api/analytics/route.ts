@@ -288,7 +288,7 @@ export async function GET(request: NextRequest) {
       .limit(10);
 
     // 4. Daily Performance - Simplified approach
-    const chartStartDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const chartStartDate = startDate ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const recentTrades = await db
       .select()
       .from(trades)
@@ -300,6 +300,25 @@ export async function GET(request: NextRequest) {
 
     // Process daily data in JavaScript for better reliability
     const dailyMap = new Map<string, { totalTrades: number; totalPnl: number; wins: number; losses: number }>();
+    const hourlyBuckets = Array.from({ length: 24 }, () => ({ totalPnl: 0, trades: 0, wins: 0 }));
+    const durationBucketConfig = [
+      { key: 'lt1h', labelKey: 'lt1h', minHours: 0, maxHours: 1 },
+      { key: '1to4h', labelKey: '1to4h', minHours: 1, maxHours: 4 },
+      { key: '4to12h', labelKey: '4to12h', minHours: 4, maxHours: 12 },
+      { key: '12to24h', labelKey: '12to24h', minHours: 12, maxHours: 24 },
+      { key: '1to3d', labelKey: '1to3d', minHours: 24, maxHours: 72 },
+      { key: '3to7d', labelKey: '3to7d', minHours: 72, maxHours: 168 },
+      { key: 'gt7d', labelKey: 'gt7d', minHours: 168, maxHours: null }
+    ];
+    const durationBucketStats = durationBucketConfig.map(bucket => ({
+      ...bucket,
+      totalTrades: 0,
+      totalPnl: 0,
+      wins: 0,
+    }));
+    const durationScatter: Array<{ tradeId: string; durationHours: number; netPnl: number; openTime: string; closeTime: string | null }> = [];
+    let totalDurationHours = 0;
+    let closedTradeCount = 0;
     
     recentTrades.forEach(trade => {
       const date = trade.openTime.toISOString().split('T')[0];
@@ -316,8 +335,51 @@ export async function GET(request: NextRequest) {
       day.totalPnl += pnl;
       if (pnl > 0) day.wins++;
       else if (pnl < 0) day.losses++;
+
+      const hourUtc = trade.openTime.getUTCHours();
+      if (!Number.isNaN(hourUtc) && hourUtc >= 0 && hourUtc < hourlyBuckets.length) {
+        const hourBucket = hourlyBuckets[hourUtc];
+        hourBucket.trades += 1;
+        hourBucket.totalPnl += pnl;
+        if (pnl > 0) {
+          hourBucket.wins += 1;
+        }
+      }
+
+      if (trade.closeTime instanceof Date) {
+        const durationMs = trade.closeTime.getTime() - trade.openTime.getTime();
+        if (durationMs > 0) {
+          const durationHours = durationMs / (1000 * 60 * 60);
+          totalDurationHours += durationHours;
+          closedTradeCount += 1;
+
+          if (durationScatter.length < 400) {
+            durationScatter.push({
+              tradeId: trade.id,
+              durationHours,
+              netPnl: pnl,
+              openTime: trade.openTime.toISOString(),
+              closeTime: trade.closeTime.toISOString(),
+            });
+          }
+
+          const matchedBucket = durationBucketStats.find(bucket => {
+            const meetsMin = durationHours >= bucket.minHours;
+            const meetsMax = bucket.maxHours === null || durationHours < bucket.maxHours;
+            return meetsMin && meetsMax;
+          });
+
+          if (matchedBucket) {
+            matchedBucket.totalTrades += 1;
+            matchedBucket.totalPnl += pnl;
+            if (pnl > 0) {
+              matchedBucket.wins += 1;
+            }
+          }
+        }
+      }
     });
-    
+
     const dailyPerformance = Array.from(dailyMap.entries()).map(([date, data]) => ({
       date,
       ...data
@@ -392,7 +454,7 @@ export async function GET(request: NextRequest) {
       .groupBy(trades.type);
 
     // 7. Monthly Summary - Simplified with JavaScript processing
-    const monthlyStartDate = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+    const monthlyStartDate = startDate ?? new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
     const yearlyTrades = await db
       .select()
       .from(trades)
@@ -428,6 +490,55 @@ export async function GET(request: NextRequest) {
       totalPnl: data.totalPnl,
       winRate: data.totalTrades > 0 ? Math.round((data.wins * 100) / data.totalTrades) : 0
     })).sort((a, b) => a.month.localeCompare(b.month));
+
+    const hourlyPerformance = hourlyBuckets.map((bucket, hour) => {
+      const tradesCount = bucket.trades;
+      const totalPnl = Number(bucket.totalPnl);
+      const avgPnl = tradesCount > 0 ? totalPnl / tradesCount : 0;
+      const winRatePct = tradesCount > 0 ? (bucket.wins * 100) / tradesCount : 0;
+      return {
+        hour,
+        totalPnl,
+        avgPnl,
+        winRate: winRatePct,
+        trades: tradesCount,
+      };
+    });
+
+    const bestHourCandidate = hourlyPerformance.reduce<typeof hourlyPerformance[number] | null>((best, current) => {
+      if (!best) return current;
+      if (current.avgPnl > best.avgPnl) return current;
+      if (current.avgPnl === best.avgPnl && current.trades > best.trades) return current;
+      return best;
+    }, null);
+
+    const durationBuckets = durationBucketStats.map(bucket => {
+      const tradesCount = bucket.totalTrades;
+      const totalPnl = Number(bucket.totalPnl);
+      const avgPnl = tradesCount > 0 ? totalPnl / tradesCount : 0;
+      const winRatePct = tradesCount > 0 ? (bucket.wins * 100) / tradesCount : 0;
+      return {
+        key: bucket.key,
+        labelKey: bucket.labelKey,
+        minHours: bucket.minHours,
+        maxHours: bucket.maxHours,
+        totalTrades: tradesCount,
+        totalPnl,
+        avgPnl,
+        winRate: winRatePct,
+      };
+    });
+
+    const bestDurationBucketCandidate = durationBuckets.reduce<typeof durationBuckets[number] | null>((best, current) => {
+      if (!best) return current;
+      if (current.avgPnl > best.avgPnl) return current;
+      if (current.avgPnl === best.avgPnl && current.totalTrades > best.totalTrades) return current;
+      return best;
+    }, null);
+
+    durationScatter.sort((a, b) => a.durationHours - b.durationHours);
+
+    const averageDurationHours = closedTradeCount > 0 ? totalDurationHours / closedTradeCount : 0;
 
     // Calculate overall win rate
     const totalOutcomeTrades = classifiedWins + classifiedLosses;
@@ -515,10 +626,7 @@ export async function GET(request: NextRequest) {
 
     const grossProfit = Number(pnlTotals?.grossProfit) || 0;
     const grossLoss = Number(pnlTotals?.grossLoss) || 0;
-    const totalFees = Number(pnlTotals?.totalFees) || 0;
-    const netProfit = grossProfit - totalFees;
-    const netLoss = grossLoss - totalFees;
-    const profitFactor = netLoss < 0 ? netProfit / Math.abs(netLoss) : 0;
+    const profitFactor = grossLoss < 0 ? grossProfit / Math.abs(grossLoss) : 0;
     const avgWinValue = Number(riskMetrics.avgWin) || 0;
     const avgLossValue = Number(riskMetrics.avgLoss) || 0;
     const winLossRatio = avgLossValue !== 0 ? Math.abs(avgWinValue / avgLossValue) : 0;
@@ -667,6 +775,9 @@ export async function GET(request: NextRequest) {
       .orderBy(desc(sql`sum(CAST(${trades.realizedPnl} AS DECIMAL))`));
 
     // Compile analytics data
+    const bestHour = bestHourCandidate && bestHourCandidate.trades > 0 ? bestHourCandidate : null;
+    const bestDurationBucket = bestDurationBucketCandidate && bestDurationBucketCandidate.totalTrades > 0 ? bestDurationBucketCandidate : null;
+
     const analyticsData = {
       success: true,
       timeframe,
@@ -689,14 +800,14 @@ export async function GET(request: NextRequest) {
         daily: dailyPerformance.map(d => ({
           date: d.date,
           totalTrades: Number(d.totalTrades),
-          realizedPnl: Number(d.totalPnl) || 0,
+          totalPnl: Number(d.totalPnl) || 0,
           wins: Number(d.wins),
           losses: Number(d.losses)
         })),
         monthly: monthlySummary.map(m => ({
           month: m.month,
           totalTrades: Number(m.totalTrades),
-          realizedPnl: Number(m.totalPnl) || 0,
+          totalPnl: Number(m.totalPnl) || 0,
           winRate: Number(m.winRate) || 0
         }))
       },
@@ -827,6 +938,14 @@ export async function GET(request: NextRequest) {
           totalPnl: Number(r.totalPnl) || 0,
           winRate: Number(r.winRate) || 0
         }))
+      },
+      temporalPerformance: {
+        hourly: hourlyPerformance,
+        bestHour,
+        durationBuckets,
+        bestDurationBucket,
+        durationScatter,
+        averageDurationHours
       }
     };
 

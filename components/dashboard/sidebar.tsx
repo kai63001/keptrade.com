@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Target,
   Files,
+  RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserButton } from "@clerk/nextjs";
@@ -56,6 +57,11 @@ const getMenuItems = () => [
     titleKey: "sidebar.files",
     icon: Files,
     href: "/dashboard/files",
+  },
+  {
+    titleKey: "sidebar.sync",
+    icon: RefreshCw,
+    href: "/dashboard/sync",
   },
   // {
   //   titleKey: 'sidebar.calendar',
@@ -162,6 +168,7 @@ export function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              locale={locale}
               aria-current={isActive ? "page" : undefined}
             >
               <div

@@ -5,9 +5,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useTranslations } from "next-intl";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useLocale, useTranslations } from "next-intl";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import Link from "next/link";
+import Script from "next/script";
 import {
   TrendingDown,
   BarChart3,
@@ -25,26 +27,60 @@ import {
   Award,
   Sparkles,
   MapPin,
+  Menu,
 } from "lucide-react";
 import { pricingPlans } from "@/lib/pricing-plans";
 
 export function HomeContent() {
   const t = useTranslations();
+  const locale = useLocale();
   const [isYearly, setIsYearly] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.keptrade.com';
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'Keptrade',
+    inLanguage: locale,
+    url: `${siteUrl}/${locale}`,
+    description: t('hero.subtitle'),
+    publisher: {
+      '@type': 'Organization',
+      name: 'Keptrade',
+      url: siteUrl,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/window.svg`
+      }
+    },
+    potentialAction: {
+      '@type': 'Action',
+      name: t('hero.startFreeTrial'),
+      target: `${siteUrl}/${locale}/sign-up`
+    }
+  };
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white">
       <div className="absolute inset-0 bg-gradient-to-b from-neutral-900 to-neutral-950 -z-10" />
+      <Script
+        id="keptrade-ld-json"
+        type="application/ld+json"
+        strategy="afterInteractive"
+      >
+        {JSON.stringify(structuredData)}
+      </Script>
       {/* Header */}
       <header className="border-b border-neutral-800 bg-black/90 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4 flex justify-between items-center">
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center">
               <BarChart3 className="w-5 h-5 text-black" />
             </div>
             <div className="font-bold text-xl text-white">Keptrade</div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-4">
             <LanguageSwitcher />
             <Link href="/dashboard/upgrade">
               <Button
@@ -68,8 +104,59 @@ export function HomeContent() {
               </Button>
             </Link>
           </div>
+
+          <div className="flex items-center gap-3 md:hidden">
+            <LanguageSwitcher />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-gray-300 hover:text-white hover:bg-neutral-800/60"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
       </header>
+
+      <Dialog open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <DialogContent className="sm:max-w-sm overflow-hidden border-neutral-800 bg-neutral-950 p-0">
+          <DialogHeader className="px-4 py-3 border-b border-neutral-800 text-left">
+            <div className="flex items-center justify-between">
+              <DialogTitle className="flex items-center gap-3 text-base">
+                <div className="w-8 h-8 bg-white rounded-sm flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5 text-black" />
+                </div>
+                Keptrade
+              </DialogTitle>
+            </div>
+          </DialogHeader>
+          <nav className="flex flex-col gap-2 px-4 py-4 text-base">
+            <Link
+              href="/dashboard/upgrade"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center rounded-md px-3 py-3 text-gray-300 transition hover:bg-neutral-900 hover:text-white"
+            >
+              Pricing
+            </Link>
+            <Link
+              href="/sign-in"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center rounded-md px-3 py-3 text-gray-300 transition hover:bg-neutral-900 hover:text-white"
+            >
+              {t("nav.login")}
+            </Link>
+            <Link
+              href="/sign-up"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center rounded-md bg-white px-3 py-3 font-medium text-black transition hover:bg-gray-200"
+            >
+              {t("nav.getStarted")}
+            </Link>
+          </nav>
+        </DialogContent>
+      </Dialog>
 
       {/* Hero Section */}
       <section className="py-24 px-6 relative z-10">

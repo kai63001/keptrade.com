@@ -1,0 +1,4 @@
+- Run `npm run lint` before finishing code tasks; rerun relevant Drizzle commands (`db:generate`, `db:migrate`, `db:seed`, `db:check`) after schema/data updates.
+- Tests live as targeted TS scripts under `scripts/` (run with `npx tsx <script>`); extend or document new scripts for critical flows.
+- After changes, consider `npm run build` or relevant verification; document migrations in PRs and commit generated SQL.
+- Keep commits focused, format `type(scope): summary`; separate schema updates and UI changes.

@@ -8,6 +8,8 @@ import { normalizeBreakevenSettings, isBreakevenTrade } from '@/lib/utils/breake
 import { prepareTradeComputation, TradeValidationError, type StopLossInput, type TakeProfitInput, type ManualCloseInput, type TradeComputationResult } from '@/lib/trades/calculations';
 import { canUsePsychologyTracking, canUseAdvancedTradeFeatures, canUseTakeProfits } from '@/lib/utils/trade-validation';
 import { validateImageFiles } from '@/lib/utils/image-validation';
+import { JOURNAL_FIELD_LIMITS } from '@/lib/constants/journal';
+import { checkRateLimit } from '@/lib/utils/rate-limit';
 
 interface StopLossRequest {
   price?: string | null;
@@ -74,6 +76,14 @@ export async function GET(
 
     if (!clerkUser) {
       return Response.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const RATE_LIMIT_WINDOW = 60_000;
+    const RATE_LIMIT_MAX = 20;
+    if (!checkRateLimit(clerkUser.id, 'trade:delete', RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)) {
+      return Response.json({
+        error: 'Too many delete operations. Please try again shortly.',
+      }, { status: 429 });
     }
 
     // Get trade with portfolio ownership verification
@@ -244,33 +254,122 @@ export async function PUT(
       journal,
     } = (payload ?? {}) as TradeUpdatePayload;
 
-    // Only require basic fields if they're provided (allow partial updates)
-    if (symbol !== undefined && !symbol) {
-      return Response.json({ error: 'Symbol cannot be empty' }, { status: 400 });
-    }
-    if (type !== undefined && !type) {
-      return Response.json({ error: 'Type cannot be empty' }, { status: 400 });
-    }
-    if (quantity !== undefined && !quantity) {
-      return Response.json({ error: 'Quantity cannot be empty' }, { status: 400 });
-    }
-    if (entryPrice !== undefined && !entryPrice) {
-      return Response.json({ error: 'Entry price cannot be empty' }, { status: 400 });
+    const validationErrors: string[] = [];
+
+    const sanitizeString = (value: unknown, label: string, options?: { maxLength?: number }) => {
+      if (value === undefined) return undefined;
+      if (typeof value !== 'string') {
+        validationErrors.push(`${label} must be a string.`);
+        return undefined;
+      }
+      const trimmed = value.trim();
+      if (!trimmed) {
+        validationErrors.push(`${label} cannot be empty.`);
+        return '';
+      }
+      if (options?.maxLength && trimmed.length > options.maxLength) {
+        validationErrors.push(`${label} must be ${options.maxLength} characters or fewer.`);
+        return trimmed.slice(0, options.maxLength);
+      }
+      return trimmed;
+    };
+
+    const sanitizeJournalField = (value: unknown, key: keyof typeof JOURNAL_FIELD_LIMITS) => {
+      if (value === undefined) return undefined;
+      if (typeof value !== 'string') {
+        validationErrors.push(`Journal field "${key}" must be a string.`);
+        return null;
+      }
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return null;
+      }
+      const limit = JOURNAL_FIELD_LIMITS[key];
+      if (trimmed.length > limit) {
+        validationErrors.push(`Journal field "${key}" exceeds ${limit} characters.`);
+        return trimmed.slice(0, limit);
+      }
+      return trimmed;
+    };
+
+    const parseDecimal = (raw: unknown, label: string, { min = 0, max = 1_000_000_000, allowZero = false }: { min?: number; max?: number; allowZero?: boolean }) => {
+      if (raw === undefined || raw === null || raw === '') {
+        return null;
+      }
+      const valueNumber = typeof raw === 'number' ? raw : parseFloat(String(raw));
+      if (!Number.isFinite(valueNumber)) {
+        validationErrors.push(`${label} must be a valid number.`);
+        return null;
+      }
+      if ((!allowZero && valueNumber <= min) || (allowZero && valueNumber < min)) {
+        validationErrors.push(`${label} must be greater than ${allowZero ? 'or equal to ' : ''}${min}.`);
+      }
+      if (Math.abs(valueNumber) > max) {
+        validationErrors.push(`${label} is too large.`);
+      }
+      return valueNumber;
+    };
+
+    const normalizedSymbol = sanitizeString(symbol, 'Symbol', { maxLength: 32 });
+    const normalizedType = type ? type.toUpperCase() : undefined;
+    if (normalizedType && normalizedType !== 'BUY' && normalizedType !== 'SELL') {
+      validationErrors.push('Trade type must be BUY or SELL.');
     }
 
-    // Validate fee if provided
-    let normalizedFee = '0';
-    if (fee !== undefined) {
-      if (fee === '') {
-        return Response.json({ error: 'Fee cannot be empty' }, { status: 400 });
+    const quantityNumber = quantity !== undefined ? parseDecimal(quantity, 'Quantity', { min: 0, max: 1_000_000_000 }) : null;
+    const entryPriceNumber = entryPrice !== undefined ? parseDecimal(entryPrice, 'Entry price', { min: 0, max: 1_000_000 }) : null;
+
+    const normalizedQuantityStr = quantity !== undefined
+      ? (quantityNumber !== null ? quantityNumber.toString() : undefined)
+      : undefined;
+    const normalizedEntryPriceStr = entryPrice !== undefined
+      ? (entryPriceNumber !== null ? entryPriceNumber.toString() : undefined)
+      : undefined;
+
+    if (stopLoss !== undefined) {
+      if (typeof stopLoss === 'string') {
+        parseDecimal(stopLoss, 'Stop loss price', { min: 0, max: 1_000_000 });
+      } else if (stopLoss && typeof stopLoss === 'object' && stopLoss.price) {
+        parseDecimal(stopLoss.price, 'Stop loss price', { min: 0, max: 1_000_000 });
       }
-      const feeNumber = parseFloat(fee);
-      if (isNaN(feeNumber) || feeNumber < 0) {
-        return Response.json({
-          error: 'Fee must be a valid positive number or zero',
-        }, { status: 400 });
-      }
-      normalizedFee = feeNumber.toFixed(2);
+    }
+
+    if (Array.isArray(takeProfits)) {
+      takeProfits.forEach((tp, index) => {
+        parseDecimal(tp.price, `Take profit ${index + 1} price`, { min: 0, max: 1_000_000 });
+        parseDecimal(tp.quantity, `Take profit ${index + 1} quantity`, { min: 0, max: 1_000_000_000 });
+      });
+    }
+
+    if (Array.isArray(manualCloses)) {
+      manualCloses.forEach((mc, index) => {
+        parseDecimal(mc.price, `Manual close ${index + 1} price`, { min: 0, max: 1_000_000 });
+        parseDecimal(mc.quantity, `Manual close ${index + 1} quantity`, { min: 0, max: 1_000_000_000 });
+        if (mc.fees !== undefined && mc.fees !== null && mc.fees !== '') {
+          parseDecimal(mc.fees, `Manual close ${index + 1} fees`, { min: 0, max: 1_000_000, allowZero: true });
+        }
+      });
+    }
+
+    const sanitizedPsychology = psychology ? {
+      emotionBefore: sanitizeString(psychology.emotionBefore, 'Emotion before trade', { maxLength: 60 }) ?? null,
+      emotionAfter: sanitizeString(psychology.emotionAfter, 'Emotion after trade', { maxLength: 60 }) ?? null,
+      confidenceLevel: psychology.confidenceLevel,
+      wasPlanned: psychology.wasPlanned,
+      followedRules: psychology.followedRules,
+      marketCondition: sanitizeString(psychology.marketCondition, 'Market condition', { maxLength: 120 }) ?? null,
+    } : undefined;
+
+    const sanitizedJournal = journal ? {
+      journalEntry: sanitizeJournalField(journal.journalEntry, 'journalEntry'),
+      quickNotes: sanitizeJournalField(journal.quickNotes, 'quickNotes'),
+      lessonsLearned: sanitizeJournalField(journal.lessonsLearned, 'lessonsLearned'),
+      whatWentWell: sanitizeJournalField(journal.whatWentWell, 'whatWentWell'),
+      whatToImprove: sanitizeJournalField(journal.whatToImprove, 'whatToImprove'),
+    } : undefined;
+
+    if (validationErrors.length > 0) {
+      return Response.json({ error: 'Validation failed', details: validationErrors }, { status: 400 });
     }
 
     // Check if user can use manual closes (advanced feature)
@@ -308,6 +407,18 @@ export async function PUT(
 
     if (existingTrade.portfolio.userId !== clerkUser.id) {
       return Response.json({ error: 'Access denied' }, { status: 403 });
+    }
+
+    let normalizedFee = existingTrade.totalFees || '0';
+    if (fee !== undefined) {
+      if (fee === '') {
+        validationErrors.push('Fee cannot be empty.');
+      } else {
+        const feeNumber = parseDecimal(fee, 'Fees', { min: 0, max: 1_000_000, allowZero: true });
+        if (feeNumber !== null) {
+          normalizedFee = feeNumber.toFixed(2);
+        }
+      }
     }
 
     const stopLossObject: StopLossRequest | string | null | undefined = stopLoss;
@@ -353,13 +464,13 @@ export async function PUT(
     let computation: TradeComputationResult | null = null;
 
     // Only run computation if basic trade fields are being updated
-    if (symbol || type || quantity || entryPrice || fee !== undefined || stopLoss !== undefined || takeProfits.length > 0 || manualCloses.length > 0) {
+    if (symbol !== undefined || type !== undefined || quantity !== undefined || entryPrice !== undefined || fee !== undefined || stopLoss !== undefined || takeProfits.length > 0 || manualCloses.length > 0) {
       try {
         computation = prepareTradeComputation({
-          symbol: symbol || existingTrade.symbol,
-          type: (type || existingTrade.type).toUpperCase() as 'BUY' | 'SELL',
-          quantity: quantity || existingTrade.initialQuantity,
-          entryPrice: entryPrice || existingTrade.averageEntryPrice || '',
+          symbol: normalizedSymbol ?? existingTrade.symbol,
+          type: (normalizedType ?? existingTrade.type).toUpperCase() as 'BUY' | 'SELL',
+          quantity: normalizedQuantityStr ?? existingTrade.initialQuantity,
+          entryPrice: normalizedEntryPriceStr ?? existingTrade.averageEntryPrice ?? '',
           executionTime: executionTime ?? existingTrade.openTime?.toISOString(),
           stopLoss: normalizedStopLoss,
           takeProfits: normalizedTakeProfits,
@@ -455,14 +566,12 @@ export async function PUT(
     if (psychology === null) {
       await db.delete(tradePsychology)
         .where(eq(tradePsychology.tradeId, existingTrade.id));
-    } else if (psychology !== undefined) {
-      const normalizeString = (value?: string | null) => {
-        if (typeof value !== 'string') return null;
-        const trimmed = value.trim();
-        return trimmed.length > 0 ? trimmed : null;
-      };
+    } else if (sanitizedPsychology !== undefined) {
+      const currentPsychology = await db.query.tradePsychology.findFirst({
+        where: eq(tradePsychology.tradeId, existingTrade.id),
+      });
 
-      const parseBoolean = (value: boolean | string | null | undefined, fallback: boolean) => {
+      const clampBoolean = (value: unknown, fallback: boolean) => {
         if (typeof value === 'boolean') return value;
         if (typeof value === 'string') {
           const normalized = value.trim().toLowerCase();
@@ -472,9 +581,9 @@ export async function PUT(
         return fallback;
       };
 
-      const parseConfidence = (value: string | number | null | undefined) => {
-        if (typeof value === 'number') {
-          return Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), 10) : null;
+      const clampConfidence = (value: unknown) => {
+        if (typeof value === 'number' && Number.isFinite(value)) {
+          return Math.min(Math.max(Math.round(value), 0), 10);
         }
         if (typeof value === 'string') {
           const parsed = Number.parseInt(value, 10);
@@ -485,17 +594,13 @@ export async function PUT(
         return null;
       };
 
-      const currentPsychology = await db.query.tradePsychology.findFirst({
-        where: eq(tradePsychology.tradeId, existingTrade.id),
-      });
-
       const normalizedPsychology = {
-        emotionBefore: normalizeString(psychology.emotionBefore ?? null),
-        emotionAfter: normalizeString(psychology.emotionAfter ?? null),
-        confidenceLevel: parseConfidence(psychology.confidenceLevel),
-        wasPlanned: parseBoolean(psychology.wasPlanned, currentPsychology?.wasPlanned ?? true),
-        followedRules: parseBoolean(psychology.followedRules, currentPsychology?.followedRules ?? true),
-        marketCondition: normalizeString(psychology.marketCondition ?? null),
+        emotionBefore: sanitizedPsychology?.emotionBefore ?? null,
+        emotionAfter: sanitizedPsychology?.emotionAfter ?? null,
+        confidenceLevel: clampConfidence(sanitizedPsychology?.confidenceLevel),
+        wasPlanned: clampBoolean(sanitizedPsychology?.wasPlanned, currentPsychology?.wasPlanned ?? true),
+        followedRules: clampBoolean(sanitizedPsychology?.followedRules, currentPsychology?.followedRules ?? true),
+        marketCondition: sanitizedPsychology?.marketCondition ?? null,
       };
 
       if (currentPsychology) {
@@ -512,40 +617,43 @@ export async function PUT(
     }
 
     // Handle journal updates
-    if (journal) {
-      const existingJournal = await db.query.tradeJournal.findFirst({
-        where: eq(tradeJournal.tradeId, existingTrade.id)
-      });
-
-      if (existingJournal) {
-        // Update existing journal
-        await db.update(tradeJournal)
-          .set({
-            journalEntry: journal.journalEntry,
-            quickNotes: journal.quickNotes,
-            lessonsLearned: journal.lessonsLearned,
-            whatWentWell: journal.whatWentWell,
-            whatToImprove: journal.whatToImprove,
-            updatedAt: new Date()
-          })
+    if (journal !== undefined) {
+      if (journal === null) {
+        await db.delete(tradeJournal)
           .where(eq(tradeJournal.tradeId, existingTrade.id));
-      } else {
-        // Create new journal entry
-        await db.insert(tradeJournal).values({
-          tradeId: existingTrade.id,
-          journalEntry: journal.journalEntry,
-          quickNotes: journal.quickNotes,
-          lessonsLearned: journal.lessonsLearned,
-          whatWentWell: journal.whatWentWell,
-          whatToImprove: journal.whatToImprove,
-          createdAt: new Date(),
-          updatedAt: new Date()
+      } else if (sanitizedJournal !== undefined) {
+        const existingJournal = await db.query.tradeJournal.findFirst({
+          where: eq(tradeJournal.tradeId, existingTrade.id)
         });
+
+        if (existingJournal) {
+          await db.update(tradeJournal)
+            .set({
+              journalEntry: sanitizedJournal.journalEntry,
+              quickNotes: sanitizedJournal.quickNotes,
+              lessonsLearned: sanitizedJournal.lessonsLearned,
+              whatWentWell: sanitizedJournal.whatWentWell,
+              whatToImprove: sanitizedJournal.whatToImprove,
+              updatedAt: new Date()
+            })
+            .where(eq(tradeJournal.tradeId, existingTrade.id));
+        } else {
+          await db.insert(tradeJournal).values({
+            tradeId: existingTrade.id,
+            journalEntry: sanitizedJournal.journalEntry,
+            quickNotes: sanitizedJournal.quickNotes,
+            lessonsLearned: sanitizedJournal.lessonsLearned,
+            whatWentWell: sanitizedJournal.whatWentWell,
+            whatToImprove: sanitizedJournal.whatToImprove,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+        }
       }
     }
 
     const filesToRemove = Array.isArray(removeFileIds)
-      ? removeFileIds.filter((value: unknown): value is string => typeof value === 'string')
+      ? removeFileIds.filter((value: unknown): value is string => typeof value === 'string' && value.trim().length > 0)
       : [];
 
     if (filesToRemove.length > 0) {
@@ -600,7 +708,10 @@ export async function PUT(
     // Only update portfolio balance if trade computation was run (basic fields changed)
     if (computation) {
       const previousRealized = Number.parseFloat(existingTrade.realizedPnl || '0');
-      const balanceDelta = Number(computation.realizedPnlNumber.toFixed(2)) - Number(previousRealized.toFixed(2));
+      const previousFees = Number.parseFloat(existingTrade.totalFees || '0');
+      const newFees = fee !== undefined ? Number.parseFloat(normalizedFee) : previousFees;
+      const newRealized = Number(computation.realizedPnlNumber.toFixed(2));
+      const balanceDelta = Number((newRealized - previousRealized - (newFees - previousFees)).toFixed(2));
       if (balanceDelta !== 0) {
         await incrementPortfolioBalance(db, existingTrade.portfolioId, balanceDelta);
       }
@@ -707,6 +818,14 @@ export async function PATCH(
 
     if (!psychology && !journal) {
       return Response.json({ error: 'Psychology or journal data is required' }, { status: 400 });
+    }
+
+    const RATE_LIMIT_WINDOW = 30_000;
+    const RATE_LIMIT_MAX = 40;
+    if (!checkRateLimit(clerkUser.id, 'trade:patch', RATE_LIMIT_MAX, RATE_LIMIT_WINDOW)) {
+      return Response.json({
+        error: 'Too many updates. Please wait a moment and try again.',
+      }, { status: 429 });
     }
 
     // Check if user can use psychology tracking

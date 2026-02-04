@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, Trash2, MoreVertical } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,7 +38,7 @@ export default function PortfolioPage() {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const createHref = `/${locale}/dashboard/portfolio/create`;
+  const createHref = '/dashboard/portfolio/create';
 
   const handleSwitch = async (portfolioId: string) => {
     if (portfolioId === activePortfolio?.id) {
@@ -112,7 +111,7 @@ export default function PortfolioPage() {
           {portfolios.map((portfolio) => {
             const isActive = activePortfolio?.id === portfolio.id;
             const colorHex = getPortfolioColorHex(portfolio.color);
-            const manageHref = `/${locale}/dashboard/portfolio/${portfolio.id}/transactions`;
+            const manageHref = `/dashboard/portfolio/${portfolio.id}/transactions`;
             return (
               <Card
                 key={portfolio.id}
