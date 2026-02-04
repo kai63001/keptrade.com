@@ -140,6 +140,22 @@ interface UpgradeModalProps {
   onUpgrade?: () => void;
 }
 
+/**
+ * Render an upgrade modal displaying feature-specific details and upgrade actions.
+ *
+ * The modal shows the selected feature's title, description, benefits, required plan,
+ * pricing cards, and an optional current plan banner. Clicking "Upgrade Now" navigates
+ * to /dashboard/upgrade, closes the modal, and then invokes `onUpgrade` if provided.
+ *
+ * @param open - Whether the dialog is visible
+ * @param onOpenChange - Callback to change the dialog open state; called with the new state (e.g., `false` to close)
+ * @param feature - The feature key used to look up content in the feature configuration
+ * @param customMessage - Optional message to replace the default requirement description
+ * @param currentPlan - Optional name of the user's current plan; shown when provided and not "free"
+ * @param className - Optional additional CSS classes applied to the dialog content container
+ * @param onUpgrade - Optional callback invoked after initiating the upgrade flow (after navigation and closing the modal)
+ * @returns A React element representing the upgrade modal
+ */
 export function UpgradeModal({
   open,
   onOpenChange,

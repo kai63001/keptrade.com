@@ -35,6 +35,22 @@ interface PlaybookSelectorProps {
   className?: string;
 }
 
+/**
+ * Renders a searchable popover UI that lets the user view, select, edit, or create playbooks.
+ *
+ * The control shows the currently selected playbook (name, optional description, stats) or a placeholder,
+ * fetches the user's playbooks from /api/playbooks, displays loading and empty states, and exposes actions
+ * for selecting/deselecting a playbook, navigating to create a new playbook, or navigating to edit a playbook.
+ *
+ * @param value - The id of the currently selected playbook, or `undefined` if none is selected.
+ * @param onValueChange - Callback invoked with the newly selected playbook id, or `undefined` to deselect.
+ * @param onCreateNew - Optional handler invoked when the user chooses to create a new playbook.
+ * @param onEdit - Optional handler invoked when the user chooses to edit an existing playbook; receives the playbook id.
+ * @param disabled - When true, disables user interaction with the selector.
+ * @param placeholder - Placeholder text displayed when no playbook is selected.
+ * @param className - Additional CSS classes applied to the root container.
+ * @returns The Playbook selector React element.
+ */
 export function PlaybookSelector({
   value,
   onValueChange,

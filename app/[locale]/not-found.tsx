@@ -4,6 +4,13 @@ import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 
+/**
+ * Renders a localized 404 "Not Found" page that links back to the dashboard.
+ *
+ * Uses translations from the `notFound` namespace for the title, message, and button label.
+ *
+ * @returns The component's React element representing the styled not-found UI.
+ */
 export default function LocaleNotFound() {
   const t = useTranslations('notFound');
 

@@ -50,6 +50,12 @@ export const viewport: Viewport = {
   themeColor: '#000000'
 };
 
+/**
+ * Root layout that wraps the application with authentication, theming, and global UI providers.
+ *
+ * @param children - The page or app content to render inside the layout
+ * @returns A React element containing the top-level `<html>` and `<body>` with `ClerkProvider`, `ThemeProvider`, `Toaster`, and the provided `children`
+ */
 export default function RootLayout({
   children,
 }: {

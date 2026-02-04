@@ -34,6 +34,12 @@ export interface CsvParseResult {
   delimiter: string;
 }
 
+/**
+ * Choose the most likely CSV delimiter from a text sample.
+ *
+ * @param sample - A representative line or fragment of CSV (e.g., header or first non-empty row) to analyze
+ * @returns The detected delimiter: `'\t'` (tab), `';'` (semicolon), or `','` (comma)
+ */
 function detectDelimiter(sample: string): string {
   const commaCount = (sample.match(/,/g) ?? []).length;
   const semicolonCount = (sample.match(/;/g) ?? []).length;
@@ -50,6 +56,15 @@ function detectDelimiter(sample: string): string {
   return ',';
 }
 
+/**
+ * Parse CSV text into a matrix of trimmed cell strings.
+ *
+ * Handles quoted fields (including escaped double quotes `""` → `"`), CRLF and LF line endings, and removes completely empty rows.
+ *
+ * @param text - The raw CSV input
+ * @param delimiter - The character used to separate fields
+ * @returns The parsed CSV as a 2D array of trimmed cell strings (rows × cells)
+ */
 function parseCsv(text: string, delimiter: string): CsvMatrix {
   const rows: CsvMatrix = [];
   let row: string[] = [];
@@ -109,10 +124,22 @@ function parseCsv(text: string, delimiter: string): CsvMatrix {
   return rows.filter((cells) => cells.some((cell) => cell.length > 0));
 }
 
+/**
+ * Normalize a header string for consistent header matching.
+ *
+ * @param value - The header text to normalize
+ * @returns The input trimmed and converted to lowercase
+ */
 function normalizeHeader(value: string): string {
   return value.trim().toLowerCase();
 }
 
+/**
+ * Creates a map from normalized header names to the list of their column indices.
+ *
+ * @param headers - Array of header strings in column order
+ * @returns A HeaderMap where each key is a normalized header and the value is an array of column indices where that header appears
+ */
 function buildHeaderMap(headers: string[]): HeaderMap {
   const map: HeaderMap = new Map();
 
@@ -126,11 +153,25 @@ function buildHeaderMap(headers: string[]): HeaderMap {
   return map;
 }
 
+/**
+ * Selects the first element in an array that is not `undefined`.
+ *
+ * @param values - Array of candidate numbers; may be `undefined` or contain `undefined` entries
+ * @returns The first element that is not `undefined`, or `undefined` if none is found or `values` is `undefined`
+ */
 function getFirstNonEmpty(values?: number[]): number | undefined {
   if (!values) return undefined;
   return values.find((index) => index !== undefined);
 }
 
+/**
+ * Converts a numeric string into a JavaScript number, or returns `null` when parsing is not possible.
+ *
+ * Accepts strings that may include currency symbols or other non-numeric characters; commas and whitespace are ignored, and only characters relevant to numeric values (`0-9`, `.`, `+`, `-`) are retained before parsing. Empty, non-numeric, or unparseable inputs produce `null`.
+ *
+ * @param value - The string to parse (may contain currency symbols, commas, or whitespace)
+ * @returns The parsed numeric value, or `null` if the input is empty or cannot be parsed as a finite number
+ */
 function parseNumber(value?: string | null): number | null {
   if (!value) return null;
   const trimmed = value.trim();
@@ -147,6 +188,15 @@ function parseNumber(value?: string | null): number | null {
   return parsed;
 }
 
+/**
+ * Parse a date/time string into a JavaScript Date, returning null for empty, placeholder, or unparseable inputs.
+ *
+ * Accepts common date separators (hyphen, dot, slash), optional time components, and timezone offsets. Recognizes
+ * the placeholder values '0000.00.00 00:00' and '0000-00-00 00:00' as invalid.
+ *
+ * @param value - The input date/time string to parse.
+ * @returns A Date representing the parsed moment, or `null` if the input is empty, a recognized placeholder, or cannot be parsed.
+ */
 function parseDate(value?: string | null): Date | null {
   if (!value) return null;
   const trimmed = value.trim();
@@ -204,6 +254,14 @@ const headerAliases: Record<string, string[]> = {
   comment: ['comment', 'note', 'remarks'],
 };
 
+/**
+ * Finds the column index for the first header that matches any of the provided names.
+ *
+ * @param map - Mapping of normalized header names to their column indices
+ * @param names - Candidate header names (aliases) to try in order
+ * @param occurrence - Zero-based occurrence to select when a header appears multiple times
+ * @returns The column index for the matched header occurrence, or `undefined` if no match is found
+ */
 function findHeaderIndex(
   map: HeaderMap,
   names: string[],
@@ -219,11 +277,32 @@ function findHeaderIndex(
   return undefined;
 }
 
+/**
+ * Safely retrieves a cell from a CSV row by column index.
+ *
+ * @param row - Array of cell strings representing a parsed CSV row
+ * @param index - Column index to retrieve; may be undefined
+ * @returns The cell string at `index`, or `undefined` if `index` is undefined or out of range
+ */
 function getCell(row: string[], index?: number): string | undefined {
   if (index === undefined) return undefined;
   return row[index];
 }
 
+/**
+ * Parses a CSV string of trade records into structured trades and row-level warnings.
+ *
+ * The parser detects the CSV delimiter, infers the source platform, validates required fields,
+ * and skips invalid rows while recording warnings. Symbols are normalized to uppercase and
+ * numeric values for quantity and prices are returned as strings when present.
+ *
+ * @param rawText - The CSV content to parse (may include a BOM and multiple lines)
+ * @returns A CsvParseResult containing:
+ *  - trades: parsed trades with normalized fields,
+ *  - warnings: row-specific parse/validation warnings,
+ *  - source: detected import source (`'mt4' | 'mt5' | 'unknown'`),
+ *  - delimiter: the character used to split columns
+ */
 export function parseTradeCsv(rawText: string): CsvParseResult {
   const text = rawText.replace(/^\uFEFF/, '');
   const firstLine = text.split(/\r?\n/).find((line) => line.trim().length > 0) ?? '';

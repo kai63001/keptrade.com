@@ -6,7 +6,11 @@ import { getUserPlanType } from '@/lib/utils/plan-validation';
 import { planLimits } from '@/lib/db';
 import { checkRateLimit } from '@/lib/utils/rate-limit';
 
-// GET - List all user portfolios
+/**
+ * Retrieve all portfolios belonging to the currently authenticated user.
+ *
+ * @returns A Response whose JSON body is either `{ success: true, portfolios: [...] }` on success, or `{ error: string }` on failure; status codes used include 200 for success, 401 when not authenticated, and 500 for server errors.
+ */
 export async function GET() {
   try {
     const clerkUser = await currentUser();
@@ -33,7 +37,16 @@ export async function GET() {
   }
 }
 
-// POST - Create new portfolio
+/**
+ * Create a new portfolio for the authenticated user, optionally recording initial transactions.
+ *
+ * Validates required fields, enforces per-user rate limits and plan-based portfolio limits, normalizes
+ * and sanitizes provided transactions, computes the portfolio balance from those transactions, and
+ * persists the portfolio and any valid transactions to the database.
+ *
+ * @param request - The incoming HTTP request containing portfolio data (name, description, accountType, currency, color, transactions).
+ * @returns A JSON response object. On success, includes `success: true`, a message, and the created `portfolio` (with `balance`). On failure, includes an `error` message and an appropriate HTTP status (e.g., 400, 401, 403, 409, 429, 500).
+ */
 export async function POST(request: Request) {
   try {
     const clerkUser = await currentUser();

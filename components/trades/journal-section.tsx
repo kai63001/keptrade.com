@@ -57,6 +57,30 @@ const fieldMeta: Array<{
   { key: "whatToImprove", icon: Sparkles, rows: 3 },
 ];
 
+/**
+ * Render the journal entry section with editable fields, quick templates, and attachment management UI.
+ *
+ * Renders five journal text fields with per-field character limits and live counts, a quick-templates panel
+ * (localized with a fallback), an upload area that respects plan/permission state, previews for pending uploads,
+ * and a grid of existing attachments with remove/restore actions.
+ *
+ * @param mode - "create" or "edit" mode used to adjust labels and badges
+ * @param values - Current string values for each journal field keyed by JournalField
+ * @param onFieldChange - Callback invoked when a field value changes: (field, value) => void
+ * @param t - Translation function for localized strings
+ * @param canUploadImages - Whether the current user/plan is allowed to upload images
+ * @param loadingPlan - True while plan/upload capability is being determined (temporarily disables upgrade prompt)
+ * @param uploadedImages - Pending image File objects added in this session
+ * @param onAddImages - Callback to add selected image files: (files: File[]) => void
+ * @param onRemoveUploadedImage - Callback to remove a pending upload by index: (index: number) => void
+ * @param onRequestUpgrade - Optional callback invoked when the user attempts to upload but lacks permission
+ * @param existingFiles - List of already-stored attachments with id, fileUrl, and originalName
+ * @param filesMarkedForRemoval - IDs of existing files currently marked for removal (soft-removed)
+ * @param onRemoveExistingFile - Callback to mark an existing file for removal: (fileId: string) => void
+ * @param onRestoreExistingFile - Callback to restore a previously marked-for-removal existing file: (fileId: string) => void
+ *
+ * @returns The JournalSection React element containing the full journal UI.
+ */
 export function JournalSection({
   mode,
   values,

@@ -4,6 +4,13 @@ import { ArrowLeft, Crown } from 'lucide-react'
 import { Link } from '@/i18n/navigation'
 import { Button } from '@/components/ui/button'
 
+/**
+ * Displays subscription upgrade options and pricing.
+ *
+ * Renders a header with back navigation and title, a pricing table for selecting plans, and informational cards about cancellation, payment security, and support.
+ *
+ * @returns The rendered upgrade page as a React element.
+ */
 export default function UpgradePage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-neutral-50 to-neutral-100 dark:from-neutral-950 dark:to-neutral-900 p-4">

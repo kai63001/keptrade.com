@@ -41,6 +41,16 @@ interface ImportResponse {
 
 const MAX_ROWS_SHOWN = 6;
 
+/**
+ * Modal UI for selecting a CSV (MT4/MT5) and importing its trades into the active portfolio.
+ *
+ * Presents a file picker, validates presence of an active portfolio and a selected file, submits the CSV to the import API, displays import results (imported count, detected format, warnings, errors), triggers a dashboard refresh on success, and resets internal state when closed.
+ *
+ * @param open - Whether the modal is visible
+ * @param onOpenChange - Callback invoked with the next open state when the modal is opened or closed
+ * @param onSuccess - Optional callback invoked after a successful import
+ * @returns The modal React element for importing trades from a CSV
+ */
 export function ImportTradesModal({ open, onOpenChange, onSuccess }: ImportTradesModalProps) {
   const activePortfolio = useActivePortfolio();
   const { triggerRefresh } = useTriggerDashboardUpdate();

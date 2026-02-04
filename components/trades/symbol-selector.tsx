@@ -144,6 +144,16 @@ interface SymbolSelectorProps {
   onChange: (symbol: string, symbolData: SymbolData) => void;
 }
 
+/**
+ * Render a dialog-based symbol selector UI that supports category browsing, searching presets, and creating custom instruments.
+ *
+ * Renders a button that opens a dialog with category navigation, search results, preset symbol cards, and a custom-symbol form with live preview and computed tick/leverage summaries.
+ *
+ * @param value - The currently selected symbol code (empty string if none).
+ * @param onChange - Callback invoked when a symbol is chosen or a custom symbol is created. Receives the selected symbol code and its corresponding `SymbolData`.
+ *
+ * @returns The rendered SymbolSelector component (JSX element).
+ */
 export function SymbolSelector({ value, onChange }: SymbolSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');

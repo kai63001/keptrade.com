@@ -38,6 +38,12 @@ const localeMetadata: Record<string, { title: string; description: string; keywo
 
 type SupportedLocale = keyof typeof localeMetadata;
 
+/**
+ * Generate page metadata localized for the requested locale.
+ *
+ * @param params - A promise resolving to an object with a `locale` string; the locale selects per-locale metadata (unknown locales default to `en`).
+ * @returns A Metadata object configured for the selected locale, including a title (with template), description, keywords, alternates (canonical and per-language URLs), Open Graph data (type, siteName, title, description, url, locale, images), and Twitter card fields.
+ */
 export async function generateMetadata({
   params,
 }: {
@@ -87,6 +93,17 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * Layout component that wraps page content with locale-aware providers and applies locale-specific fonts.
+ *
+ * Loads translation messages for the resolved locale and renders the provided `children` inside
+ * NextIntlClientProvider, QueryProvider, UserProvider, and PortfolioProvider. If the resolved
+ * locale is not supported, this component triggers a 404 via `notFound()`.
+ *
+ * @param children - The page content to render inside the layout providers.
+ * @param params - A promise resolving to an object with a `locale` string used to select messages and fonts.
+ * @returns A React element that wraps `children` with localization and application providers and applies the appropriate font for the resolved locale.
+ */
 export default async function LocaleLayout({
   children,
   params,

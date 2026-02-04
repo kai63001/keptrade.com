@@ -21,6 +21,16 @@ interface ImportSummary {
   warnings: Array<{ rowNumber: number; reason: string }>;
 }
 
+/**
+ * Calculate the total fee charges for a parsed CSV trade.
+ *
+ * Treats `commission`, `taxes`, and `swap` fields (when present as negative values)
+ * as charges, converts them to positive amounts, sums them, and rounds the result
+ * to two decimal places.
+ *
+ * @param trade - Parsed CSV trade record containing optional `commission`, `taxes`, and `swap` fields
+ * @returns The sum of the fee charges as a number rounded to two decimals
+ */
 function computeFeeCharges(trade: ParsedCsvTrade): number {
   const commissionCharge = trade.commission && trade.commission < 0 ? -trade.commission : 0;
   const taxesCharge = trade.taxes && trade.taxes < 0 ? -trade.taxes : 0;
@@ -28,6 +38,16 @@ function computeFeeCharges(trade: ParsedCsvTrade): number {
   return Number((commissionCharge + taxesCharge + swapCharge).toFixed(2));
 }
 
+/**
+ * Import a parsed CSV trade into the database and apply resulting balance changes to the portfolio.
+ *
+ * Creates the trade record, associated trade entries, and any manual close rows derived from the parsed trade;
+ * computes fees, realized and net profit, and increments the portfolio balance by the net profit delta when non-zero.
+ *
+ * @param trade - The parsed CSV trade data to import
+ * @param portfolioId - The ID of the portfolio that will own the imported trade
+ * @returns The ID of the created trade
+ */
 async function importTrade(
   trade: ParsedCsvTrade,
   portfolioId: string,
@@ -144,6 +164,12 @@ async function importTrade(
   return tradeId;
 }
 
+/**
+ * Imports trades from a multipart/form-data CSV payload and creates trades in the authenticated user's portfolio.
+ *
+ * @param request - HTTP request with a multipart/form-data body containing `file` (CSV) and `portfolioId`.
+ * @returns A Response whose JSON body contains either an import summary (`success`, `imported`, `errors`, `warnings`, `source`, `delimiter`) on success or an `error` message with an appropriate HTTP status on failure.
+ */
 export async function POST(request: Request) {
   try {
     const clerkUser = await currentUser();

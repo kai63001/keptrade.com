@@ -24,6 +24,13 @@ const languages = [
   }
 ];
 
+/**
+ * Render a language selection dropdown that switches the application locale while preserving the current pathname.
+ *
+ * The control shows the current language (flag on small screens, name on larger screens) and lists available languages; selecting one updates the locale without changing the route.
+ *
+ * @returns A React element rendering the language switcher dropdown.
+ */
 export function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();

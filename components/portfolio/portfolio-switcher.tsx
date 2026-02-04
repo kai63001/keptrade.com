@@ -22,6 +22,13 @@ import { useRouter } from '@/i18n/navigation';
 import { getPortfolioColorHex } from '@/lib/portfolio-colors';
 import { formatCurrency } from '@/lib/currency-format';
 
+/**
+ * Renders a portfolio switcher UI that displays the active portfolio, lets the user select a different portfolio, and provides navigation to create a new portfolio.
+ *
+ * Triggers a portfolio refresh when no portfolios are loaded and not currently loading. Shows a loading indicator while portfolios load, an outlined "Create" button when no portfolios exist, an outlined "Select Portfolio" button if portfolios exist but none is active, and a dropdown listing portfolios (with colors, balances, and account types) when an active portfolio is present. Selecting a portfolio switches the active portfolio; the "New Portfolio" action navigates to the portfolio creation page.
+ *
+ * @returns The portfolio switcher React element.
+ */
 export function PortfolioSwitcher() {
   const activePortfolio = useActivePortfolio();
   const portfolios = usePortfolios();

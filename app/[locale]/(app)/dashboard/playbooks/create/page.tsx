@@ -53,6 +53,15 @@ const getRuleGroupTypes = (t: ReturnType<typeof useTranslations>) => [
   { value: 'custom', label: t('ruleGroupTypes.custom.label'), icon: Settings, description: t('ruleGroupTypes.custom.description') },
 ] as const;
 
+/**
+ * Page component for creating a trading playbook; manages form state, rule groups and rules, performs validation,
+ * submits the playbook to the API, shows success/error toasts, and opens an upgrade modal when limits are reached.
+ *
+ * The component provides UI for entering playbook name and description, adding/removing/editing rule groups and rules,
+ * client-side validation, and navigation back to the playbooks list after a successful create.
+ *
+ * @returns The React element that renders the Create Playbook page.
+ */
 export default function CreatePlaybookPage() {
   const t = useTranslations('playbook');
   const tValidation = useTranslations('playbook.validation');

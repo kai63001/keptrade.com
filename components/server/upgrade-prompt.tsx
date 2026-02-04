@@ -11,6 +11,15 @@ interface UpgradePromptProps {
   collapsed?: boolean;
 }
 
+/**
+ * Render an upgrade prompt for Free and Starter users.
+ *
+ * Fetches the current user's plan on mount and displays either a compact icon button
+ * (when `collapsed` is true) or a full upgrade panel. Renders nothing for Pro users.
+ *
+ * @param collapsed - When true, show a compact icon-only button instead of the full panel (default: `false`).
+ * @returns The upgrade prompt UI for Free/Starter users, or `null` when the user is on a Pro plan.
+ */
 export function UpgradePrompt({ collapsed = false }: UpgradePromptProps) {
   const [planData, setPlanData] = useState({
     isFreePlan: true,

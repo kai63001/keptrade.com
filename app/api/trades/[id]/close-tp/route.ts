@@ -7,6 +7,27 @@ import { incrementPortfolioBalance, BalanceExecutor } from '@/lib/portfolio-bala
 import { PnLCalculator } from '@/lib/utils/pnl-calculator';
 
 
+/**
+ * Handle a take-profit close request for a trade identified by the route `id` parameter.
+ *
+ * Validates authentication and request body, computes realized P&L for the provided take-profit levels,
+ * records exit entries and take-profit records, updates the trade and portfolio balance, and returns a
+ * summary of the executed take-profit (partial or full close).
+ *
+ * @param request - NextRequest whose JSON body must include `takeProfitLevels` (array of objects with `price` and `quantity`) and `executionTime`.
+ * @param context - An object with `params` that resolves to `{ id: string }`, the trade id to close at take profit.
+ * @returns On success, a JSON object with:
+ *   - `success`: true
+ *   - `message`: human-readable summary (full or partial close)
+ *   - `pnl`: realized P&L for the submitted take-profit levels (stringified number)
+ *   - `exitPrice`: weighted average exit price used for the submitted levels
+ *   - `quantityClosed`: total quantity closed by the submitted levels
+ *   - `remainingQuantity`: remaining trade quantity after execution (0 if fully closed)
+ *   - `executionTime`: ISO timestamp of the execution
+ *   - `isFullClose`: boolean indicating whether the trade was fully closed
+ *
+ * Error responses return a JSON object with an `error` message and appropriate HTTP status codes (400, 401, 403, 404, 500).
+ */
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }

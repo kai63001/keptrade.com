@@ -202,7 +202,9 @@ export class PnLCalculator {
 }
 
 /**
- * Quick helper function for simple PnL calculation
+ * Compute the net profit or loss for a single trade and return it as a numeric value.
+ *
+ * @returns The net PnL for the provided trade parameters; returns `0` if the calculation fails.
  */
 export function calculateQuickPnL(
   symbol: string,

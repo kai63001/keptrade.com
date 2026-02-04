@@ -50,6 +50,18 @@ interface EditTradeModalProps {
   onSuccess?: () => void;
 }
 
+/**
+ * Edit modal for updating a trade's psychology, journal entries, and images.
+ *
+ * Loads the specified trade, allows editing psychology and journal fields (including image upload
+ * gated by the user's plan), and saves updates back to the server.
+ *
+ * @param tradeId - The identifier of the trade to load and edit.
+ * @param open - Whether the modal is visible.
+ * @param onOpenChange - Called when the modal open state should change.
+ * @param onSuccess - Optional callback invoked after a successful save.
+ * @returns The dialog element that contains the edit UI for the specified trade.
+ */
 export function EditTradeModal({ tradeId, open, onOpenChange, onSuccess }: EditTradeModalProps) {
   const t = useTranslations();
   const { data: userPlan } = useUserPlan();

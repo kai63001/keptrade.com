@@ -89,6 +89,14 @@ interface TradesListProps {
   onTradeUpdate?: () => void;
 }
 
+/**
+ * Render a paginated, searchable, and filterable list of trades with sorting, status/type filters, and an integrated close-trade modal.
+ *
+ * The component fetches trades for the active portfolio, displays them in a table with P&L and status badges, provides pagination and row/action controls (view and close), and refreshes the list after modal-driven updates.
+ *
+ * @param onTradeUpdate - Optional callback invoked after a trade is updated or the close-trade modal is closed.
+ * @returns A React element that renders the trades list UI.
+ */
 export function TradesList({ onTradeUpdate }: TradesListProps = {}) {
   const router = useRouter();
   const locale = useLocale();
